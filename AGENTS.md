@@ -21,6 +21,10 @@ convenience, or cleverness.
 7. **Format and lint with Ruff before every commit.** Run
    `uv run ruff format .` and `uv run ruff check .`; both must pass. See
    [Formatting and linting](#formatting-and-linting).
+8. **Validate at boundaries, not everywhere.** Validate configuration, data, and
+   imported objects where they enter the system. Once a validated type or constructor
+   guarantees an invariant, do not repeat defensive checks for impossible states.
+   Prioritize readable, direct code over exhaustive validation.
 
 ## Project context
 
