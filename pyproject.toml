@@ -13,9 +13,12 @@ members = ["src/*"]
 
 [tool.uv.sources]
 mlproject-core = { workspace = true }
+mlproject-data = { workspace = true }
+mlproject-evaluation = { workspace = true }
+mlproject-experiments = { workspace = true }
+mlproject-models = { workspace = true }
 mlproject-plotting = { workspace = true }
 mlproject-tuning = { workspace = true }
-mlproject-experiments = { workspace = true }
 
 [dependency-groups]
 dev = [

@@ -1,0 +1,175 @@
+# ML Project Template
+
+A research template for reproducible machine learning experiments. It provides a
+typed TOML configuration loader, MLflow tracking, Optuna tuning helpers, declarative
+plotting artifacts, and a `uv` workspace layout.
+
+The template is intentionally infrastructure-first: add project-specific data,
+models, and experiment kinds without rebuilding run tracking or plotting plumbing.
+
+## Quick start
+
+```bash
+uv sync
+uv run python scripts/data/make_example_data.py
+uv run pytest
+uv run ruff format .
+uv run ruff check .
+```
+
+Inspect runs with the local MLflow UI:
+
+```bash
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+## Layout
+
+```text
+config/                  # merged TOML configuration (top-level files only)
+src/core/                # typed config, MLflow tracking, shared types
+src/data/                # dataset loading, row identity, split planning
+src/models/              # preprocessor/wrapper/estimator pipeline construction
+src/evaluation/          # metric evaluation and aggregation
+src/plotting/            # FigureSpec/TableSpec base, styles, figures
+src/tuning/              # Optuna study helpers and plots
+src/experiments/         # nested-CV preflight, runner, and MLflow orchestration
+tests/                   # unit tests mirroring src/
+docs/                    # methods notes, method changes, templates
+data/                    # gitignored raw/interim/processed data
+mlflow.db                # gitignored MLflow SQLite tracking store
+mlruns/                  # gitignored MLflow artifacts
+runs/                    # gitignored Optuna databases and scratch
+reports/                 # curated manuscript figures and tables
+```
+
+## Configuration
+
+Every `.toml` file directly below `config/` is parsed and deep-merged into one
+namespace. Subdirectories are intentionally ignored, so alternative configurations
+(such as `config/smoke/`) do not leak into the main project. Filenames are irrelevant;
+table headers define the schema. Duplicate keys across top-level files are errors,
+and unknown keys are rejected.
+
+```toml
+[datasets.iris]
+path_csv = "data/iris.csv"
+target_columns = ["species"]
+index_columns = ["row_id"]
+
+[models.logreg]
+import_path = "sklearn.linear_model.LogisticRegression"
+
+[models.logreg.parameters.C]
+default = 1.0
+distribution = "float"
+low = 1e-4
+high = 1e2
+log = true
+
+[metrics.accuracy]
+import_path = "sklearn.metrics.accuracy_score"
+higher_is_better = true
+prediction_type = "labels"
+prediction_methods = ["predict"]
+
+[experiments.main]
+kind = "nested_cross_validation"
+models = ["logreg"]
+datasets = ["iris"]
+metrics = ["accuracy"]
+
+[experiments.main.tuning]
+metric = "accuracy"
+storage = "sqlite:///runs/optuna/main.db"
+
+[experiments.main.cross_validation.outer]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 5, shuffle = true, random_state = 1729 }
+
+[experiments.main.cross_validation.inner]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 5, shuffle = true, random_state = 1729 }
+```
+
+Load it with:
+
+```python
+from mlproject_core import load_config
+
+config = load_config("config")
+dataset = config.datasets["iris"]
+experiment = config.experiments["main"]
+```
+
+## Tracking
+
+MLflow is the source of truth for runs. Log the resolved config, metrics, figures,
+tables, and dataset provenance explicitly:
+
+```python
+from mlproject_core import log_config, log_environment, start_run
+
+with start_run("my_experiment", run_name="baseline", tags={"kind": "model_comparison"}):
+    log_environment()
+    log_config(config)
+```
+
+## Experiments
+
+`mlproject_core` validates each `[experiments.<name>]` table into a
+`NestedCrossValidationExperimentSpec`: models, datasets, metrics, Optuna settings,
+and outer/inner splitters. `src/experiments/` holds the reusable experiment protocol
+and will host the nested-CV preflight and runner.
+
+```python
+from mlproject_core import load_config
+
+config = load_config("config")
+experiment = config.experiments["main"]
+```
+
+## Tuning
+
+Use Optuna `Study` objects through `mlproject_tuning`; do not write custom search
+loops. Tune inside training data, use nested CV when estimating performance, and
+evaluate the test set once. The nested-CV runner supplies the study name and metric
+direction; the helpers accept both explicitly.
+
+```python
+import optuna
+from mlproject_core import load_config
+from mlproject_tuning import run_study
+
+config = load_config("config")
+spec = config.experiments["main"].tuning
+
+
+def objective(trial: optuna.Trial) -> float:
+    c = trial.suggest_float("C", 1e-4, 1e2, log=True)
+    return train_and_validate(c)
+
+
+result = run_study(spec, objective, study_name="example", direction="maximize")
+```
+
+## Plotting
+
+Figures and tables are declarative frozen dataclasses. The base helpers handle facet
+iteration, stable filenames, and saving. Keep rendering separate from MLflow logging.
+
+```python
+from mlproject_plotting import HistogramFigure, iter_subsets, save_figure
+
+spec = HistogramFigure(column="score", facet_by=("metric",))
+for subset, info in iter_subsets(results, spec.facet_by):
+    figure = spec.render(subset, info)
+    save_figure(figure, spec, info, "reports/figures")
+```
+
+## Documentation
+
+- `docs/methods.md` is the canonical current methodology.
+- `docs/method_changes/` records proposals and post-implementation reports.
+- `docs/experiments/` holds one note per experiment.
+- `docs/templates/` contains the proposal and report templates.

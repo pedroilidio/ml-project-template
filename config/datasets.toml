@@ -2,7 +2,7 @@
 display_name = "Iris"
 path_csv = "data/iris.csv"
 target_columns = ["species"]
-index_columns = ["index0", "index1"]
+index_columns = ["row_id"]
 
 # Optional: You can provide a description for the dataset.
 description = """The Iris flower dataset is a classic dataset in machine learning and

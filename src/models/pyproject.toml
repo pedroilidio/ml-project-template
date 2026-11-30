@@ -1,0 +1,17 @@
+[project]
+name = "mlproject-models"
+version = "0.1.0"
+description = "Estimator, preprocessor, and wrapper pipeline construction."
+requires-python = ">=3.12"
+dependencies = [
+    "mlproject-core",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mlproject_models"]

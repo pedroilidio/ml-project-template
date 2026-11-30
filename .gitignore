@@ -19,7 +19,7 @@ mlflow.db-*
 mlartifacts/
 mlruns/
 runs/
-data/
+/data/
 notebooks/.ipynb_checkpoints/
 
 # OS

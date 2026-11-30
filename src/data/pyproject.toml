@@ -1,0 +1,18 @@
+[project]
+name = "mlproject-data"
+version = "0.1.0"
+description = "Dataset loading and cross-validation split planning."
+requires-python = ">=3.12"
+dependencies = [
+    "mlproject-core",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mlproject_data"]

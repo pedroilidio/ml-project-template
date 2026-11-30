@@ -1,0 +1,19 @@
+[project]
+name = "mlproject-plotting"
+version = "0.1.0"
+description = "Declarative figure and table artifacts."
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.9",
+    "mlproject-core",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "seaborn>=0.13",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mlproject_plotting"]
