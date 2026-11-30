@@ -110,15 +110,79 @@ def test_load_and_merge_config(tmp_path: Path) -> None:
     assert dumped["plotting"]["defaults"]["formats"] == ["pdf", "png"]
 
 
-def test_subdirectories_are_ignored(tmp_path: Path) -> None:
+def test_nested_toml_files_are_merged(tmp_path: Path) -> None:
     write(tmp_path / "main.toml", BASE_CONFIG)
-    nested = tmp_path / "smoke"
+    nested = tmp_path / "models"
     nested.mkdir()
-    write(nested / "bad.toml", "this is not valid TOML = [\n")
+    write(
+        nested / "extra.toml",
+        """
+[models.extra]
+import_path = "sklearn.linear_model.LogisticRegression"
+""",
+    )
 
     config = load_config(tmp_path)
 
-    assert set(config.datasets) == {"example"}
+    assert "extra" in config.models
+    assert "logreg" in config.models
+
+
+def test_single_toml_file_path_is_supported(tmp_path: Path) -> None:
+    path = tmp_path / "single.toml"
+    write(
+        path,
+        """
+[models.single]
+import_path = "sklearn.linear_model.LogisticRegression"
+""",
+    )
+
+    config = load_config(path)
+
+    assert set(config.models) == {"single"}
+
+
+def test_sibling_config_roots_are_loaded_separately(tmp_path: Path) -> None:
+    main = tmp_path / "main"
+    minimal = tmp_path / "minimal"
+    main.mkdir()
+    minimal.mkdir()
+    write(main / "main.toml", BASE_CONFIG)
+    write(
+        minimal / "config.toml",
+        """
+[models.only_minimal]
+import_path = "sklearn.linear_model.LogisticRegression"
+""",
+    )
+
+    main_config = load_config(main)
+    minimal_config = load_config(minimal)
+
+    assert "logreg" in main_config.models
+    assert "only_minimal" not in main_config.models
+    assert set(minimal_config.models) == {"only_minimal"}
+
+
+def test_parent_with_conflicting_roots_reports_duplicate_keys(tmp_path: Path) -> None:
+    main = tmp_path / "main"
+    minimal = tmp_path / "minimal"
+    main.mkdir()
+    minimal.mkdir()
+    write(main / "main.toml", BASE_CONFIG)
+    write(minimal / "config.toml", BASE_CONFIG)
+
+    with pytest.raises(ConfigError, match="duplicate configuration key"):
+        load_config(tmp_path)
+
+
+def test_non_toml_file_path_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "config.txt"
+    write(path, "")
+
+    with pytest.raises(ConfigError, match=r"must end in \.toml"):
+        load_config(path)
 
 
 def test_duplicate_keys_across_top_level_files_are_an_error(tmp_path: Path) -> None:
@@ -275,14 +339,17 @@ default = 1.0
     assert config.experiments == {}
 
 
-def test_repository_configuration_loads() -> None:
+def test_repository_configuration_roots_load() -> None:
     repository_root = Path(__file__).resolve().parents[1]
 
-    config = load_config(repository_root / "config")
+    main = load_config(repository_root / "config/main")
+    minimal = load_config(repository_root / "config/minimal")
 
-    assert "iris" in config.datasets
-    assert "main" in config.experiments
-    assert config.experiments["main"].tuning.metric in config.experiments["main"].metrics
+    assert "iris" in main.datasets
+    assert "main" in main.experiments
+    assert main.experiments["main"].tuning.metric in main.experiments["main"].metrics
+    assert "minimal" in minimal.experiments
+    assert minimal.experiments["minimal"].tuning.metric in minimal.experiments["minimal"].metrics
 
 
 def test_dataset_accepts_group_and_time_columns(tmp_path: Path) -> None:

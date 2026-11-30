@@ -1,0 +1,54 @@
+[datasets.iris]
+display_name = "Iris"
+path_csv = "data/iris.csv"
+target_columns = ["species"]
+index_columns = ["row_id"]
+
+[models.logreg]
+import_path = "sklearn.linear_model.LogisticRegression"
+
+[models.logreg.parameters.C]
+default = 1.0
+distribution = "float"
+low = 1e-4
+high = 1e2
+log = true
+
+[models.logreg.parameters.max_iter]
+default = 1000
+
+[metrics.accuracy]
+import_path = "sklearn.metrics.accuracy_score"
+display_name = "Accuracy"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[experiments.minimal]
+kind = "nested_cross_validation"
+task_type = "classification"
+models = ["logreg"]
+datasets = ["iris"]
+metrics = ["accuracy"]
+
+[experiments.minimal.tuning]
+metric = "accuracy"
+n_trials = 3
+sampler = "random"
+pruner = "none"
+seed = 0
+storage = "sqlite:///runs/optuna/minimal.db"
+
+[experiments.minimal.cross_validation.outer]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 2, shuffle = true, random_state = 0 }
+
+[experiments.minimal.cross_validation.inner]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 2, shuffle = true, random_state = 0 }
+
+[experiments.minimal.environment_variables]
+OPENBLAS_NUM_THREADS = "1"
+OMP_NUM_THREADS = "1"
+
+[plotting.defaults]
+formats = ["pdf"]

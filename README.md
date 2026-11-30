@@ -26,7 +26,7 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ## Layout
 
 ```text
-config/                  # merged TOML configuration (top-level files only)
+config/<root>/           # one recursively merged configuration per root
 src/core/                # typed config, MLflow tracking, shared types
 src/data/                # dataset loading, row identity, split planning
 src/models/              # preprocessor/wrapper/estimator pipeline construction
@@ -45,11 +45,15 @@ reports/                 # curated manuscript figures and tables
 
 ## Configuration
 
-Every `.toml` file directly below `config/` is parsed and deep-merged into one
-namespace. Subdirectories are intentionally ignored, so alternative configurations
-(such as `config/smoke/`) do not leak into the main project. Filenames are irrelevant;
-table headers define the schema. Duplicate keys across top-level files are errors,
-and unknown keys are rejected.
+`config/main/` and `config/minimal/` are separate configuration roots. A root may be
+a directory, which is searched recursively, or a single `.toml` file. Every file below
+the selected root is deep-merged into one namespace. Filenames are irrelevant; table
+headers define the schema. Duplicate keys across files are errors, and unknown keys
+are rejected.
+
+Select one coherent root at a time. Pointing the loader at `config/` itself would
+merge every root below it; duplicate keys will normally reject that, but it is not a
+supported configuration.
 
 ```toml
 [datasets.iris]
@@ -96,7 +100,7 @@ Load it with:
 ```python
 from mlproject_core import load_config
 
-config = load_config("config")
+config = load_config("config/main")
 dataset = config.datasets["iris"]
 experiment = config.experiments["main"]
 ```
@@ -124,7 +128,7 @@ and will host the nested-CV preflight and runner.
 ```python
 from mlproject_core import load_config
 
-config = load_config("config")
+config = load_config("config/main")
 experiment = config.experiments["main"]
 ```
 
@@ -140,7 +144,7 @@ import optuna
 from mlproject_core import load_config
 from mlproject_tuning import run_study
 
-config = load_config("config")
+config = load_config("config/main")
 spec = config.experiments["main"].tuning
 
 

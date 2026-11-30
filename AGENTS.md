@@ -399,11 +399,11 @@ functionality under `src/`.
 - Keep configuration files under the `config` folder.
 - Use the standard-library `tomllib` for parsing (Python 3.11+) and Pydantic
   dataclasses for validation. Do not hand-roll nested type checks.
-- Configuration files must be `.toml` files which are all concatenated and imported.
-  The loader discovers `.toml` files directly below `config/`, parses each one, and
-  deep-merges them into a single configuration namespace. Subdirectories are ignored
-  so alternative configurations (for example `config/smoke/`) do not leak into the
-  main project.
+- Configuration files must be `.toml` files. The loader accepts one configuration
+  root, either a single `.toml` file or a directory searched recursively, and
+  deep-merges every file below it into one namespace. `config/main` is the default
+  root. Each selected root is one coherent configuration; do not point the loader at
+  a parent such as `config/` that contains several complete roots.
 - Therefore use TOML headers to specify functionality. Filenames are indifferent and
   exist only for human organization. Never branch on a filename or rely on load
   order.
@@ -424,9 +424,10 @@ functionality under `src/`.
   Use environment variables for secrets and document which ones are required.
 - Resolve relative paths against the repository root, not the current working
   directory or the TOML file's directory. Make this rule explicit in the loader.
-- Because all files are merged, `config/` describes one coherent configuration, not a
-  menu of selectable experiment files. Select an experiment by its name in
-  `[experiments.<name>]`; do not invent implicit selection by filename.
+- Because all files below one root are merged, each selected root describes one
+  coherent configuration, not a menu of selectable experiment files. Select an
+  experiment by its name in `[experiments.<name>]`; do not invent implicit selection
+  by filename.
 - Log the fully resolved configuration to MLflow for every run.
 - Add tests for the loader: merge behavior, duplicate detection, unknown keys, type
   validation, and round-tripping the resolved configuration.

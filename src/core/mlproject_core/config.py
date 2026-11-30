@@ -1,10 +1,11 @@
-"""Typed project configuration loaded from a flat directory of TOML files.
+"""Typed project configuration loaded from TOML files.
 
-Every ``.toml`` file directly below the configuration directory is parsed and
-deep-merged into one namespace. Subdirectories are ignored so that alternative
-configurations (for example ``config/smoke/``) do not leak into the main project
-configuration. Filenames carry no meaning: the TOML table headers are the schema.
-Duplicate keys across files are an error, and unknown keys are rejected by Pydantic.
+Every ``.toml`` file below the selected configuration root is parsed and deep-merged
+into one namespace. The selected root may be a single file or a directory; directories
+are searched recursively. Each selected root is one coherent configuration, so a
+parent containing several complete roots should not be selected. Filenames carry no
+meaning: the TOML table headers are the schema. Duplicate keys across files are an
+error, and unknown keys are rejected by Pydantic.
 
 Checks that require the actual data, such as whether a target is multilabel or
 whether a splitter supports it, belong to the experiment preflight rather than to
@@ -79,30 +80,35 @@ def _merge(
         origins[path] = source
 
 
-def load_toml_files(config_dir: Path | str) -> dict[str, Any]:
-    """Parse and deep-merge every ``.toml`` file directly below ``config_dir``.
+def load_toml_files(config_path: Path | str) -> dict[str, Any]:
+    """Parse and deep-merge one TOML file or a directory tree of TOML files.
 
-    Subdirectories are intentionally ignored: a project may keep experimental or
-    smoke-test configurations in child directories without merging them into the
-    main configuration.
+    A file path loads exactly that file. A directory path is searched recursively;
+    every ``.toml`` file below it belongs to the same configuration root. The caller
+    is responsible for selecting one coherent root rather than a parent that contains
+    several complete configurations.
     """
 
-    directory = Path(config_dir)
-    if not directory.exists():
-        raise ConfigError(f"configuration directory does not exist: {directory}")
-
-    files = sorted(path for path in directory.glob("*.toml") if path.is_file())
-    if not files:
-        raise ConfigError(f"no .toml files found directly below {directory}")
+    path = Path(config_path)
+    if path.is_file():
+        if path.suffix != ".toml":
+            raise ConfigError(f"configuration file must end in .toml: {path}")
+        files = [path]
+    elif path.is_dir():
+        files = sorted(candidate for candidate in path.rglob("*.toml") if candidate.is_file())
+        if not files:
+            raise ConfigError(f"no .toml files found below configuration root {path}")
+    else:
+        raise ConfigError(f"configuration path does not exist: {path}")
 
     merged: dict[str, Any] = {}
     origins: dict[tuple[str, ...], Path] = {}
-    for path in files:
+    for file_path in files:
         try:
-            data = tomllib.loads(path.read_text(encoding="utf-8"))
+            data = tomllib.loads(file_path.read_text(encoding="utf-8"))
         except tomllib.TOMLDecodeError as error:
-            raise ConfigError(f"invalid TOML in {path}: {error}") from error
-        _merge(merged, data, path, origins)
+            raise ConfigError(f"invalid TOML in {file_path}: {error}") from error
+        _merge(merged, data, file_path, origins)
     return merged
 
 
@@ -144,10 +150,10 @@ def _validate_references(config: ProjectConfig) -> None:
             )
 
 
-def load_config(config_dir: Path | str = "config") -> ProjectConfig:
+def load_config(config_path: Path | str = "config/main") -> ProjectConfig:
     """Load, merge, validate, and cross-check the project configuration."""
 
-    raw = load_toml_files(config_dir)
+    raw = load_toml_files(config_path)
     try:
         config = TypeAdapter(ProjectConfig).validate_python(raw)
     except ValidationError as error:

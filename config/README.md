@@ -1,0 +1,19 @@
+# Configuration roots
+
+Select one configuration root at a time:
+
+```bash
+uv run python -c 'from mlproject_core import load_config; print(load_config("config/main"))'
+uv run python -c 'from mlproject_core import load_config; print(load_config("config/minimal"))'
+```
+
+- `config/main/` is the full example.
+- `config/minimal/` is a single-file smoke configuration.
+
+Files are discovered recursively, so a root can later be organized into
+`models/*.toml`, `metrics/*.toml`, or other subdirectories without changing the
+loader.
+
+Each selected root is one coherent configuration. Do not point the loader at
+`config/` itself: that would merge every root below it. Duplicate keys across files
+are reported as errors; selecting a parent with disjoint roots is user error.
