@@ -56,6 +56,27 @@
 - Calibration or subgroup analyses:
 - Uncertainty estimates:
 
+### Metric callable contract
+
+The nested-CV runner is not implemented yet. The agreed metric contract is:
+
+```text
+metric(y_true, prediction, **parameters) -> float
+```
+
+`prediction` is exactly the output of the selected estimator method. The metric
+callable owns all shape handling: selecting the positive-class column for binary
+probabilities, stacking multilabel outputs, or averaging per-output metrics. The
+runner does not contain a generic prediction-shape adapter and does not infer the
+target type.
+
+`prediction_methods` is an ordered fallback list. The runner uses the first method
+that exists on the fitted pipeline and calls the metric directly. The preflight calls
+the same metric on training-only data and fails if the callable raises or returns a
+non-finite value. A tested `binary_auroc` example lives in
+`src/evaluation/mlproject_evaluation/metrics.py`; multi-output aggregation is
+project-specific.
+
 ## 8. Statistical analysis
 
 - Hypothesis tests:

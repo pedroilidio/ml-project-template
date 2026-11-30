@@ -1,3 +1,5 @@
 """Metric evaluation and aggregation."""
 
-__all__: list[str] = []
+from .metrics import binary_auroc
+
+__all__ = ["binary_auroc"]
