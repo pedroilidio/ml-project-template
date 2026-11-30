@@ -74,7 +74,7 @@ target type.
 that exists on the fitted pipeline and calls the metric directly. The preflight calls
 the same metric on training-only data and fails if the callable raises or returns a
 non-finite value. A tested `binary_auroc` example lives in
-`src/evaluation/mlproject_evaluation/metrics.py`; multi-output aggregation is
+`src/mlproject/evaluation/metrics.py`; multi-output aggregation is
 project-specific.
 
 ## 8. Statistical analysis

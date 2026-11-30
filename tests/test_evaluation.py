@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
-from mlproject_evaluation import binary_auroc
 from sklearn.metrics import roc_auc_score
+
+from mlproject.evaluation import binary_auroc
 
 
 @pytest.fixture

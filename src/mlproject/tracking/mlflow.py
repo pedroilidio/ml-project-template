@@ -18,7 +18,7 @@ import mlflow
 import pandas as pd
 from mlflow.data.pandas_dataset import from_pandas
 
-from .config import ProjectConfig, config_to_dict
+from ..config import ProjectConfig, config_to_dict
 from .constants import DEFAULT_TRACKING_URI
 
 _VERSION_PACKAGES = (

@@ -15,7 +15,8 @@ from typing import Any
 
 import pandas as pd
 from matplotlib.figure import Figure
-from mlproject_core import PlotStyle
+
+from mlproject.config import PlotStyle
 
 from .style import slugify
 

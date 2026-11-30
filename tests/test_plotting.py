@@ -7,8 +7,9 @@ matplotlib.use("Agg")
 import pandas as pd
 import pytest
 from matplotlib import pyplot as plt
-from mlproject_core import PlotStyle
-from mlproject_plotting import (
+
+from mlproject.config import PlotStyle
+from mlproject.plotting import (
     CalibrationCurveFigure,
     HistogramFigure,
     SubsetInfo,

@@ -336,26 +336,29 @@ MLflow in the meantime.
   possible, so methodological diffs remain reviewable.
 - Do not bypass pre-commit hooks with `--no-verify` unless the user explicitly asks.
 
-## Repository layout: `uv` workspace
+## Repository layout: single `uv` package
 
-Organize the project as a `uv` workspace with Python packages of different
-functionality under `src/`.
+Organize the project as one installable `mlproject` namespace package with internal
+subpackages. The subpackages provide readable responsibilities without repeating a
+project prefix in every import.
 
 ```text
 .
 ├── AGENTS.md
 ├── README.md
-├── pyproject.toml          # workspace root: tooling, dev deps, workspace members
+├── pyproject.toml          # project dependencies, tooling, dev deps
 ├── uv.lock                 # committed
-├── config/                 # all runtime .toml configuration
+├── config/<root>/          # one recursively merged configuration per root
 ├── src/
-│   ├── core/               # config loader, MLflow tracking, shared types
-│   ├── data/               # dataset loading, row identity, split planning
-│   ├── models/             # preprocessor/wrapper/estimator pipeline construction
-│   ├── evaluation/         # metric evaluation and aggregation
-│   ├── plotting/           # FigureSpec/TableSpec base, styles, reusable figures
-│   ├── tuning/             # Optuna study helpers and tuning plots
-│   └── experiments/        # experiment kinds, registry, runners
+│   └── mlproject/
+│       ├── config/         # specs and loader
+│       ├── tracking/       # MLflow tracking and run metadata
+│       ├── data/           # dataset loading, row identity, split planning
+│       ├── models/         # preprocessor/wrapper/estimator pipeline construction
+│       ├── evaluation/     # metric evaluation and aggregation
+│       ├── plotting/       # FigureSpec/TableSpec base, styles, reusable figures
+│       ├── tuning/         # Optuna study helpers and tuning plots
+│       └── experiments/    # preflight, nested-CV orchestration, runners
 ├── tests/                  # mirrors src/ layout
 ├── scripts/                # thin CLI entry points
 ├── notebooks/              # exploration only
@@ -371,24 +374,14 @@ functionality under `src/`.
 └── reports/                # curated manuscript figures and tables
 ```
 
-- The root `pyproject.toml` declares the workspace, shared development dependencies,
-  and tool configuration. A typical workspace declaration is:
-
-  ```toml
-  [tool.uv.workspace]
-  members = ["src/*"]
-  ```
-
-- Each package under `src/` has its own `pyproject.toml` and declares its
-  dependencies. Packages may depend on each other through the workspace.
+- The root `pyproject.toml` declares the package, its dependencies, development
+  dependencies, and tool configuration.
 - One `uv.lock` at the root. Commit it.
-- Name packages by responsibility, for example `core`, `plotting`, `tuning`,
-  `experiments`, `data`, `models`, and `evaluation`. Keep the dependency graph acyclic
-  and pointing in one direction: shared types and configuration first, then data and
-  models, then evaluation, then experiment orchestration.
+- Keep the internal dependency direction acyclic: `config` first, then `tracking`,
+  `data`, and `models`, then `evaluation`, then `tuning` and `experiments`.
+- Do not import experiment orchestration from reusable subpackages.
 - `scripts/` contains thin entry points only. Logic belongs in packages so it can be
   imported and tested.
-- Do not import experiment orchestration from reusable library packages.
 - `tests/` mirrors the `src/` package structure. If a package becomes large enough to
   justify local tests, ensure the root `pytest` command still collects them.
 - `reports/` contains curated outputs for the manuscript. Keep filenames stable and
@@ -518,12 +511,12 @@ functionality under `src/`.
 
 - Use Optuna `Study` and `Trial` objects. Do not write custom grid, random, or
   Bayesian search loops.
-- Put reusable study logic in `src/tuning/`; put experiment-specific objective
+- Put reusable study logic in `src/mlproject/tuning/`; put experiment-specific objective
   functions with the experiment kind.
 - Configure the number of trials, sampler, pruner, seed, and storage in
   `[experiments.<name>.tuning]`. Per-model overrides may change the budget or
   sampler, but not the tuning metric. Derive the optimization direction from the
-  metric registry.
+  metric specification's `higher_is_better` field.
 - Use seeded `TPESampler` or `RandomSampler` and `MedianPruner` or `HyperbandPruner`.
 - Persist studies with SQLite under `runs/optuna/` or a dedicated `studies/`
   directory. `runs/` is gitignored.
@@ -537,7 +530,7 @@ functionality under `src/`.
 
 ## Plotting artifacts
 
-- Use the `FigureSpec` and `TableSpec` contract in `src/plotting/`. A spec is a frozen
+- Use the `FigureSpec` and `TableSpec` contract in `src/mlproject/plotting/`. A spec is a frozen
   dataclass describing what to draw; base helpers handle facet iteration, stable
   filenames, and saving.
 - Pass data into `render(data, info)`. Do not store datasets in specs.

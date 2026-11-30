@@ -5,8 +5,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from mlproject_core import CrossValidationSpec, DatasetSpec
-from mlproject_data import (
+
+from mlproject.config import CrossValidationSpec, DatasetSpec
+from mlproject.data import (
     DatasetError,
     build_splitter,
     load_dataset,

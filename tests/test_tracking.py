@@ -2,7 +2,9 @@ from pathlib import Path
 
 import mlflow
 import pytest
-from mlproject_core import ProjectConfig, log_config, log_environment, start_run
+
+from mlproject.config import ProjectConfig
+from mlproject.tracking import log_config, log_environment, start_run
 
 
 def test_start_run_logs_config_and_environment(

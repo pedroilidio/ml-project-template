@@ -8,7 +8,8 @@ from contextlib import contextmanager
 from typing import Any
 
 import matplotlib.pyplot as plt
-from mlproject_core import PlotStyle
+
+from mlproject.config import PlotStyle
 
 
 @contextmanager

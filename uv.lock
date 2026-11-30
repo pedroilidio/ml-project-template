@@ -13,18 +13,6 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
-[manifest]
-members = [
-    "ml-project-template",
-    "mlproject-core",
-    "mlproject-data",
-    "mlproject-evaluation",
-    "mlproject-experiments",
-    "mlproject-models",
-    "mlproject-plotting",
-    "mlproject-tuning",
-]
-
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
@@ -1517,7 +1505,19 @@ wheels = [
 [[package]]
 name = "ml-project-template"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "mlflow" },
+    { name = "numpy" },
+    { name = "optuna" },
+    { name = "pandas" },
+    { name = "pydantic" },
+    { name = "scikit-learn" },
+    { name = "scipy" },
+    { name = "seaborn" },
+    { name = "statsmodels" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -1527,6 +1527,18 @@ dev = [
 ]
 
 [package.metadata]
+requires-dist = [
+    { name = "matplotlib", specifier = ">=3.9" },
+    { name = "mlflow", specifier = ">=2.20" },
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "optuna", specifier = ">=4.0" },
+    { name = "pandas", specifier = ">=2.2" },
+    { name = "pydantic", specifier = ">=2.10" },
+    { name = "scikit-learn", specifier = ">=1.5" },
+    { name = "scipy", specifier = ">=1.14" },
+    { name = "seaborn", specifier = ">=0.13" },
+    { name = "statsmodels", specifier = ">=0.14" },
+]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1616,149 +1628,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/83/44/287497466417d3ce106a54daee21aa4ee70520e77e8e04dd8be1be356e0b/mlflow_tracing-3.18.0.tar.gz", hash = "sha256:1e8300b2718be455de2765ea1db293603636bc3fc38852f0ba25d61761616d27", size = 1762529, upload-time = "2026-11-03T23:40:55.893Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/25/4a/be8c74849a96abeae4e61d9fe51646d8e648f53df308e46bcc9a999a0a93/mlflow_tracing-3.18.0-py3-none-any.whl", hash = "sha256:bd756183ee73ec5964a806e2f8cb87cc13689252a51cf09833b25cf9df110d42", size = 2066108, upload-time = "2026-11-03T23:40:53.699Z" },
-]
-
-[[package]]
-name = "mlproject-core"
-version = "0.1.0"
-source = { editable = "src/core" }
-dependencies = [
-    { name = "mlflow" },
-    { name = "numpy" },
-    { name = "pandas" },
-    { name = "pydantic" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "mlflow", specifier = ">=2.20" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "pandas", specifier = ">=2.2" },
-    { name = "pydantic", specifier = ">=2.10" },
-]
-
-[[package]]
-name = "mlproject-data"
-version = "0.1.0"
-source = { editable = "src/data" }
-dependencies = [
-    { name = "mlproject-core" },
-    { name = "numpy" },
-    { name = "pandas" },
-    { name = "scikit-learn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "mlproject-core", editable = "src/core" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "pandas", specifier = ">=2.2" },
-    { name = "scikit-learn", specifier = ">=1.5" },
-]
-
-[[package]]
-name = "mlproject-evaluation"
-version = "0.1.0"
-source = { editable = "src/evaluation" }
-dependencies = [
-    { name = "mlproject-core" },
-    { name = "numpy" },
-    { name = "pandas" },
-    { name = "scikit-learn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "mlproject-core", editable = "src/core" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "pandas", specifier = ">=2.2" },
-    { name = "scikit-learn", specifier = ">=1.5" },
-]
-
-[[package]]
-name = "mlproject-experiments"
-version = "0.1.0"
-source = { editable = "src/experiments" }
-dependencies = [
-    { name = "mlflow" },
-    { name = "mlproject-core" },
-    { name = "mlproject-plotting" },
-    { name = "mlproject-tuning" },
-    { name = "numpy" },
-    { name = "pydantic" },
-    { name = "scikit-learn" },
-    { name = "scipy" },
-    { name = "statsmodels" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "mlflow", specifier = ">=2.20" },
-    { name = "mlproject-core", editable = "src/core" },
-    { name = "mlproject-plotting", editable = "src/plotting" },
-    { name = "mlproject-tuning", editable = "src/tuning" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "pydantic", specifier = ">=2.10" },
-    { name = "scikit-learn", specifier = ">=1.5" },
-    { name = "scipy", specifier = ">=1.14" },
-    { name = "statsmodels", specifier = ">=0.14" },
-]
-
-[[package]]
-name = "mlproject-models"
-version = "0.1.0"
-source = { editable = "src/models" }
-dependencies = [
-    { name = "mlproject-core" },
-    { name = "numpy" },
-    { name = "scikit-learn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "mlproject-core", editable = "src/core" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "scikit-learn", specifier = ">=1.5" },
-]
-
-[[package]]
-name = "mlproject-plotting"
-version = "0.1.0"
-source = { editable = "src/plotting" }
-dependencies = [
-    { name = "matplotlib" },
-    { name = "mlproject-core" },
-    { name = "pandas" },
-    { name = "scikit-learn" },
-    { name = "seaborn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "matplotlib", specifier = ">=3.9" },
-    { name = "mlproject-core", editable = "src/core" },
-    { name = "pandas", specifier = ">=2.2" },
-    { name = "scikit-learn", specifier = ">=1.5" },
-    { name = "seaborn", specifier = ">=0.13" },
-]
-
-[[package]]
-name = "mlproject-tuning"
-version = "0.1.0"
-source = { editable = "src/tuning" }
-dependencies = [
-    { name = "mlflow" },
-    { name = "mlproject-core" },
-    { name = "optuna" },
-    { name = "pandas" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "mlflow", specifier = ">=2.20" },
-    { name = "mlproject-core", editable = "src/core" },
-    { name = "optuna", specifier = ">=4.0" },
-    { name = "pandas", specifier = ">=2.2" },
 ]
 
 [[package]]

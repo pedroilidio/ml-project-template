@@ -16,8 +16,9 @@ from dataclasses import dataclass
 from typing import Any, Protocol, cast
 
 import numpy as np
-from mlproject_core import CrossValidationSpec
 from numpy.typing import NDArray
+
+from mlproject.config import CrossValidationSpec
 
 from .loader import DatasetError, LoadedDataset
 

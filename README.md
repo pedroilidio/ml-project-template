@@ -27,13 +27,15 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ```text
 config/<root>/           # one recursively merged configuration per root
-src/core/                # typed config, MLflow tracking, shared types
-src/data/                # dataset loading, row identity, split planning
-src/models/              # preprocessor/wrapper/estimator pipeline construction
-src/evaluation/          # metric evaluation and aggregation
-src/plotting/            # FigureSpec/TableSpec base, styles, figures
-src/tuning/              # Optuna study helpers and plots
-src/experiments/         # nested-CV preflight, runner, and MLflow orchestration
+src/mlproject/           # single namespace package
+  config/                # typed configuration specs and loader
+  tracking/              # MLflow tracking and run metadata
+  data/                  # dataset loading, row identity, split planning
+  models/                # preprocessor/wrapper/estimator pipeline construction
+  evaluation/            # metric evaluation and aggregation
+  plotting/              # FigureSpec/TableSpec base, styles, figures
+  tuning/                # Optuna study helpers and plots
+  experiments/           # nested-CV preflight, runner, and orchestration
 tests/                   # unit tests mirroring src/
 docs/                    # methods notes, method changes, templates
 data/                    # gitignored raw/interim/processed data
@@ -98,7 +100,7 @@ parameters = { n_splits = 5, shuffle = true, random_state = 1729 }
 Load it with:
 
 ```python
-from mlproject_core import load_config
+from mlproject.config import load_config
 
 config = load_config("config/main")
 dataset = config.datasets["iris"]
@@ -111,7 +113,7 @@ MLflow is the source of truth for runs. Log the resolved config, metrics, figure
 tables, and dataset provenance explicitly:
 
 ```python
-from mlproject_core import log_config, log_environment, start_run
+from mlproject.tracking import log_config, log_environment, start_run
 
 with start_run("my_experiment", run_name="baseline", tags={"kind": "model_comparison"}):
     log_environment()
@@ -120,13 +122,13 @@ with start_run("my_experiment", run_name="baseline", tags={"kind": "model_compar
 
 ## Experiments
 
-`mlproject_core` validates each `[experiments.<name>]` table into a
+`mlproject.config` validates each `[experiments.<name>]` table into a
 `NestedCrossValidationExperimentSpec`: models, datasets, metrics, Optuna settings,
-and outer/inner splitters. `src/experiments/` holds the reusable experiment protocol
-and will host the nested-CV preflight and runner.
+and outer/inner splitters. `src/mlproject/experiments/` will host the nested-CV
+preflight and runner.
 
 ```python
-from mlproject_core import load_config
+from mlproject.config import load_config
 
 config = load_config("config/main")
 experiment = config.experiments["main"]
@@ -134,15 +136,15 @@ experiment = config.experiments["main"]
 
 ## Tuning
 
-Use Optuna `Study` objects through `mlproject_tuning`; do not write custom search
+Use Optuna `Study` objects through `mlproject.tuning`; do not write custom search
 loops. Tune inside training data, use nested CV when estimating performance, and
 evaluate the test set once. The nested-CV runner supplies the study name and metric
 direction; the helpers accept both explicitly.
 
 ```python
 import optuna
-from mlproject_core import load_config
-from mlproject_tuning import run_study
+from mlproject.config import load_config
+from mlproject.tuning import run_study
 
 config = load_config("config/main")
 spec = config.experiments["main"].tuning
@@ -162,7 +164,7 @@ Figures and tables are declarative frozen dataclasses. The base helpers handle f
 iteration, stable filenames, and saving. Keep rendering separate from MLflow logging.
 
 ```python
-from mlproject_plotting import HistogramFigure, iter_subsets, save_figure
+from mlproject.plotting import HistogramFigure, iter_subsets, save_figure
 
 spec = HistogramFigure(column="score", facet_by=("metric",))
 for subset, info in iter_subsets(results, spec.facet_by):

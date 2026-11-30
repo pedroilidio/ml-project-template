@@ -1,8 +1,9 @@
 from pathlib import Path
 
 import optuna
-from mlproject_core import TuningSpec
-from mlproject_tuning import run_study
+
+from mlproject.config import TuningSpec
+from mlproject.tuning import run_study
 
 
 def test_run_study_returns_summary_and_trials(tmp_path: Path) -> None:

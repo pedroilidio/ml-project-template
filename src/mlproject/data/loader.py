@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
-from mlproject_core import DatasetSpec, resolve_path
+
+from mlproject.config import DatasetSpec, resolve_path
 
 
 class DatasetError(ValueError):

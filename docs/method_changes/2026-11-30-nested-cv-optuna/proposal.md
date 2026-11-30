@@ -8,7 +8,7 @@
 | Decision owner | Pedro Ilídio |
 | Related experiment or issue | `experiments.main` (iris smoke example); future project experiments |
 | Related proposal(s) | None |
-| Implementation target | `src/data`, `src/models`, `src/evaluation`, `src/experiments` |
+| Implementation target | `src/mlproject/data`, `src/mlproject/models`, `src/mlproject/evaluation`, `src/mlproject/experiments` |
 
 ## 1. Summary
 
@@ -16,9 +16,9 @@ The project currently has a typed configuration for a nested-cross-validation ex
 
 ## 2. Current approach
 
-- The configuration layer is implemented and validated in `src/core/mlproject_core/`.
-- `src/data`, `src/models`, and `src/evaluation` currently contain package skeletons only.
-- `src/tuning` contains Optuna helpers for a single study; it does not yet isolate studies by model and outer fold.
+- The configuration layer is implemented and validated in `src/mlproject/config/`.
+- `src/mlproject/data`, `src/mlproject/models`, and `src/mlproject/evaluation` currently contain package skeletons only.
+- `src/mlproject/tuning` contains Optuna helpers for a single study; it does not yet isolate studies by model and outer fold.
 - The example experiment in `config/experiments.toml` specifies 5 outer and 5 inner `StratifiedKFold` folds, accuracy and AUROC, TPE with a median pruner, a global budget of 50 trials with model overrides of 100, and a standard-scaler preprocessor for logistic regression.
 - There is no leakage-safe evaluation path, so the current configuration cannot yet support a manuscript claim. The current approach is therefore not adequate; it is only a configuration contract.
 
@@ -249,16 +249,16 @@ With the current example budgets of 100 trials per model, the rough cost is \(2 
 
 ## 11. Implementation plan
 
-1. `src/data`: load the CSV, validate row identity and targets, log target shape/dtype, build outer/inner fold plans, log the split hash.
-2. `src/models`: build preprocessor/wrapper/estimator pipelines and sample the search space.
-3. `src/evaluation`: resolve the prediction method, call the metric callable directly, and provide a tested binary-AUROC example wrapper. Multi-output wrappers are project-specific.
-4. `src/tuning`: merge global and model overrides, create per-fold studies, enforce resume metadata.
-5. `src/experiments`: implement preflight and CLI flags.
-6. `src/experiments`: implement the nested-CV loop and aggregate results.
-7. `src/experiments`: add MLflow orchestration and the thin runner script.
+1. `src/mlproject/data`: load the CSV, validate row identity and targets, log target shape/dtype, build outer/inner fold plans, log the split hash.
+2. `src/mlproject/models`: build preprocessor/wrapper/estimator pipelines and sample the search space.
+3. `src/mlproject/evaluation`: resolve the prediction method, call the metric callable directly, and provide a tested binary-AUROC example wrapper. Multi-output wrappers are project-specific.
+4. `src/mlproject/tuning`: merge global and model overrides, create per-fold studies, enforce resume metadata.
+5. `src/mlproject/experiments`: implement preflight and CLI flags.
+6. `src/mlproject/experiments`: implement the nested-CV loop and aggregate results.
+7. `src/mlproject/experiments`: add MLflow orchestration and the thin runner script.
 8. Add the iris smoke test and documentation.
 
-- **Files and packages affected:** `src/data`, `src/models`, `src/evaluation`, `src/tuning`, `src/experiments`, `tests/`, `docs/`.
+- **Files and packages affected:** `src/mlproject/data`, `src/mlproject/models`, `src/mlproject/evaluation`, `src/mlproject/tuning`, `src/mlproject/experiments`, `tests/`, `docs/`.
 - **New dependencies:** none. Grouped/temporal splitters remain on the standard sklearn stack; a multilabel-stratified splitter would require a separate dependency proposal.
 - **Data or configuration changes:** none required; `group_column`/`time_column` are already optional fields, and `task_type` already includes regression.
 - **Migration and backward compatibility:** no existing nested-CV results exist to migrate.

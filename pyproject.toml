@@ -3,22 +3,25 @@ name = "ml-project-template"
 version = "0.1.0"
 description = "A reproducible research template for machine learning experiments."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "matplotlib>=3.9",
+    "mlflow>=2.20",
+    "numpy>=1.26",
+    "optuna>=4.0",
+    "pandas>=2.2",
+    "pydantic>=2.10",
+    "scikit-learn>=1.5",
+    "scipy>=1.14",
+    "seaborn>=0.13",
+    "statsmodels>=0.14",
+]
 
-[tool.uv]
-package = false
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.uv.workspace]
-members = ["src/*"]
-
-[tool.uv.sources]
-mlproject-core = { workspace = true }
-mlproject-data = { workspace = true }
-mlproject-evaluation = { workspace = true }
-mlproject-experiments = { workspace = true }
-mlproject-models = { workspace = true }
-mlproject-plotting = { workspace = true }
-mlproject-tuning = { workspace = true }
+[tool.hatch.build.targets.wheel]
+packages = ["src/mlproject"]
 
 [dependency-groups]
 dev = [

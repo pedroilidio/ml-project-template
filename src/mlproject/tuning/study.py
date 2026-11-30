@@ -13,7 +13,8 @@ from typing import Any, Literal
 
 import optuna
 import pandas as pd
-from mlproject_core import TuningSpec
+
+from mlproject.config import TuningSpec
 
 Objective = Callable[[optuna.Trial], float | Sequence[float]]
 
@@ -74,7 +75,8 @@ def create_study(
 
     The study name and direction are supplied by the experiment runner: the
     configuration stores the study settings, while the runner adds model and fold
-    identifiers to the name and derives the direction from the metric registry.
+    identifiers to the name and derives the direction from the metric specification's
+    `higher_is_better` field.
     """
 
     return optuna.create_study(

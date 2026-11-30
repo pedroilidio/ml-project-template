@@ -1,7 +1,8 @@
 from pathlib import Path
 
 import pytest
-from mlproject_core.config import ConfigError, config_to_dict, load_config, load_toml_files
+
+from mlproject.config import ConfigError, config_to_dict, load_config, load_toml_files
 
 BASE_CONFIG = """
 [datasets.example]

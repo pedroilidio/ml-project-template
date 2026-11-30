@@ -1,7 +1,7 @@
 """Typed configuration records for datasets, models, metrics, and experiments.
 
 The classes here describe the pieces of one coherent project configuration. The
-loader in :mod:`mlproject_core.config` parses and merges TOML files, validates them
+loader in :mod:`mlproject.config` parses and merges TOML files, validates them
 into these classes, and then checks cross-references. Checks that require the actual
 data (for example, whether a target is multilabel) belong to the experiment
 preflight, not to configuration loading.
