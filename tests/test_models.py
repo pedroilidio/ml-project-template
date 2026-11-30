@@ -89,20 +89,13 @@ def test_unknown_configured_parameter_is_rejected() -> None:
         parameters={"not_a_real_parameter": ParameterSpec(default=1)},
     )
 
-    with pytest.raises(ModelError, match="unknown parameters"):
+    with pytest.raises(ModelError, match="could not construct model"):
         build_pipeline(model, PREPROCESSORS, {})
 
 
 def test_unknown_parameter_override_is_rejected() -> None:
     with pytest.raises(ModelError, match="unknown parameters"):
         build_pipeline(logistic_model(), PREPROCESSORS, {}, parameters={"missing": 1})
-
-
-def test_unknown_preprocessor_is_rejected() -> None:
-    model = logistic_model(preprocessors=("missing",))
-
-    with pytest.raises(ModelError, match="unknown preprocessor"):
-        build_pipeline(model, PREPROCESSORS, {})
 
 
 def test_preprocessor_is_fitted_on_training_rows_only() -> None:

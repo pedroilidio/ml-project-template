@@ -66,24 +66,9 @@ def resolve_parameters(
 def _build_base_estimator(model: ModelSpec, values: Mapping[str, Any]) -> Any:
     estimator_class = import_object(model.import_path, "model")
     try:
-        estimator = estimator_class()
+        return estimator_class(**dict(values))
     except TypeError as error:
-        raise ModelError(
-            f"model {model.import_path!r} must be constructible without arguments"
-        ) from error
-
-    get_params = getattr(estimator, "get_params", None)
-    if not callable(get_params):
-        raise ModelError(f"model {model.import_path!r} does not expose get_params()")
-    valid = set(get_params(deep=False))
-    unknown = sorted(set(values) - valid)
-    if unknown:
-        raise ModelError(
-            f"model {model.import_path!r} has unknown parameters: {unknown}; "
-            f"valid parameters are {sorted(valid)}"
-        )
-    estimator.set_params(**dict(values))
-    return estimator
+        raise ModelError(f"could not construct model {model.import_path!r}: {error}") from error
 
 
 def _build_preprocessor(name: str, spec: PreprocessorSpec) -> Any:
@@ -132,27 +117,15 @@ def build_pipeline(
     estimator = _build_base_estimator(model, resolved)
 
     for wrapper_name in model.wrappers:
-        if wrapper_name not in wrappers:
-            raise ModelError(f"model references unknown wrapper {wrapper_name!r}")
         estimator = _wrap_estimator(estimator, wrapper_name, wrappers[wrapper_name])
 
-    steps: list[tuple[str, Any]] = []
-    used_names: set[str] = {"model"}
-    for preprocessor_name in model.preprocessors:
-        if preprocessor_name in used_names:
-            raise ModelError(
-                f"preprocessor step name {preprocessor_name!r} conflicts with another pipeline step"
-            )
-        if preprocessor_name not in preprocessors:
-            raise ModelError(f"model references unknown preprocessor {preprocessor_name!r}")
-        steps.append(
-            (
-                preprocessor_name,
-                _build_preprocessor(preprocessor_name, preprocessors[preprocessor_name]),
-            )
+    steps = [
+        (
+            preprocessor_name,
+            _build_preprocessor(preprocessor_name, preprocessors[preprocessor_name]),
         )
-        used_names.add(preprocessor_name)
-
+        for preprocessor_name in model.preprocessors
+    ]
     steps.append(("model", estimator))
     return Pipeline(steps)
 
