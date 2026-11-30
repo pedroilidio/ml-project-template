@@ -1,0 +1,31 @@
+[experiments.main]
+skip = false
+display_name = "Example Tuning"
+description = "Example tuning experiment."
+kind = "nested_cross_validation"
+task_type = "classification"
+
+models = ["logreg", "random_forest"]
+datasets = ["iris"]
+metrics = ["accuracy", "auroc"]
+
+[experiments.main.tuning]
+metric = "accuracy"
+n_trials = 50
+sampler = "tpe"
+pruner = "median"
+seed = 0
+storage = "sqlite:///runs/optuna/main.db"
+
+[experiments.main.cross_validation.outer]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 5, shuffle = true, random_state = 0 }
+
+[experiments.main.cross_validation.inner]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 5, shuffle = true, random_state = 0 }
+
+[experiments.main.environment_variables]
+MLFLOW_TRACKING_URI = "http://localhost:5000"
+OPENBLAS_NUM_THREADS = "1"
+OMP_NUM_THREADS = "1"

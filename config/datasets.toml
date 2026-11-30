@@ -1,0 +1,12 @@
+[datasets.iris]
+display_name = "Iris"
+path_csv = "data/iris.csv"
+target_columns = ["species"]
+index_columns = ["index0", "index1"]
+
+# Optional: You can provide a description for the dataset.
+description = """The Iris flower dataset is a classic dataset in machine learning and
+statistics. It contains measurements of sepal length, sepal width, petal length, and
+petal width for three species of iris flowers: Setosa, Versicolor, and Virginica. The
+dataset is often used for classification tasks and is widely used for educational
+purposes."""

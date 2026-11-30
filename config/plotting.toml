@@ -1,0 +1,8 @@
+[plotting.defaults]
+figure_size = [6.0, 4.0]
+dpi = 300
+formats = ["pdf", "png"]
+font_family = "DejaVu Sans"
+font_size = 9.0
+palette = "colorblind"
+transparent = false

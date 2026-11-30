@@ -1,0 +1,48 @@
+[models.logreg]
+display_name = "Logistic Regression"
+import_path = "sklearn.linear_model.LogisticRegression"
+style = { color = "C0", marker = "o" }
+
+preprocessors = ["standard_scaler"]
+wrappers = []
+
+[models.logreg.tuning]
+n_trials = 100
+
+[models.logreg.parameters.C]
+default = 1.0
+distribution = "float"
+low = 1e-4
+high = 1e2
+log = true
+
+[models.logreg.parameters.max_iter]
+default = 1000
+
+
+[models.random_forest]
+display_name = "Random Forest"
+description = "Scikit-learn's Random Forest Classifier."
+import_path = "sklearn.ensemble.RandomForestClassifier"
+style = { color = "C1", marker = "s" }
+
+[models.random_forest.tuning]
+n_trials = 100
+
+[models.random_forest.parameters.random_state]
+default = 0
+
+[models.random_forest.parameters.n_estimators]
+default = 100
+
+[models.random_forest.parameters.max_samples]
+default = 1.0
+distribution = "categorical"
+choices = ["sqrt", "log", 0.5, 1.0]
+
+[models.random_forest.parameters.max_depth]
+default = 15
+distribution = "int"
+low = 10
+high = 20
+step = 1

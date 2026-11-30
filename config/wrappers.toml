@@ -1,0 +1,9 @@
+[wrappers.one_vs_rest]
+import_path = "sklearn.multiclass.OneVsRestClassifier"
+estimator_argument = "estimator"
+parameters = {}
+
+[wrappers.multi_output]
+import_path = "sklearn.multioutput.MultiOutputClassifier"
+estimator_argument = "estimator"
+parameters = {}

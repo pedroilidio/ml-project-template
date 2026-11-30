@@ -1,0 +1,19 @@
+[metrics.accuracy]
+import_path = "sklearn.metrics.accuracy_score"
+display_name = "Accuracy"
+description = "Accuracy of the model."
+higher_is_better = true
+prediction_methods = ["predict"]
+prediction_type = "labels"
+
+[metrics.auroc]
+import_path = "sklearn.metrics.roc_auc_score"
+display_name = "AUROC"
+description = "Area under the ROC curve."
+higher_is_better = true
+prediction_methods = ["predict_proba", "decision_function"]
+prediction_type = "scores"
+
+[metrics.auroc.parameters]
+average = "macro"
+multi_class = "ovr"
