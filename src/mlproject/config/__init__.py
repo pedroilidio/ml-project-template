@@ -6,12 +6,14 @@ from .loader import (
     config_to_dict,
     load_config,
     load_toml_files,
+    resolve_experiment_selection,
     resolve_path,
 )
 from .specs import (
     CrossValidationConfig,
     CrossValidationSpec,
     DatasetSpec,
+    ExperimentSelection,
     MetricSpec,
     ModelSpec,
     ModelStyle,
@@ -30,6 +32,7 @@ __all__ = [
     "CrossValidationConfig",
     "CrossValidationSpec",
     "DatasetSpec",
+    "ExperimentSelection",
     "MetricSpec",
     "ModelSpec",
     "ModelStyle",
@@ -45,5 +48,6 @@ __all__ = [
     "config_to_dict",
     "load_config",
     "load_toml_files",
+    "resolve_experiment_selection",
     "resolve_path",
 ]

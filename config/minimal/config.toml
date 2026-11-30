@@ -26,9 +26,6 @@ prediction_methods = ["predict"]
 [experiments.minimal]
 kind = "nested_cross_validation"
 task_type = "classification"
-models = ["logreg"]
-datasets = ["iris"]
-metrics = ["accuracy"]
 
 [experiments.minimal.tuning]
 metric = "accuracy"

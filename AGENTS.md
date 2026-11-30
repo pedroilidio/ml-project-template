@@ -404,6 +404,10 @@ project prefix in every import.
   `[wrappers.<name>]`, `[models.<name>]`, `[metrics.<name>]`,
   `[experiments.<name>]`, and `[plotting.defaults]`. Avoid a single
   undifferentiated `[config]` blob.
+- Experiment selection defaults to all definitions in the configuration root.
+  Optional `[experiments.<name>.only]` or `[experiments.<name>.exclude]` tables
+  restrict it; the two are mutually exclusive. An omitted dimension means all for
+  `only` and no exclusions for `exclude`.
 - Because the merge is order-independent, duplicate keys across files must be an
   error, not a silent override. Report both file paths in the error.
 - Reject unknown keys so that typos fail loudly.

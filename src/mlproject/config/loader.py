@@ -27,6 +27,7 @@ from .specs import (
     CrossValidationConfig,
     CrossValidationSpec,
     DatasetSpec,
+    ExperimentSelection,
     MetricSpec,
     ModelSpec,
     ModelStyle,
@@ -112,6 +113,88 @@ def load_toml_files(config_path: Path | str) -> dict[str, Any]:
     return merged
 
 
+def _resolve_dimension(
+    experiment_name: str,
+    dimension: str,
+    all_names: tuple[str, ...],
+    only_names: tuple[str, ...] | None,
+    exclude_names: tuple[str, ...] | None,
+) -> tuple[str, ...]:
+    known = set(all_names)
+    if only_names is not None:
+        if only_names:
+            unknown = [name for name in only_names if name not in known]
+            if unknown:
+                raise ConfigError(
+                    f"experiment {experiment_name!r} only selects unknown {dimension}: {unknown}"
+                )
+            selected = only_names
+        else:
+            selected = all_names
+    elif exclude_names is not None:
+        if exclude_names:
+            unknown = [name for name in exclude_names if name not in known]
+            if unknown:
+                raise ConfigError(
+                    f"experiment {experiment_name!r} excludes unknown {dimension}: {unknown}"
+                )
+            excluded = set(exclude_names)
+            selected = tuple(name for name in all_names if name not in excluded)
+        else:
+            selected = all_names
+    else:
+        selected = all_names
+
+    if not selected:
+        raise ConfigError(
+            f"experiment {experiment_name!r} has no {dimension} after applying its selection"
+        )
+    return tuple(selected)
+
+
+def resolve_experiment_selection(
+    config: ProjectConfig,
+    experiment: NestedCrossValidationExperimentSpec,
+    experiment_name: str = "<experiment>",
+) -> ExperimentSelection:
+    """Resolve all/only/exclude into the effective experiment selection.
+
+    ``only`` and ``exclude`` are mutually exclusive and are enforced when the
+    experiment spec is constructed. Omitted dimensions mean all definitions for
+    ``only`` and no exclusions for ``exclude``.
+    """
+
+    only = experiment.only
+    exclude = experiment.exclude
+    models = _resolve_dimension(
+        experiment_name,
+        "models",
+        tuple(config.models),
+        None if only is None else only.models,
+        None if exclude is None else exclude.models,
+    )
+    datasets = _resolve_dimension(
+        experiment_name,
+        "datasets",
+        tuple(config.datasets),
+        None if only is None else only.datasets,
+        None if exclude is None else exclude.datasets,
+    )
+    metrics = _resolve_dimension(
+        experiment_name,
+        "metrics",
+        tuple(config.metrics),
+        None if only is None else only.metrics,
+        None if exclude is None else exclude.metrics,
+    )
+    if experiment.tuning.metric not in metrics:
+        raise ConfigError(
+            f"experiment {experiment_name!r} tunes on metric "
+            f"{experiment.tuning.metric!r}, which is not in its effective metrics {metrics!r}"
+        )
+    return ExperimentSelection(models=models, datasets=datasets, metrics=metrics)
+
+
 def _validate_references(config: ProjectConfig) -> None:
     """Reject references to entities that are not defined in the same namespace."""
 
@@ -128,26 +211,7 @@ def _validate_references(config: ProjectConfig) -> None:
                 )
 
     for experiment_name, experiment in config.experiments.items():
-        for model_name in experiment.models:
-            if model_name not in config.models:
-                raise ConfigError(
-                    f"experiment {experiment_name!r} references unknown model {model_name!r}"
-                )
-        for dataset_name in experiment.datasets:
-            if dataset_name not in config.datasets:
-                raise ConfigError(
-                    f"experiment {experiment_name!r} references unknown dataset {dataset_name!r}"
-                )
-        for metric_name in experiment.metrics:
-            if metric_name not in config.metrics:
-                raise ConfigError(
-                    f"experiment {experiment_name!r} references unknown metric {metric_name!r}"
-                )
-        if experiment.tuning.metric not in experiment.metrics:
-            raise ConfigError(
-                f"experiment {experiment_name!r} tunes on metric "
-                f"{experiment.tuning.metric!r}, which is not in its metrics list"
-            )
+        resolve_experiment_selection(config, experiment, experiment_name)
 
 
 def load_config(config_path: Path | str = "config/main") -> ProjectConfig:
@@ -180,6 +244,7 @@ __all__ = [
     "CrossValidationConfig",
     "CrossValidationSpec",
     "DatasetSpec",
+    "ExperimentSelection",
     "MetricSpec",
     "ModelSpec",
     "ModelStyle",
@@ -195,5 +260,6 @@ __all__ = [
     "config_to_dict",
     "load_config",
     "load_toml_files",
+    "resolve_experiment_selection",
     "resolve_path",
 ]

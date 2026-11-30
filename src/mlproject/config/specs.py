@@ -322,20 +322,35 @@ class CrossValidationConfig:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
-class NestedCrossValidationExperimentSpec:
-    """One nested-CV experiment over models, datasets, and metrics."""
+class SelectionSpec:
+    """Optional include/exclude lists for models, datasets, and metrics.
 
-    kind: Literal["nested_cross_validation"] = "nested_cross_validation"
-    tuning: TuningSpec
-    cross_validation: CrossValidationConfig
+    An omitted dimension in ``only`` means all definitions in that dimension; an
+    omitted dimension in ``exclude`` means exclude nothing.
+    """
+
+    models: tuple[str, ...] = field(default_factory=tuple)
+    datasets: tuple[str, ...] = field(default_factory=tuple)
+    metrics: tuple[str, ...] = field(default_factory=tuple)
+
+    def __post_init__(self) -> None:
+        for name, values in (
+            ("models", self.models),
+            ("datasets", self.datasets),
+            ("metrics", self.metrics),
+        ):
+            _validate_unique(values, f"selection {name}")
+            if any(not value.strip() for value in values):
+                raise ValueError(f"selection {name} must not contain empty names")
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class ExperimentSelection:
+    """The resolved models, datasets, and metrics used by an experiment."""
+
     models: tuple[str, ...]
     datasets: tuple[str, ...]
     metrics: tuple[str, ...]
-    display_name: str = ""
-    description: str = ""
-    task_type: TaskType = "classification"
-    environment_variables: Mapping[str, str] = field(default_factory=dict)
-    skip: bool = False
 
     def __post_init__(self) -> None:
         for name, values in (
@@ -344,10 +359,30 @@ class NestedCrossValidationExperimentSpec:
             ("metrics", self.metrics),
         ):
             if not values:
-                raise ValueError(f"experiment needs at least one of {name}")
-            _validate_unique(values, f"experiment {name}")
-        if any(not name.strip() for name in (*self.models, *self.datasets, *self.metrics)):
-            raise ValueError("experiment model, dataset, and metric names must not be empty")
+                raise ValueError(f"resolved experiment selection needs at least one of {name}")
+
+
+@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
+class NestedCrossValidationExperimentSpec:
+    """One nested-CV experiment over the definitions in a configuration root.
+
+    Selection defaults to all definitions. Use ``only`` or ``exclude`` to restrict
+    it; the two tables are mutually exclusive.
+    """
+
+    kind: Literal["nested_cross_validation"] = "nested_cross_validation"
+    tuning: TuningSpec
+    cross_validation: CrossValidationConfig
+    only: SelectionSpec | None = None
+    exclude: SelectionSpec | None = None
+    display_name: str = ""
+    description: str = ""
+    task_type: TaskType = "classification"
+    environment_variables: Mapping[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.only is not None and self.exclude is not None:
+            raise ValueError("experiment cannot define both 'only' and 'exclude'")
         if any(not key.strip() for key in self.environment_variables):
             raise ValueError("environment variable names must not be empty")
 

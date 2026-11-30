@@ -1,13 +1,8 @@
 [experiments.main]
-skip = false
 display_name = "Example Tuning"
 description = "Example tuning experiment."
 kind = "nested_cross_validation"
 task_type = "classification"
-
-models = ["logreg", "random_forest"]
-datasets = ["iris"]
-metrics = ["accuracy", "auroc"]
 
 [experiments.main.tuning]
 metric = "accuracy"

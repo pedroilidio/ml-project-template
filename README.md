@@ -80,9 +80,6 @@ prediction_methods = ["predict"]
 
 [experiments.main]
 kind = "nested_cross_validation"
-models = ["logreg"]
-datasets = ["iris"]
-metrics = ["accuracy"]
 
 [experiments.main.tuning]
 metric = "accuracy"
@@ -124,8 +121,10 @@ with start_run("my_experiment", run_name="baseline", tags={"kind": "model_compar
 
 `mlproject.config` validates each `[experiments.<name>]` table into a
 `NestedCrossValidationExperimentSpec`: models, datasets, metrics, Optuna settings,
-and outer/inner splitters. `src/mlproject/experiments/` will host the nested-CV
-preflight and runner.
+and outer/inner splitters. Selection defaults to every model, dataset, and metric in
+the configuration root; optional `[experiments.<name>.only]` or
+`[experiments.<name>.exclude]` tables restrict it. `src/mlproject/experiments/` will
+host the nested-CV preflight and runner.
 
 ```python
 from mlproject.config import load_config

@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from mlproject.config import ConfigError, config_to_dict, load_config, load_toml_files
+from mlproject.config import (
+    ConfigError,
+    config_to_dict,
+    load_config,
+    load_toml_files,
+    resolve_experiment_selection,
+)
 
 BASE_CONFIG = """
 [datasets.example]
@@ -56,9 +62,6 @@ multi_class = "ovr"
 [experiments.main]
 kind = "nested_cross_validation"
 task_type = "classification"
-models = ["logreg"]
-datasets = ["example"]
-metrics = ["accuracy", "auroc"]
 
 [experiments.main.tuning]
 metric = "accuracy"
@@ -99,6 +102,10 @@ def test_load_and_merge_config(tmp_path: Path) -> None:
     assert config.metrics["auroc"].parameters["multi_class"] == "ovr"
     assert config.experiments["main"].tuning.metric == "accuracy"
     assert config.experiments["main"].cross_validation.outer.import_path.endswith("StratifiedKFold")
+    selection = resolve_experiment_selection(config, config.experiments["main"], "main")
+    assert selection.models == ("logreg",)
+    assert selection.datasets == ("example",)
+    assert selection.metrics == ("accuracy", "auroc")
     assert config.plotting.defaults.formats == ("pdf", "png")
     assert config.plotting.defaults.figure_size == (6.0, 4.0)
 
@@ -214,12 +221,81 @@ def test_missing_directory_is_an_error(tmp_path: Path) -> None:
         load_config(tmp_path / "missing")
 
 
-def test_unknown_experiment_model_is_rejected(tmp_path: Path) -> None:
+def test_only_selection_rejects_unknown_model(tmp_path: Path) -> None:
     write(
-        tmp_path / "main.toml", BASE_CONFIG.replace('models = ["logreg"]', 'models = ["missing"]')
+        tmp_path / "main.toml",
+        BASE_CONFIG + '\n[experiments.main.only]\nmodels = ["missing"]\n',
     )
 
-    with pytest.raises(ConfigError, match="unknown model"):
+    with pytest.raises(ConfigError, match="only selects unknown models"):
+        load_config(tmp_path)
+
+
+def test_exclude_selection_rejects_unknown_metric(tmp_path: Path) -> None:
+    write(
+        tmp_path / "main.toml",
+        BASE_CONFIG + '\n[experiments.main.exclude]\nmetrics = ["missing"]\n',
+    )
+
+    with pytest.raises(ConfigError, match="excludes unknown metrics"):
+        load_config(tmp_path)
+
+
+def test_selection_names_must_be_unique(tmp_path: Path) -> None:
+    write(
+        tmp_path / "main.toml",
+        BASE_CONFIG + '\n[experiments.main.only]\nmetrics = ["accuracy", "accuracy"]\n',
+    )
+
+    with pytest.raises(ConfigError, match="validation failed"):
+        load_config(tmp_path)
+
+
+def test_only_selection_defaults_omitted_dimensions_to_all(tmp_path: Path) -> None:
+    write(
+        tmp_path / "main.toml",
+        BASE_CONFIG + '\n[experiments.main.only]\nmetrics = ["accuracy"]\n',
+    )
+
+    config = load_config(tmp_path)
+    selection = resolve_experiment_selection(config, config.experiments["main"], "main")
+
+    assert selection.models == ("logreg",)
+    assert selection.datasets == ("example",)
+    assert selection.metrics == ("accuracy",)
+
+
+def test_exclude_selection_removes_names(tmp_path: Path) -> None:
+    write(
+        tmp_path / "main.toml",
+        BASE_CONFIG + '\n[experiments.main.exclude]\nmetrics = ["auroc"]\n',
+    )
+
+    config = load_config(tmp_path)
+    selection = resolve_experiment_selection(config, config.experiments["main"], "main")
+
+    assert selection.metrics == ("accuracy",)
+
+
+def test_only_and_exclude_are_mutually_exclusive(tmp_path: Path) -> None:
+    write(
+        tmp_path / "main.toml",
+        BASE_CONFIG
+        + '\n[experiments.main.only]\nmodels = ["logreg"]\n'
+        + '\n[experiments.main.exclude]\nmetrics = ["auroc"]\n',
+    )
+
+    with pytest.raises(ConfigError, match="cannot define both"):
+        load_config(tmp_path)
+
+
+def test_excluding_the_only_dataset_is_rejected(tmp_path: Path) -> None:
+    write(
+        tmp_path / "main.toml",
+        BASE_CONFIG + '\n[experiments.main.exclude]\ndatasets = ["example"]\n',
+    )
+
+    with pytest.raises(ConfigError, match="has no datasets"):
         load_config(tmp_path)
 
 
@@ -233,10 +309,13 @@ def test_unknown_model_preprocessor_is_rejected(tmp_path: Path) -> None:
         load_config(tmp_path)
 
 
-def test_tuning_metric_must_be_in_experiment_metrics(tmp_path: Path) -> None:
-    write(tmp_path / "main.toml", BASE_CONFIG.replace('metric = "accuracy"', 'metric = "missing"'))
+def test_tuning_metric_must_be_in_effective_metrics(tmp_path: Path) -> None:
+    write(
+        tmp_path / "main.toml",
+        BASE_CONFIG + '\n[experiments.main.only]\nmetrics = ["auroc"]\n',
+    )
 
-    with pytest.raises(ConfigError, match="not in its metrics list"):
+    with pytest.raises(ConfigError, match="not in its effective metrics"):
         load_config(tmp_path)
 
 
@@ -348,9 +427,13 @@ def test_repository_configuration_roots_load() -> None:
 
     assert "iris" in main.datasets
     assert "main" in main.experiments
-    assert main.experiments["main"].tuning.metric in main.experiments["main"].metrics
+    main_selection = resolve_experiment_selection(main, main.experiments["main"], "main")
+    assert main.experiments["main"].tuning.metric in main_selection.metrics
     assert "minimal" in minimal.experiments
-    assert minimal.experiments["minimal"].tuning.metric in minimal.experiments["minimal"].metrics
+    minimal_selection = resolve_experiment_selection(
+        minimal, minimal.experiments["minimal"], "minimal"
+    )
+    assert minimal.experiments["minimal"].tuning.metric in minimal_selection.metrics
 
 
 def test_dataset_accepts_group_and_time_columns(tmp_path: Path) -> None:
