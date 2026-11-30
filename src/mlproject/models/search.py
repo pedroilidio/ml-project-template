@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, assert_never, cast
 
 import optuna
 
 from mlproject.config import ModelSpec, ParameterSpec
-
-from .pipeline import ModelError
 
 
 def sample_parameter(
@@ -16,35 +14,39 @@ def sample_parameter(
     name: str,
     parameter: ParameterSpec,
 ) -> Any:
-    """Sample one configured parameter, or return its fixed default."""
+    """Sample one configured parameter, or return its fixed default.
 
-    if parameter.distribution is None:
-        return parameter.default
+    ``ParameterSpec`` has already validated the distribution-specific fields, so
+    this function does not repeat those checks. The casts document that invariant.
+    """
 
-    if parameter.distribution == "categorical":
-        return trial.suggest_categorical(name, list(parameter.choices))
+    match parameter.distribution:
+        case None:
+            return parameter.default
 
-    if parameter.low is None or parameter.high is None:
-        raise ModelError(f"parameter {name!r} has no bounds")
-    if parameter.distribution == "int":
-        low = int(parameter.low)
-        high = int(parameter.high)
-        if parameter.log:
-            return trial.suggest_int(name, low, high, log=True)
-        if parameter.step is not None:
-            return trial.suggest_int(name, low, high, step=int(parameter.step))
-        return trial.suggest_int(name, low, high)
+        case "categorical":
+            return trial.suggest_categorical(name, parameter.choices)
 
-    if parameter.distribution == "float":
-        low = float(parameter.low)
-        high = float(parameter.high)
-        if parameter.log:
-            return trial.suggest_float(name, low, high, log=True)
-        if parameter.step is not None:
-            return trial.suggest_float(name, low, high, step=float(parameter.step))
-        return trial.suggest_float(name, low, high)
+        case "int":
+            return trial.suggest_int(
+                name,
+                int(cast(float, parameter.low)),
+                int(cast(float, parameter.high)),
+                step=int(parameter.step) if parameter.step is not None else 1,
+                log=parameter.log,
+            )
 
-    raise ModelError(f"parameter {name!r} has unsupported distribution {parameter.distribution!r}")
+        case "float":
+            return trial.suggest_float(
+                name,
+                float(cast(float, parameter.low)),
+                float(cast(float, parameter.high)),
+                step=parameter.step,
+                log=parameter.log,
+            )
+
+        case _ as unreachable:
+            assert_never(unreachable)
 
 
 def sample_parameters(trial: optuna.Trial, model: ModelSpec) -> dict[str, Any]:
