@@ -13,7 +13,7 @@ from .config import (
     ProjectConfig,
     config_to_dict,
     load_config,
-    load_toml_tree,
+    load_toml_files,
     resolve_path,
 )
 from .constants import DEFAULT_TRACKING_URI
@@ -76,7 +76,7 @@ __all__ = [
     "configure_tracking",
     "git_metadata",
     "load_config",
-    "load_toml_tree",
+    "load_toml_files",
     "log_config",
     "log_dataset",
     "log_environment",

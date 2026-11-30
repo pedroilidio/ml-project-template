@@ -79,7 +79,7 @@ def _merge(
         origins[path] = source
 
 
-def load_toml_tree(config_dir: Path | str) -> dict[str, Any]:
+def load_toml_files(config_dir: Path | str) -> dict[str, Any]:
     """Parse and deep-merge every ``.toml`` file directly below ``config_dir``.
 
     Subdirectories are intentionally ignored: a project may keep experimental or
@@ -147,7 +147,7 @@ def _validate_references(config: ProjectConfig) -> None:
 def load_config(config_dir: Path | str = "config") -> ProjectConfig:
     """Load, merge, validate, and cross-check the project configuration."""
 
-    raw = load_toml_tree(config_dir)
+    raw = load_toml_files(config_dir)
     try:
         config = TypeAdapter(ProjectConfig).validate_python(raw)
     except ValidationError as error:
@@ -188,6 +188,6 @@ __all__ = [
     "WrapperSpec",
     "config_to_dict",
     "load_config",
-    "load_toml_tree",
+    "load_toml_files",
     "resolve_path",
 ]

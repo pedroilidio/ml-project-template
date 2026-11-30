@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pandas as pd
 from sklearn.datasets import load_iris
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -18,9 +17,7 @@ OUTPUT_PATH = REPO_ROOT / "data" / "iris.csv"
 def main() -> None:
     iris = load_iris(as_frame=True)
     frame = iris.data.copy()
-    frame.columns = [
-        column.removesuffix(" (cm)").replace(" ", "_") for column in frame.columns
-    ]
+    frame.columns = [column.removesuffix(" (cm)").replace(" ", "_") for column in frame.columns]
     frame.insert(0, "row_id", range(len(frame)))
     frame["species"] = iris.target_names[iris.target]
 

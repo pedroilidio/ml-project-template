@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from mlproject_core.config import ConfigError, config_to_dict, load_config, load_toml_tree
+from mlproject_core.config import ConfigError, config_to_dict, load_config, load_toml_files
 
 BASE_CONFIG = """
 [datasets.example]
@@ -41,13 +41,11 @@ default = 1000
 [metrics.accuracy]
 import_path = "sklearn.metrics.accuracy_score"
 higher_is_better = true
-prediction_type = "labels"
 prediction_methods = ["predict"]
 
 [metrics.auroc]
 import_path = "sklearn.metrics.roc_auc_score"
 higher_is_better = true
-prediction_type = "scores"
 prediction_methods = ["predict_proba", "decision_function"]
 
 [metrics.auroc.parameters]
@@ -97,7 +95,6 @@ def test_load_and_merge_config(tmp_path: Path) -> None:
     assert config.models["logreg"].parameters["max_iter"].distribution is None
     assert config.models["logreg"].tuning is not None
     assert config.models["logreg"].tuning.n_trials == 3
-    assert config.metrics["auroc"].prediction_type == "scores"
     assert config.metrics["auroc"].parameters["multi_class"] == "ovr"
     assert config.experiments["main"].tuning.metric == "accuracy"
     assert config.experiments["main"].cross_validation.outer.import_path.endswith("StratifiedKFold")
@@ -129,7 +126,7 @@ def test_duplicate_keys_across_top_level_files_are_an_error(tmp_path: Path) -> N
     write(tmp_path / "b.toml", '[datasets.example]\npath_csv = "b.csv"\n')
 
     with pytest.raises(ConfigError, match="duplicate configuration key"):
-        load_toml_tree(tmp_path)
+        load_toml_files(tmp_path)
 
 
 def test_unknown_keys_are_rejected(tmp_path: Path) -> None:
@@ -213,19 +210,34 @@ import_path = "sklearn.linear_model.LogisticRegression"
         load_config(tmp_path)
 
 
-def test_metric_methods_must_match_prediction_type(tmp_path: Path) -> None:
+def test_metric_methods_are_left_to_the_preflight(tmp_path: Path) -> None:
     write(
         tmp_path / "config.toml",
         """
-[metrics.accuracy]
+[metrics.example]
 import_path = "sklearn.metrics.accuracy_score"
 higher_is_better = true
-prediction_type = "labels"
-prediction_methods = ["decision_function"]
+prediction_methods = ["predict", "not_a_real_method"]
 """,
     )
 
-    with pytest.raises(ConfigError, match="cannot produce"):
+    metric = load_config(tmp_path).metrics["example"]
+
+    assert metric.prediction_methods == ("predict", "not_a_real_method")
+
+
+def test_metric_needs_at_least_one_prediction_method(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[metrics.example]
+import_path = "sklearn.metrics.accuracy_score"
+higher_is_better = true
+prediction_methods = []
+""",
+    )
+
+    with pytest.raises(ConfigError, match="at least one prediction method"):
         load_config(tmp_path)
 
 
@@ -299,12 +311,10 @@ def test_regression_metric_can_request_predictions(tmp_path: Path) -> None:
 [metrics.mae]
 import_path = "sklearn.metrics.mean_absolute_error"
 higher_is_better = false
-prediction_type = "values"
 prediction_methods = ["predict"]
 """,
     )
 
     metric = load_config(tmp_path).metrics["mae"]
 
-    assert metric.prediction_type == "values"
     assert metric.prediction_methods == ("predict",)

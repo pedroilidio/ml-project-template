@@ -70,7 +70,6 @@ log = true
 [metrics.accuracy]
 import_path = "sklearn.metrics.accuracy_score"
 higher_is_better = true
-prediction_type = "labels"
 prediction_methods = ["predict"]
 
 [experiments.main]

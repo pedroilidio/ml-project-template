@@ -19,20 +19,7 @@ from pydantic.dataclasses import dataclass
 _STRICT = ConfigDict(extra="forbid")
 
 DistributionName = Literal["int", "float", "categorical"]
-PredictionType = Literal["labels", "probabilities", "scores", "values"]
 TaskType = Literal["classification", "regression"]
-
-_KNOWN_METHODS = frozenset({"predict", "predict_proba", "decision_function"})
-
-# A metric of a given prediction type may only request methods that produce a
-# compatible output. Probabilities are valid scores because they are ordered.
-_ALLOWED_METHODS: dict[PredictionType, frozenset[str]] = {
-    "labels": frozenset({"predict"}),
-    "probabilities": frozenset({"predict_proba"}),
-    "scores": frozenset({"predict_proba", "decision_function"}),
-    # Regression metrics consume the estimator's point predictions.
-    "values": frozenset({"predict"}),
-}
 
 
 def _validate_import_path(value: str, kind: str) -> None:
@@ -273,11 +260,17 @@ class ModelSpec:
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
 class MetricSpec:
-    """One metric and the estimator outputs it consumes."""
+    """One metric and the ordered estimator methods that can supply its input.
+
+    ``prediction_methods`` is deliberately not validated here. Whether a method
+    exists, whether it returns labels, values, probabilities, or scores, and whether
+    the imported metric accepts that output all depend on the fitted estimator and
+    the data. The experiment preflight resolves the method and calls the metric on a
+    training-only slice before the expensive nested-CV run.
+    """
 
     import_path: str
     higher_is_better: bool
-    prediction_type: PredictionType
     prediction_methods: tuple[str, ...]
     display_name: str = ""
     description: str = ""
@@ -287,17 +280,6 @@ class MetricSpec:
         _validate_import_path(self.import_path, "metric")
         if not self.prediction_methods:
             raise ValueError("metric needs at least one prediction method")
-        _validate_unique(self.prediction_methods, "prediction methods")
-        unknown = set(self.prediction_methods) - _KNOWN_METHODS
-        if unknown:
-            raise ValueError(f"unknown prediction methods: {sorted(unknown)}")
-        allowed = _ALLOWED_METHODS[self.prediction_type]
-        invalid = set(self.prediction_methods) - allowed
-        if invalid:
-            raise ValueError(
-                f"prediction methods {sorted(invalid)} cannot produce "
-                f"{self.prediction_type!r} outputs; allowed: {sorted(allowed)}"
-            )
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
