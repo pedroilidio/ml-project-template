@@ -10,8 +10,7 @@ outer coverage, and inner folds nested strictly inside each outer training set.
 from __future__ import annotations
 
 import hashlib
-import importlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Protocol, cast
 
@@ -19,6 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from mlproject.config import CrossValidationSpec
+from mlproject.imports import ImportPathError, import_attribute
 
 from .loader import DatasetError, LoadedDataset
 
@@ -84,14 +84,10 @@ class CVPlan:
 def build_splitter(spec: CrossValidationSpec) -> Splitter:
     """Import and instantiate the configured sklearn-compatible splitter."""
 
-    module_name, _, attribute = spec.import_path.rpartition(".")
-    if not module_name:
-        raise DatasetError(f"splitter import_path must be a dotted path, got {spec.import_path!r}")
     try:
-        module = importlib.import_module(module_name)
-        factory = getattr(module, attribute)
-    except (ImportError, AttributeError) as error:
-        raise DatasetError(f"could not import splitter {spec.import_path!r}: {error}") from error
+        factory = import_attribute(spec.import_path, "splitter")
+    except ImportPathError as error:
+        raise DatasetError(str(error)) from error
 
     try:
         splitter = factory(**dict(spec.parameters))
@@ -133,49 +129,94 @@ def _validate_pair(
         raise DatasetError(f"{label} has duplicate indices")
 
 
-def make_outer_folds(dataset: LoadedDataset, spec: CrossValidationSpec) -> tuple[Fold, ...]:
-    """Create and validate outer folds from the configured splitter."""
+def _identity(indices: NDArray[np.int64]) -> NDArray[np.int64]:
+    return indices
 
-    splitter = build_splitter(spec)
-    try:
-        raw_splits = list(splitter.split(dataset.features, dataset.targets))
-    except (TypeError, ValueError) as error:
-        raise DatasetError(
-            f"outer splitter {spec.import_path!r} cannot split target shape "
-            f"{getattr(dataset.targets, 'shape', None)}: {error}"
-        ) from error
 
+def _validate_folds(
+    raw_splits: list[tuple[Any, Any]],
+    *,
+    splitter_name: str,
+    label: str,
+    n_local: int,
+    n_total: int,
+    coverage_indices: NDArray[np.int64] | None = None,
+    forbidden_indices: NDArray[np.int64] | None = None,
+    index_map: Callable[[NDArray[np.int64]], NDArray[np.int64]] | None = None,
+) -> tuple[Fold, ...]:
     if len(raw_splits) < 2:
         raise DatasetError(
-            f"outer splitter {spec.import_path!r} produced {len(raw_splits)} fold(s); "
-            "nested cross-validation needs at least two outer folds"
+            f"{label} splitter {splitter_name!r} produced {len(raw_splits)} fold(s); "
+            f"nested cross-validation needs at least two {label} folds"
         )
 
-    folds: list[Fold] = []
-    n_samples = dataset.n_samples
-    counts = np.zeros(n_samples, dtype=np.int64)
-    for fold_number, (raw_train, raw_test) in enumerate(raw_splits):
-        train_idx = _as_indices(raw_train, n_samples, f"outer fold {fold_number} train")
-        test_idx = _as_indices(raw_test, n_samples, f"outer fold {fold_number} test")
-        _validate_pair(train_idx, test_idx, f"outer fold {fold_number}")
+    if coverage_indices is None:
+        coverage_indices = np.arange(n_total, dtype=np.int64)
+    if index_map is None:
+        index_map = _identity
+    if forbidden_indices is None:
+        forbidden_indices = np.empty(0, dtype=np.int64)
 
-        expected_train = np.setdiff1d(np.arange(n_samples), test_idx)
+    folds: list[Fold] = []
+    counts = np.zeros(n_total, dtype=np.int64)
+    for fold_number, (raw_train, raw_test) in enumerate(raw_splits):
+        local_train = _as_indices(raw_train, n_local, f"{label} fold {fold_number} train")
+        local_test = _as_indices(raw_test, n_local, f"{label} fold {fold_number} test")
+        train_idx = index_map(local_train)
+        test_idx = index_map(local_test)
+        _validate_pair(train_idx, test_idx, f"{label} fold {fold_number}")
+
+        expected_train = np.setdiff1d(coverage_indices, test_idx)
         if not np.array_equal(np.sort(train_idx), expected_train):
             raise DatasetError(
-                f"outer fold {fold_number} training indices are not the complement "
-                "of its test indices"
+                f"{label} fold {fold_number} training indices are not the complement "
+                f"of its {label} test indices"
             )
+        if np.intersect1d(test_idx, forbidden_indices).size:
+            raise DatasetError(f"{label} fold {fold_number} uses forbidden outer test rows")
+
         counts[test_idx] += 1
         folds.append(Fold(fold=fold_number, train_idx=train_idx, test_idx=test_idx))
 
-    if not np.all(counts == 1):
-        missing = int(np.count_nonzero(counts == 0))
-        duplicated = int(np.count_nonzero(counts > 1))
+    if not np.all(counts[coverage_indices] == 1):
+        missing = int(np.count_nonzero(counts[coverage_indices] == 0))
+        duplicated = int(np.count_nonzero(counts[coverage_indices] > 1))
         raise DatasetError(
-            "outer folds must cover every row exactly once; "
+            f"{label} folds must cover every row exactly once; "
             f"{missing} rows are unassigned and {duplicated} are assigned more than once"
         )
+    if np.any(counts[forbidden_indices] != 0):
+        raise DatasetError(f"{label} folds must not cover forbidden outer test rows")
     return tuple(folds)
+
+
+def _split_raw(
+    data: Any,
+    targets: Any,
+    spec: CrossValidationSpec,
+    label: str,
+) -> list[tuple[Any, Any]]:
+    splitter = build_splitter(spec)
+    try:
+        return list(splitter.split(data, targets))
+    except (TypeError, ValueError) as error:
+        raise DatasetError(
+            f"{label} splitter {spec.import_path!r} cannot split target shape "
+            f"{getattr(targets, 'shape', None)}: {error}"
+        ) from error
+
+
+def make_outer_folds(dataset: LoadedDataset, spec: CrossValidationSpec) -> tuple[Fold, ...]:
+    """Create and validate outer folds from the configured splitter."""
+
+    raw_splits = _split_raw(dataset.features, dataset.targets, spec, "outer")
+    return _validate_folds(
+        raw_splits,
+        splitter_name=spec.import_path,
+        label="outer",
+        n_local=dataset.n_samples,
+        n_total=dataset.n_samples,
+    )
 
 
 def make_inner_folds(
@@ -195,58 +236,22 @@ def make_inner_folds(
     if np.intersect1d(outer_train_idx, outer_test_idx).size:
         raise DatasetError("outer training and test indices overlap")
 
-    splitter = build_splitter(spec)
-    features_train = dataset.features.iloc[outer_train_idx]
-    targets_train = dataset.targets.iloc[outer_train_idx]
-    try:
-        raw_splits = list(splitter.split(features_train, targets_train))
-    except (TypeError, ValueError) as error:
-        raise DatasetError(
-            f"inner splitter {spec.import_path!r} cannot split target shape "
-            f"{getattr(targets_train, 'shape', None)}: {error}"
-        ) from error
-
-    if len(raw_splits) < 2:
-        raise DatasetError(
-            f"inner splitter {spec.import_path!r} produced {len(raw_splits)} fold(s); "
-            "nested cross-validation needs at least two inner folds"
-        )
-
-    folds: list[Fold] = []
-    n_samples = dataset.n_samples
-    counts = np.zeros(n_samples, dtype=np.int64)
-    for fold_number, (raw_train, raw_test) in enumerate(raw_splits):
-        local_train = _as_indices(
-            raw_train,
-            outer_train_idx.size,
-            f"inner fold {fold_number} train",
-        )
-        local_test = _as_indices(
-            raw_test,
-            outer_train_idx.size,
-            f"inner fold {fold_number} test",
-        )
-        global_train = outer_train_idx[local_train]
-        global_test = outer_train_idx[local_test]
-        _validate_pair(global_train, global_test, f"inner fold {fold_number}")
-
-        expected_train = np.setdiff1d(outer_train_idx, global_test)
-        if not np.array_equal(np.sort(global_train), expected_train):
-            raise DatasetError(
-                f"inner fold {fold_number} training indices are not the complement "
-                "of its validation indices inside the outer training set"
-            )
-        if np.intersect1d(global_test, outer_test_idx).size:
-            raise DatasetError(f"inner fold {fold_number} uses outer test rows")
-
-        counts[global_test] += 1
-        folds.append(Fold(fold=fold_number, train_idx=global_train, test_idx=global_test))
-
-    if not np.all(counts[outer_train_idx] == 1):
-        raise DatasetError("inner folds must cover every outer training row exactly once")
-    if np.any(counts[outer_test_idx] != 0):
-        raise DatasetError("inner folds must not cover outer test rows")
-    return tuple(folds)
+    raw_splits = _split_raw(
+        dataset.features.iloc[outer_train_idx],
+        dataset.targets.iloc[outer_train_idx],
+        spec,
+        "inner",
+    )
+    return _validate_folds(
+        raw_splits,
+        splitter_name=spec.import_path,
+        label="inner",
+        n_local=outer_train_idx.size,
+        n_total=dataset.n_samples,
+        coverage_indices=outer_train_idx,
+        forbidden_indices=outer_test_idx,
+        index_map=lambda indices: outer_train_idx[indices],
+    )
 
 
 def _split_hash(

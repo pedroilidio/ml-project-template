@@ -2,20 +2,16 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from itertools import product
-from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from mlproject.config import ProjectConfig, config_to_dict, resolve_experiment_selection
-from mlproject.data import load_dataset, make_cv_plan
+from mlproject.config import ProjectConfig
 from mlproject.evaluation import ScoringResult, score_metric
 from mlproject.models import build_pipeline
 from mlproject.tuning import (
@@ -25,19 +21,7 @@ from mlproject.tuning import (
     tune_model,
 )
 
-
-class ExperimentError(ValueError):
-    """Raised when a nested-CV experiment cannot be run."""
-
-
-@dataclass(frozen=True, kw_only=True, slots=True)
-class DatasetInfo:
-    """Provenance for one dataset used by an experiment."""
-
-    name: str
-    digest: str
-    split_hash: str
-    n_samples: int
+from .prepared import DatasetInfo, ExperimentError, PreparedExperiment
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -80,11 +64,6 @@ class ExperimentResult:
     aggregates: tuple[AggregateScore, ...]
 
 
-def _config_hash(config: ProjectConfig) -> str:
-    payload = json.dumps(config_to_dict(config), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-
-
 def _direction(config: ProjectConfig, metric_name: str) -> str:
     return "maximize" if config.metrics[metric_name].higher_is_better else "minimize"
 
@@ -121,11 +100,7 @@ def _aggregate(
     return tuple(aggregates)
 
 
-def run_experiment(
-    config: ProjectConfig,
-    experiment_name: str,
-    root: Path | str = ".",
-) -> ExperimentResult:
+def run_experiment(prepared: PreparedExperiment) -> ExperimentResult:
     """Run nested CV for every selected model, dataset, and outer fold.
 
     Each outer fold gets an independent study. The inner evaluator only ever sees
@@ -134,32 +109,19 @@ def run_experiment(
     outer test fold.
     """
 
-    if experiment_name not in config.experiments:
-        raise ExperimentError(f"unknown experiment {experiment_name!r}")
-    experiment = config.experiments[experiment_name]
-    selection = resolve_experiment_selection(config, experiment, experiment_name)
-    config_hash = _config_hash(config)
+    config = prepared.config
+    experiment = prepared.experiment
+    selection = prepared.selection
+    experiment_name = prepared.experiment_name
+    config_hash = prepared.config_hash
     direction = _direction(config, experiment.tuning.metric)
     tuning_metric = experiment.tuning.metric
     tuning_metric_spec = config.metrics[tuning_metric]
 
     folds: list[FoldResult] = []
-    dataset_infos: list[DatasetInfo] = []
     for dataset_name in selection.datasets:
-        dataset = load_dataset(dataset_name, config.datasets[dataset_name], root)
-        plan = make_cv_plan(
-            dataset,
-            experiment.cross_validation.outer,
-            experiment.cross_validation.inner,
-        )
-        dataset_infos.append(
-            DatasetInfo(
-                name=dataset_name,
-                digest=dataset.digest,
-                split_hash=plan.split_hash,
-                n_samples=dataset.n_samples,
-            )
-        )
+        dataset = prepared.datasets[dataset_name]
+        plan = prepared.plans[dataset_name]
         for model_name in selection.models:
             model_spec = config.models[model_name]
             effective_tuning = resolve_tuning(experiment.tuning, model_spec.tuning)
@@ -218,7 +180,7 @@ def run_experiment(
                     model_spec,
                     config.preprocessors,
                     config.wrappers,
-                    parameters=tuned.best_params,
+                    parameters=tuned.study.best_params,
                 )
                 X_outer_train = dataset.features.iloc[outer.train_idx]
                 y_outer_train = dataset.targets.iloc[outer.train_idx]
@@ -244,7 +206,7 @@ def run_experiment(
                         dataset_name=dataset_name,
                         outer_fold=outer.fold,
                         study_name=tuned.study.study_name,
-                        best_params=MappingProxyType(dict(tuned.best_params)),
+                        best_params=MappingProxyType(dict(tuned.study.best_params)),
                         best_inner_value=tuned.study.best_value,
                         inner_scores=tuned.inner_scores,
                         scores=MappingProxyType(scores),
@@ -256,7 +218,7 @@ def run_experiment(
     return ExperimentResult(
         experiment_name=experiment_name,
         config_hash=config_hash,
-        datasets=tuple(dataset_infos),
+        datasets=prepared.dataset_infos(),
         folds=tuple(folds),
         aggregates=_aggregate(folds, selection.models, selection.datasets, selection.metrics),
     )

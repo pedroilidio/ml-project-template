@@ -2,7 +2,7 @@
 
 A research template for reproducible machine learning experiments. It provides a
 typed TOML configuration loader, MLflow tracking, Optuna tuning helpers, declarative
-plotting artifacts, and a `uv` workspace layout.
+plotting artifacts, and a single-package `src` layout.
 
 The template is intentionally infrastructure-first: add project-specific data,
 models, and experiment kinds without rebuilding run tracking or plotting plumbing.

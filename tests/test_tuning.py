@@ -205,7 +205,7 @@ def test_tune_model_evaluates_every_inner_fold(tmp_path: Path) -> None:
 
     assert len(calls) == 4
     assert result.study.n_trials == 2
-    assert 0.1 <= float(result.best_params["C"]) <= 1.0
+    assert 0.1 <= float(result.study.best_params["C"]) <= 1.0
     assert len(result.inner_scores) == 2
 
 

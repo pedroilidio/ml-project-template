@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from mlproject.config import load_config
-from mlproject.experiments import PreflightCheck, run_preflight
+from mlproject.experiments import PreflightCheck, prepare_experiment, run_preflight
 from mlproject.experiments.cli import main
 
 CONFIG = """
@@ -64,7 +64,8 @@ def test_preflight_static_checks_only(tmp_path: Path) -> None:
     config_path = make_project(tmp_path)
     config = load_config(config_path)
 
-    report = run_preflight(config, "main", root=tmp_path, dynamic=False)
+    prepared = prepare_experiment(config, "main", root=tmp_path)
+    report = run_preflight(prepared, dynamic=False)
 
     assert report.experiment_name == "main"
     assert report.models == ("logreg",)
@@ -77,7 +78,8 @@ def test_preflight_dynamic_check_scores_training_only_data(tmp_path: Path) -> No
     config_path = make_project(tmp_path)
     config = load_config(config_path)
 
-    report = run_preflight(config, "main", root=tmp_path, dynamic=True)
+    prepared = prepare_experiment(config, "main", root=tmp_path)
+    report = run_preflight(prepared, dynamic=True)
 
     assert len(report.checks) == 1
     check = report.checks[0]

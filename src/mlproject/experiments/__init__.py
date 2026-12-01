@@ -1,14 +1,13 @@
-"""Experiment preflight, nested-CV orchestration, and runner entry points."""
+"""Experiment preparation, preflight, nested-CV orchestration, and tracking."""
 
 from .preflight import PreflightCheck, PreflightError, PreflightReport, run_preflight
-from .runner import (
-    AggregateScore,
+from .prepared import (
     DatasetInfo,
     ExperimentError,
-    ExperimentResult,
-    FoldResult,
-    run_experiment,
+    PreparedExperiment,
+    prepare_experiment,
 )
+from .runner import AggregateScore, ExperimentResult, FoldResult, run_experiment
 from .tracking import TrackedExperiment, run_and_log
 
 __all__ = [
@@ -20,7 +19,9 @@ __all__ = [
     "PreflightCheck",
     "PreflightError",
     "PreflightReport",
+    "PreparedExperiment",
     "TrackedExperiment",
+    "prepare_experiment",
     "run_and_log",
     "run_experiment",
     "run_preflight",

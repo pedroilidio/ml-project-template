@@ -1,25 +1,24 @@
 """Static and dynamic checks before a nested-CV run.
 
-Static checks load the selected datasets, build the split plans, import every metric,
-and construct every model pipeline with its configured defaults. Dynamic checks sample
-one configuration per model, fit on an inner training fold, and call every configured
-metric on the corresponding inner validation fold. Outer test rows are never used.
+Static checks import every metric and construct every model pipeline with its
+configured defaults. Dynamic checks sample one configuration per model, fit on an
+inner training fold, and call every configured metric on the corresponding inner
+validation fold. Outer test rows are never used.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import product
-from pathlib import Path
 from typing import Any
 
 import optuna
 
-from mlproject.config import ProjectConfig, resolve_experiment_selection
-from mlproject.data import CVPlan, load_dataset, make_cv_plan
 from mlproject.evaluation import load_metric, score_metric
 from mlproject.models import build_pipeline
 from mlproject.tuning import resolve_tuning, sample_parameters
+
+from .prepared import PreparedExperiment
 
 
 class PreflightError(ValueError):
@@ -58,34 +57,15 @@ def _sample_configuration(model, seed: int) -> dict[str, Any]:
     return sample_parameters(trial, model)
 
 
-def run_preflight(
-    config: ProjectConfig,
-    experiment_name: str,
-    root: Path | str = ".",
-    *,
-    dynamic: bool = True,
-) -> PreflightReport:
+def run_preflight(prepared: PreparedExperiment, *, dynamic: bool = True) -> PreflightReport:
     """Run static checks and, optionally, the dynamic smoke checks."""
 
-    if experiment_name not in config.experiments:
-        raise PreflightError(f"unknown experiment {experiment_name!r}")
-    experiment = config.experiments[experiment_name]
-    selection = resolve_experiment_selection(config, experiment, experiment_name)
+    config = prepared.config
+    experiment = prepared.experiment
+    selection = prepared.selection
 
     for metric_name in selection.metrics:
         load_metric(config.metrics[metric_name])
-    datasets = {
-        name: load_dataset(name, config.datasets[name], root) for name in selection.datasets
-    }
-    plans: dict[str, CVPlan] = {
-        name: make_cv_plan(
-            dataset,
-            experiment.cross_validation.outer,
-            experiment.cross_validation.inner,
-        )
-        for name, dataset in datasets.items()
-    }
-
     for model_name in selection.models:
         build_pipeline(
             config.models[model_name],
@@ -95,7 +75,7 @@ def run_preflight(
 
     if not dynamic:
         return PreflightReport(
-            experiment_name=experiment_name,
+            experiment_name=prepared.experiment_name,
             models=selection.models,
             datasets=selection.datasets,
             metrics=selection.metrics,
@@ -111,9 +91,8 @@ def run_preflight(
     }
 
     checks: list[PreflightCheck] = []
-    for (dataset_name, dataset), model_name in product(datasets.items(), selection.models):
-        outer = plans[dataset_name].folds[0]
-        inner = outer.inner[0]
+    for (dataset_name, dataset), model_name in product(prepared.datasets.items(), selection.models):
+        inner = prepared.plans[dataset_name].folds[0].inner[0]
         X_train = dataset.features.iloc[inner.train_idx]
         y_train = dataset.targets.iloc[inner.train_idx]
         X_test = dataset.features.iloc[inner.test_idx]
@@ -146,7 +125,7 @@ def run_preflight(
             )
 
     return PreflightReport(
-        experiment_name=experiment_name,
+        experiment_name=prepared.experiment_name,
         models=selection.models,
         datasets=selection.datasets,
         metrics=selection.metrics,

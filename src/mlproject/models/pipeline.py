@@ -7,36 +7,38 @@ estimator and are applied before any wrapper; wrapper parameters are fixed.
 
 from __future__ import annotations
 
-import importlib
 from collections.abc import Mapping
 from typing import Any
 
 from sklearn.pipeline import Pipeline
 
 from mlproject.config import ModelSpec, PreprocessorSpec, WrapperSpec
+from mlproject.imports import ImportPathError, import_attribute
 
 
 class ModelError(ValueError):
     """Raised when a model or its pipeline cannot be constructed."""
 
 
-def import_object(import_path: str, kind: str) -> Any:
-    """Import a dotted object path and require a callable object."""
+def _import_model(import_path: str) -> Any:
+    try:
+        return import_attribute(import_path, "model")
+    except ImportPathError as error:
+        raise ModelError(str(error)) from error
 
-    module_name, separator, attribute = import_path.rpartition(".")
-    if not separator:
-        raise ModelError(f"{kind} import_path must be a dotted path, got {import_path!r}")
+
+def _import_preprocessor(import_path: str) -> Any:
     try:
-        module = importlib.import_module(module_name)
-    except ImportError as error:
-        raise ModelError(f"could not import {kind} module {module_name!r}: {error}") from error
+        return import_attribute(import_path, "preprocessor")
+    except ImportPathError as error:
+        raise ModelError(str(error)) from error
+
+
+def _import_wrapper(import_path: str) -> Any:
     try:
-        imported = getattr(module, attribute)
-    except AttributeError as error:
-        raise ModelError(f"{kind} module {module_name!r} has no attribute {attribute!r}") from error
-    if not callable(imported):
-        raise ModelError(f"{kind} import path {import_path!r} is not callable")
-    return imported
+        return import_attribute(import_path, "wrapper")
+    except ImportPathError as error:
+        raise ModelError(str(error)) from error
 
 
 def resolve_parameters(
@@ -62,7 +64,7 @@ def resolve_parameters(
 
 
 def _build_base_estimator(model: ModelSpec, values: Mapping[str, Any]) -> Any:
-    estimator_class = import_object(model.import_path, "model")
+    estimator_class = _import_model(model.import_path)
     try:
         return estimator_class(**dict(values))
     except TypeError as error:
@@ -70,7 +72,7 @@ def _build_base_estimator(model: ModelSpec, values: Mapping[str, Any]) -> Any:
 
 
 def _build_preprocessor(name: str, spec: PreprocessorSpec) -> Any:
-    preprocessor_class = import_object(spec.import_path, "preprocessor")
+    preprocessor_class = _import_preprocessor(spec.import_path)
     try:
         return preprocessor_class(**dict(spec.parameters))
     except TypeError as error:
@@ -82,7 +84,7 @@ def _wrap_estimator(
     wrapper_name: str,
     wrapper: WrapperSpec,
 ) -> Any:
-    wrapper_class = import_object(wrapper.import_path, "wrapper")
+    wrapper_class = _import_wrapper(wrapper.import_path)
     parameters = dict(wrapper.parameters)
     if wrapper.estimator_argument in parameters:
         raise ModelError(

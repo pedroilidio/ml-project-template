@@ -12,8 +12,6 @@ import mlflow
 import numpy as np
 import pandas as pd
 
-from mlproject.config import ProjectConfig
-from mlproject.data import load_dataset
 from mlproject.tracking import (
     DEFAULT_TRACKING_URI,
     log_config,
@@ -22,6 +20,7 @@ from mlproject.tracking import (
     start_run,
 )
 
+from .prepared import PreparedExperiment
 from .runner import ExperimentResult, run_experiment
 
 
@@ -67,10 +66,10 @@ def _log_fold(fold, config_hash: str) -> None:
         for step, score in enumerate(fold.inner_scores):
             mlflow.log_metric(f"inner_fold_{step}", score)
         for metric_name, score in fold.scores.items():
-            prefix = _metric_key("outer", metric_name)
-            mlflow.log_metric(prefix, score.value)
-            mlflow.set_tag(f"prediction_method_{metric_name}", score.prediction_method)
-            mlflow.set_tag(f"prediction_shape_{metric_name}", str(score.prediction_shape))
+            key = _metric_key(metric_name)
+            mlflow.log_metric(_metric_key("outer", metric_name), score.value)
+            mlflow.set_tag(f"prediction_method_{key}", score.prediction_method)
+            mlflow.set_tag(f"prediction_shape_{key}", str(score.prediction_shape))
         mlflow.log_table(fold.trials, "trials.json")
         with tempfile.TemporaryDirectory(prefix="mlproject-predictions-") as directory:
             root = Path(directory)
@@ -80,7 +79,8 @@ def _log_fold(fold, config_hash: str) -> None:
             mlflow.log_artifacts(directory, artifact_path="predictions")
 
 
-def _log_parent(config: ProjectConfig, root: Path | str, result: ExperimentResult) -> None:
+def _log_parent(prepared: PreparedExperiment, result: ExperimentResult) -> None:
+    config = prepared.config
     log_environment()
     log_config(config)
     mlflow.set_tags(
@@ -101,7 +101,7 @@ def _log_parent(config: ProjectConfig, root: Path | str, result: ExperimentResul
     for dataset_info in result.datasets:
         mlflow.set_tag(f"dataset_{dataset_info.name}_digest", dataset_info.digest)
         mlflow.set_tag(f"dataset_{dataset_info.name}_split_hash", dataset_info.split_hash)
-        dataset = load_dataset(dataset_info.name, config.datasets[dataset_info.name], root)
+        dataset = prepared.datasets[dataset_info.name]
         frame = pd.concat([dataset.features, dataset.targets], axis=1)
         log_dataset(
             frame,
@@ -135,22 +135,20 @@ def _log_parent(config: ProjectConfig, root: Path | str, result: ExperimentResul
 
 
 def run_and_log(
-    config: ProjectConfig,
-    experiment_name: str,
-    root: Path | str = ".",
+    prepared: PreparedExperiment,
     *,
     tracking_uri: str | None = None,
 ) -> TrackedExperiment:
     """Run nested CV and record the result in MLflow as a parent/child run tree."""
 
     with start_run(
-        experiment_name,
-        run_name=experiment_name,
+        prepared.experiment_name,
+        run_name=prepared.experiment_name,
         tags={"kind": "nested_cross_validation"},
         tracking_uri=_tracking_uri(tracking_uri),
     ) as run:
-        result = run_experiment(config, experiment_name, root=root)
-        _log_parent(config, root, result)
+        result = run_experiment(prepared)
+        _log_parent(prepared, result)
         for fold in result.folds:
             _log_fold(fold, result.config_hash)
         run_id = run.info.run_id

@@ -5,7 +5,11 @@ import numpy as np
 import pandas as pd
 
 from mlproject.config import load_config
-from mlproject.experiments import AggregateScore, FoldResult, run_and_log, run_experiment
+from mlproject.experiments import (
+    AggregateScore,
+    prepare_experiment,
+    run_and_log,
+)
 from mlproject.experiments.cli import main
 
 CONFIG_TEMPLATE = """
@@ -70,30 +74,6 @@ def make_project(tmp_path: Path) -> Path:
     return config_path
 
 
-def test_run_experiment_tunes_and_aggregates_outer_folds(tmp_path: Path) -> None:
-    config_path = make_project(tmp_path)
-    config = load_config(config_path)
-
-    result = run_experiment(config, "main", root=tmp_path)
-
-    assert len(result.folds) == 2
-    assert all(isinstance(fold, FoldResult) for fold in result.folds)
-    assert [fold.outer_fold for fold in result.folds] == [0, 1]
-    assert all(set(fold.scores) == {"accuracy", "auroc"} for fold in result.folds)
-    assert all(fold.study_name.startswith("main__example__logreg__") for fold in result.folds)
-    assert (tmp_path / "optuna.db").exists()
-
-    for metric_name in ("accuracy", "auroc"):
-        aggregate = next(
-            aggregate for aggregate in result.aggregates if aggregate.metric_name == metric_name
-        )
-        assert isinstance(aggregate, AggregateScore)
-        values = [fold.scores[metric_name].value for fold in result.folds]
-        assert aggregate.n_folds == 2
-        assert aggregate.mean == np.mean(values)
-        assert aggregate.std == np.std(values, ddof=1)
-
-
 def test_cli_runs_experiment_after_static_preflight(tmp_path: Path, capsys) -> None:
     config_path = make_project(tmp_path)
 
@@ -123,10 +103,9 @@ def test_run_and_log_creates_parent_and_nested_runs(tmp_path: Path, monkeypatch)
     tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     monkeypatch.chdir(tmp_path)
 
+    prepared = prepare_experiment(config, "main", root=tmp_path)
     tracked = run_and_log(
-        config,
-        "main",
-        root=tmp_path,
+        prepared,
         tracking_uri=tracking_uri,
     )
 
@@ -153,3 +132,17 @@ def test_run_and_log_creates_parent_and_nested_runs(tmp_path: Path, monkeypatch)
     assert "predictions/accuracy.npy" in prediction_artifacts
     assert "predictions/auroc.npy" in prediction_artifacts
     assert "predictions/row_ids.csv" in prediction_artifacts
+
+    result = tracked.result
+    assert len(result.folds) == 2
+    assert all(set(fold.scores) == {"accuracy", "auroc"} for fold in result.folds)
+    assert all(fold.study_name.startswith("main__example__logreg__") for fold in result.folds)
+    for metric_name in ("accuracy", "auroc"):
+        aggregate = next(
+            aggregate for aggregate in result.aggregates if aggregate.metric_name == metric_name
+        )
+        assert isinstance(aggregate, AggregateScore)
+        values = [fold.scores[metric_name].value for fold in result.folds]
+        assert aggregate.n_folds == 2
+        assert aggregate.mean == np.mean(values)
+        assert aggregate.std == np.std(values, ddof=1)

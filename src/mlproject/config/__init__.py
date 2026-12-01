@@ -2,14 +2,6 @@
 
 from .loader import (
     ConfigError,
-    ProjectConfig,
-    config_to_dict,
-    load_config,
-    load_toml_files,
-    resolve_experiment_selection,
-    resolve_path,
-)
-from .specs import (
     CrossValidationConfig,
     CrossValidationSpec,
     DatasetSpec,
@@ -22,9 +14,15 @@ from .specs import (
     PlotConfig,
     PlotStyle,
     PreprocessorSpec,
+    ProjectConfig,
     TuningOverrides,
     TuningSpec,
     WrapperSpec,
+    config_to_dict,
+    load_config,
+    load_toml_files,
+    resolve_experiment_selection,
+    resolve_path,
 )
 
 __all__ = [

@@ -64,7 +64,6 @@ class TuningResult:
     """A study summary together with the selected trial's inner-fold scores."""
 
     study: StudyResult
-    best_params: Mapping[str, Any]
     inner_scores: tuple[float, ...]
 
 
@@ -248,7 +247,6 @@ def tune_model(
     )
     return TuningResult(
         study=result,
-        best_params=dict(best.params),
         inner_scores=inner_scores,
     )
 

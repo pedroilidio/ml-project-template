@@ -7,7 +7,6 @@ result is a finite scalar.
 
 from __future__ import annotations
 
-import importlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -15,6 +14,7 @@ from typing import Any
 import numpy as np
 
 from mlproject.config import MetricSpec
+from mlproject.imports import ImportPathError, import_attribute
 
 
 class ScoringError(ValueError):
@@ -35,22 +35,10 @@ class ScoringResult:
 def load_metric(spec: MetricSpec) -> Callable[..., Any]:
     """Import and validate the callable described by ``spec``."""
 
-    module_name, separator, attribute = spec.import_path.rpartition(".")
-    if not separator:
-        raise ScoringError(f"metric import_path must be a dotted path, got {spec.import_path!r}")
     try:
-        module = importlib.import_module(module_name)
-    except ImportError as error:
-        raise ScoringError(f"could not import metric module {module_name!r}: {error}") from error
-    try:
-        metric = getattr(module, attribute)
-    except AttributeError as error:
-        raise ScoringError(
-            f"metric module {module_name!r} has no attribute {attribute!r}"
-        ) from error
-    if not callable(metric):
-        raise ScoringError(f"metric import path {spec.import_path!r} is not callable")
-    return metric
+        return import_attribute(spec.import_path, "metric")
+    except ImportPathError as error:
+        raise ScoringError(str(error)) from error
 
 
 def select_prediction_method(estimator: Any, spec: MetricSpec) -> str:

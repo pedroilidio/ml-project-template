@@ -9,6 +9,7 @@ from pathlib import Path
 from mlproject.config import load_config
 
 from .preflight import run_preflight
+from .prepared import prepare_experiment
 from .tracking import run_and_log
 
 
@@ -65,12 +66,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = load_config(args.config)
         experiment_name = _experiment_name(config, args.experiment)
-        report = run_preflight(
-            config,
-            experiment_name,
-            root=Path(args.root),
-            dynamic=not args.no_preflight,
-        )
+        prepared = prepare_experiment(config, experiment_name, root=Path(args.root))
+        report = run_preflight(prepared, dynamic=not args.no_preflight)
     except Exception as error:
         print(f"preflight failed: {error}", file=sys.stderr)
         return 1
@@ -92,9 +89,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         tracked = run_and_log(
-            config,
-            experiment_name,
-            root=Path(args.root),
+            prepared,
             tracking_uri=args.tracking_uri,
         )
     except Exception as error:
