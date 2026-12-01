@@ -1,0 +1,88 @@
+"""Command-line entry point for experiment preflight and runs."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from mlproject.config import load_config
+
+from .preflight import run_preflight
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Run a configured ML experiment.")
+    parser.add_argument(
+        "--config",
+        default="config/main",
+        help="Configuration file or directory (default: config/main).",
+    )
+    parser.add_argument(
+        "--experiment",
+        default=None,
+        help="Experiment name; required when the configuration has several.",
+    )
+    parser.add_argument(
+        "--root",
+        default=".",
+        help="Root against which dataset paths are resolved (default: current directory).",
+    )
+    parser.add_argument(
+        "--no-preflight",
+        action="store_true",
+        help="Run only static preflight checks.",
+    )
+    parser.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Run preflight and exit without starting the experiment.",
+    )
+    return parser
+
+
+def _experiment_name(config, requested: str | None) -> str:
+    if requested is not None:
+        if requested not in config.experiments:
+            raise ValueError(f"unknown experiment {requested!r}")
+        return requested
+    if len(config.experiments) != 1:
+        raise ValueError(
+            "configuration must contain exactly one experiment or --experiment must be given"
+        )
+    return next(iter(config.experiments))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        config = load_config(args.config)
+        experiment_name = _experiment_name(config, args.experiment)
+        report = run_preflight(
+            config,
+            experiment_name,
+            root=Path(args.root),
+            dynamic=not args.no_preflight,
+        )
+    except Exception as error:
+        print(f"preflight failed: {error}", file=sys.stderr)
+        return 1
+
+    print(
+        f"preflight passed: experiment={report.experiment_name} "
+        f"models={list(report.models)} datasets={list(report.datasets)} "
+        f"metrics={list(report.metrics)}"
+    )
+    for check in report.checks:
+        print(
+            f"  {check.model} / {check.dataset} / {check.metric}: "
+            f"{check.value:.6g} via {check.prediction_method} "
+            f"shape={check.prediction_shape}"
+        )
+
+    if args.preflight_only:
+        return 0
+
+    print("nested-CV runner is not implemented yet; use --preflight-only.", file=sys.stderr)
+    return 2

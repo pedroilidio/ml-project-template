@@ -133,6 +133,17 @@ config = load_config("config/main")
 experiment = config.experiments["main"]
 ```
 
+Preflight checks the selected data, split plans, metric imports, and model pipelines.
+Run it without starting an experiment:
+
+```bash
+uv run python scripts/run_experiment.py \
+  --config config/main --experiment main --preflight-only
+```
+
+`--no-preflight` limits the same command to static checks. It can be combined with
+`--preflight-only` for a fast configuration check.
+
 ## Tuning
 
 Use Optuna `Study` objects through `mlproject.tuning`; do not write custom search
