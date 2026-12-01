@@ -2,7 +2,6 @@ from pathlib import Path
 
 import mlflow
 import numpy as np
-import pandas as pd
 
 from mlproject.config import load_config
 from mlproject.experiments import (
@@ -12,70 +11,11 @@ from mlproject.experiments import (
 )
 from mlproject.experiments.cli import main
 
-CONFIG_TEMPLATE = """
-[datasets.example]
-path_csv = "data.csv"
-target_columns = ["target"]
-index_columns = ["row_id"]
 
-[models.logreg]
-import_path = "sklearn.linear_model.LogisticRegression"
-
-[metrics.accuracy]
-import_path = "sklearn.metrics.accuracy_score"
-higher_is_better = true
-prediction_methods = ["predict"]
-
-[metrics.auroc]
-import_path = "mlproject.evaluation.binary_auroc"
-higher_is_better = true
-prediction_methods = ["predict_proba"]
-
-[experiments.main]
-kind = "nested_cross_validation"
-task_type = "classification"
-
-[experiments.main.tuning]
-metric = "accuracy"
-n_trials = 2
-sampler = "random"
-pruner = "none"
-seed = 0
-storage = "sqlite:///{storage}"
-
-[experiments.main.cross_validation.outer]
-import_path = "sklearn.model_selection.StratifiedKFold"
-parameters = {{ n_splits = 2, shuffle = true, random_state = 0 }}
-
-[experiments.main.cross_validation.inner]
-import_path = "sklearn.model_selection.StratifiedKFold"
-parameters = {{ n_splits = 2, shuffle = true, random_state = 0 }}
-"""
-
-
-def make_project(tmp_path: Path) -> Path:
-    rng = np.random.default_rng(0)
-    X = rng.normal(size=(40, 2))
-    y = (X[:, 0] > 0).astype(int)
-    pd.DataFrame(
-        {
-            "row_id": np.arange(len(y)),
-            "x1": X[:, 0],
-            "x2": X[:, 1],
-            "target": y,
-        }
-    ).to_csv(tmp_path / "data.csv", index=False)
-
-    config_path = tmp_path / "config.toml"
-    config_path.write_text(
-        CONFIG_TEMPLATE.format(storage=tmp_path / "optuna.db"),
-        encoding="utf-8",
-    )
-    return config_path
-
-
-def test_cli_runs_experiment_after_static_preflight(tmp_path: Path, capsys) -> None:
-    config_path = make_project(tmp_path)
+def test_cli_runs_experiment_after_static_preflight(
+    tmp_path: Path, project_factory, capsys
+) -> None:
+    config_path = project_factory(metrics=("accuracy", "auroc"), n_samples=40, n_trials=2)
 
     status = main(
         [
@@ -97,8 +37,10 @@ def test_cli_runs_experiment_after_static_preflight(tmp_path: Path, capsys) -> N
     assert "logreg / example / auroc" in captured.out
 
 
-def test_run_and_log_creates_parent_and_nested_runs(tmp_path: Path, monkeypatch) -> None:
-    config_path = make_project(tmp_path)
+def test_run_and_log_creates_parent_and_nested_runs(
+    tmp_path: Path, project_factory, monkeypatch
+) -> None:
+    config_path = project_factory(metrics=("accuracy", "auroc"), n_samples=40, n_trials=2)
     config = load_config(config_path)
     tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     monkeypatch.chdir(tmp_path)

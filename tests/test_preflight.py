@@ -1,67 +1,12 @@
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-
 from mlproject.config import load_config
 from mlproject.experiments import PreflightCheck, prepare_experiment, run_preflight
 from mlproject.experiments.cli import main
 
-CONFIG = """
-[datasets.example]
-path_csv = "data.csv"
-target_columns = ["target"]
-index_columns = ["row_id"]
 
-[models.logreg]
-import_path = "sklearn.linear_model.LogisticRegression"
-
-[metrics.accuracy]
-import_path = "sklearn.metrics.accuracy_score"
-higher_is_better = true
-prediction_methods = ["predict"]
-
-[experiments.main]
-kind = "nested_cross_validation"
-task_type = "classification"
-
-[experiments.main.tuning]
-metric = "accuracy"
-n_trials = 1
-sampler = "random"
-pruner = "none"
-seed = 0
-storage = "sqlite:///unused.db"
-
-[experiments.main.cross_validation.outer]
-import_path = "sklearn.model_selection.StratifiedKFold"
-parameters = { n_splits = 2, shuffle = true, random_state = 0 }
-
-[experiments.main.cross_validation.inner]
-import_path = "sklearn.model_selection.StratifiedKFold"
-parameters = { n_splits = 2, shuffle = true, random_state = 0 }
-"""
-
-
-def make_project(tmp_path: Path) -> Path:
-    rng = np.random.default_rng(0)
-    X = rng.normal(size=(30, 2))
-    y = (X[:, 0] > 0).astype(int)
-    pd.DataFrame(
-        {
-            "row_id": np.arange(len(y)),
-            "x1": X[:, 0],
-            "x2": X[:, 1],
-            "target": y,
-        }
-    ).to_csv(tmp_path / "data.csv", index=False)
-    config_path = tmp_path / "config.toml"
-    config_path.write_text(CONFIG, encoding="utf-8")
-    return config_path
-
-
-def test_preflight_static_checks_only(tmp_path: Path) -> None:
-    config_path = make_project(tmp_path)
+def test_preflight_static_checks_only(tmp_path: Path, project_factory) -> None:
+    config_path = project_factory()
     config = load_config(config_path)
 
     prepared = prepare_experiment(config, "main", root=tmp_path)
@@ -74,8 +19,8 @@ def test_preflight_static_checks_only(tmp_path: Path) -> None:
     assert report.checks == ()
 
 
-def test_preflight_dynamic_check_scores_training_only_data(tmp_path: Path) -> None:
-    config_path = make_project(tmp_path)
+def test_preflight_dynamic_check_scores_training_only_data(tmp_path: Path, project_factory) -> None:
+    config_path = project_factory()
     config = load_config(config_path)
 
     prepared = prepare_experiment(config, "main", root=tmp_path)
@@ -92,8 +37,8 @@ def test_preflight_dynamic_check_scores_training_only_data(tmp_path: Path) -> No
     assert 0.0 <= check.value <= 1.0
 
 
-def test_cli_preflight_only(tmp_path: Path, capsys) -> None:
-    config_path = make_project(tmp_path)
+def test_cli_preflight_only(tmp_path: Path, project_factory, capsys) -> None:
+    config_path = project_factory()
 
     status = main(
         [
@@ -111,8 +56,8 @@ def test_cli_preflight_only(tmp_path: Path, capsys) -> None:
     assert "logreg / example / accuracy" in captured.out
 
 
-def test_cli_static_preflight_only(tmp_path: Path, capsys) -> None:
-    config_path = make_project(tmp_path)
+def test_cli_static_preflight_only(tmp_path: Path, project_factory, capsys) -> None:
+    config_path = project_factory()
 
     status = main(
         [
