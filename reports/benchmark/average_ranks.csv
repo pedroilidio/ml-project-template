@@ -1,0 +1,6 @@
+,average_rank
+extra_trees,2.9
+knn,4.05
+logreg,2.7
+random_forest,2.9
+svm,2.45

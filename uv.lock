@@ -1317,6 +1317,12 @@ wheels = [
 ]
 
 [[package]]
+name = "liac-arff"
+version = "2.5.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/6e/43/73944aa5ad2b3185c0f0ba0ee6f73277f2eb51782ca6ccf3e6793caf209a/liac-arff-2.5.0.tar.gz", hash = "sha256:3220d0af6487c5aa71b47579be7ad1d94f3849ff1e224af3bf05ad49a0b5c4da", size = 13358, upload-time = "2020-08-31T18:59:16.878Z" }
+
+[[package]]
 name = "mako"
 version = "1.4.3"
 source = { registry = "https://pypi.org/simple" }
@@ -1507,6 +1513,7 @@ name = "ml-project-template"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "liac-arff" },
     { name = "matplotlib" },
     { name = "mlflow" },
     { name = "numpy" },
@@ -1514,6 +1521,7 @@ dependencies = [
     { name = "pandas" },
     { name = "pydantic" },
     { name = "scikit-learn" },
+    { name = "scikit-posthocs" },
     { name = "scipy" },
     { name = "seaborn" },
     { name = "statsmodels" },
@@ -1528,6 +1536,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "liac-arff", specifier = ">=2.5.0" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "mlflow", specifier = ">=2.20" },
     { name = "numpy", specifier = ">=1.26" },
@@ -1535,6 +1544,7 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.2" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "scikit-learn", specifier = ">=1.5" },
+    { name = "scikit-posthocs", specifier = ">=0.9" },
     { name = "scipy", specifier = ">=1.14" },
     { name = "seaborn", specifier = ">=0.13" },
     { name = "statsmodels", specifier = ">=0.14" },
@@ -2662,6 +2672,23 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/c2/03/82215cb78ad1c513a4498777571fb28444621ad26ef636287551767b7732/scikit_learn-1.9.1-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:caae15634feceafa2612566b109a3082d3293167fac388eedaf77bff66b51983", size = 9129640, upload-time = "2026-09-10T18:33:58.186Z" },
     { url = "https://files.pythonhosted.org/packages/d4/90/4b7af4efd7909a4a0524a9f18457e4eb2eb60616eff2c7627eda8e3cdceb/scikit_learn-1.9.1-cp315-cp315t-win_amd64.whl", hash = "sha256:ffbcbbbb44202fbe9bc64bced25a145759adb9ef010b3d37a8064958ac13df2a", size = 8678083, upload-time = "2026-09-10T18:34:00.354Z" },
     { url = "https://files.pythonhosted.org/packages/31/27/068e484d4b83004302e0d9cfc1faca69bcc010d76fbb66a642446095af1b/scikit_learn-1.9.1-cp315-cp315t-win_arm64.whl", hash = "sha256:800dd22dd87fe97dcea484c24e85dd93cf1734d86bd74e668ad18f7967f4d1b5", size = 8259434, upload-time = "2026-09-10T18:34:02.678Z" },
+]
+
+[[package]]
+name = "scikit-posthocs"
+version = "0.18.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "pandas" },
+    { name = "scipy" },
+    { name = "seaborn" },
+    { name = "statsmodels" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5f/ea/91e35660bb7ccc4742c1f7c2b4349ee1558de264d44f75ea29b27f02ad37/scikit_posthocs-0.18.0.tar.gz", hash = "sha256:cb38179fa49e9b2a5f982a419c17dca3521933ef7c7ea9c57bc35aa4e7eea88a", size = 54459, upload-time = "2026-11-13T16:21:08.353Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7b/f1/a7dc604852fd1a8c01af79def912d8994c21fa31b96b141530dbb7f6af54/scikit_posthocs-0.18.0-py3-none-any.whl", hash = "sha256:e01921b6ae350cb9edaf47f4909b45260ac53cee8c7cd1567486ee88cc8c8865", size = 50314, upload-time = "2026-11-13T16:21:06.825Z" },
 ]
 
 [[package]]

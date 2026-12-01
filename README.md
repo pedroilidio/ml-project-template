@@ -159,6 +159,22 @@ The runner reports every outer-fold result and the mean and sample standard
 deviation across outer folds for each model, dataset, and metric. Use
 `--no-preflight` to skip the dynamic smoke checks.
 
+### Benchmark and critical-difference example
+
+`config/benchmark/` compares five scikit-learn classifiers over ten small OpenML
+datasets with twelve metrics. Download the datasets and run the complete example:
+
+```bash
+uv run python scripts/examples/download_benchmark_data.py
+uv run python scripts/examples/run_model_comparison.py
+```
+
+The comparison script runs nested CV, creates MLflow runs, computes the Friedman and
+Nemenyi tests with `scikit-posthocs`, and writes the critical-difference diagram and
+summary tables to `reports/benchmark/`. See
+[docs/experiments/benchmark.md](docs/experiments/benchmark.md) for the result and
+interpretation.
+
 ## Tuning
 
 Use Optuna `Study` objects through `mlproject.tuning`; do not write custom search

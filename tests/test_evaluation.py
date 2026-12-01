@@ -7,6 +7,7 @@ from sklearn.metrics import accuracy_score, roc_auc_score
 from mlproject.config import MetricSpec
 from mlproject.evaluation import (
     ScoringError,
+    auroc,
     binary_auroc,
     load_metric,
     score_metric,
@@ -215,3 +216,29 @@ def test_score_metric_rejects_non_finite_results() -> None:
 
     with pytest.warns(UndefinedMetricWarning), pytest.raises(ScoringError, match="non-finite"):
         score_metric("auroc", spec, model, np.zeros((4, 1)), y)
+
+
+def test_auroc_selects_binary_probability_column(binary_data) -> None:
+    y_true, probabilities = binary_data
+
+    value = auroc(y_true, probabilities)
+
+    assert value == pytest.approx(roc_auc_score(y_true, probabilities[:, 1]))
+
+
+def test_auroc_accepts_multiclass_probabilities() -> None:
+    y_true = np.array([0, 1, 2, 2])
+    probabilities = np.array(
+        [
+            [0.8, 0.1, 0.1],
+            [0.1, 0.8, 0.1],
+            [0.1, 0.1, 0.8],
+            [0.1, 0.2, 0.7],
+        ]
+    )
+
+    value = auroc(y_true, probabilities, average="macro", multi_class="ovr")
+
+    assert value == pytest.approx(
+        roc_auc_score(y_true, probabilities, average="macro", multi_class="ovr")
+    )

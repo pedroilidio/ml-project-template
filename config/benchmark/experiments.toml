@@ -1,0 +1,25 @@
+[experiments.benchmark]
+display_name = "Model Comparison Benchmark"
+description = "Nested-CV comparison of five scikit-learn classifiers over ten public datasets."
+kind = "nested_cross_validation"
+task_type = "classification"
+
+[experiments.benchmark.tuning]
+metric = "accuracy"
+n_trials = 3
+sampler = "tpe"
+pruner = "median"
+seed = 0
+storage = "sqlite:///runs/optuna/benchmark.db"
+
+[experiments.benchmark.cross_validation.outer]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 3, shuffle = true, random_state = 0 }
+
+[experiments.benchmark.cross_validation.inner]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 2, shuffle = true, random_state = 0 }
+
+[experiments.benchmark.environment_variables]
+OPENBLAS_NUM_THREADS = "1"
+OMP_NUM_THREADS = "1"

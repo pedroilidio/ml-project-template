@@ -61,3 +61,21 @@ def binary_auroc(
         )
 
     return float(roc_auc_score(truth, scores, **parameters))
+
+
+def auroc(
+    y_true: ArrayLike,
+    prediction: ArrayLike,
+    **parameters: object,
+) -> float:
+    """Area under the ROC curve for binary or multiclass targets.
+
+    Binary probability matrices use their second column; multiclass probability or
+    decision matrices are passed through to scikit-learn.
+    """
+
+    truth = np.asarray(y_true)
+    scores = np.asarray(prediction)
+    if scores.ndim == 2 and scores.shape[1] == 2:
+        scores = scores[:, 1]
+    return float(roc_auc_score(truth, scores, **parameters))

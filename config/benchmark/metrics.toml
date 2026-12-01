@@ -1,0 +1,79 @@
+[metrics.accuracy]
+import_path = "sklearn.metrics.accuracy_score"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.balanced_accuracy]
+import_path = "sklearn.metrics.balanced_accuracy_score"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.f1_macro]
+import_path = "sklearn.metrics.f1_score"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.f1_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.precision_macro]
+import_path = "sklearn.metrics.precision_score"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.precision_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.recall_macro]
+import_path = "sklearn.metrics.recall_score"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.recall_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.jaccard_macro]
+import_path = "sklearn.metrics.jaccard_score"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.jaccard_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.matthews]
+import_path = "sklearn.metrics.matthews_corrcoef"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.cohen_kappa]
+import_path = "sklearn.metrics.cohen_kappa_score"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.hamming_loss]
+import_path = "sklearn.metrics.hamming_loss"
+higher_is_better = false
+prediction_methods = ["predict"]
+
+[metrics.zero_one_loss]
+import_path = "sklearn.metrics.zero_one_loss"
+higher_is_better = false
+prediction_methods = ["predict"]
+
+[metrics.log_loss]
+import_path = "sklearn.metrics.log_loss"
+higher_is_better = false
+prediction_methods = ["predict_proba"]
+
+[metrics.auroc]
+import_path = "mlproject.evaluation.auroc"
+higher_is_better = true
+prediction_methods = ["predict_proba", "decision_function"]
+
+[metrics.auroc.parameters]
+average = "macro"
+multi_class = "ovr"

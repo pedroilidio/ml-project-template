@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "A reproducible research template for machine learning experiments."
 requires-python = ">=3.12"
 dependencies = [
+    "liac-arff>=2.5.0",
     "matplotlib>=3.9",
     "mlflow>=2.20",
     "numpy>=1.26",
@@ -11,6 +12,7 @@ dependencies = [
     "pandas>=2.2",
     "pydantic>=2.10",
     "scikit-learn>=1.5",
+    "scikit-posthocs>=0.9",
     "scipy>=1.14",
     "seaborn>=0.13",
     "statsmodels>=0.14",

@@ -1,6 +1,7 @@
 """Metric callables, prediction-method resolution, and scoring."""
 
-from .metrics import binary_auroc
+from .comparison import ComparisonError, ModelComparison, compare_models
+from .metrics import auroc, binary_auroc
 from .scoring import (
     ScoringError,
     ScoringResult,
@@ -10,9 +11,13 @@ from .scoring import (
 )
 
 __all__ = [
+    "ComparisonError",
+    "ModelComparison",
     "ScoringError",
     "ScoringResult",
+    "auroc",
     "binary_auroc",
+    "compare_models",
     "load_metric",
     "score_metric",
     "select_prediction_method",

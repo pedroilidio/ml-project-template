@@ -1,0 +1,98 @@
+[models.logreg]
+display_name = "Logistic Regression"
+import_path = "sklearn.linear_model.LogisticRegression"
+preprocessors = ["imputer", "standard_scaler"]
+style = { color = "C0", marker = "o" }
+
+[models.logreg.parameters.C]
+default = 1.0
+distribution = "float"
+low = 1e-3
+high = 1e2
+log = true
+
+[models.logreg.parameters.max_iter]
+default = 2000
+
+[models.random_forest]
+display_name = "Random Forest"
+import_path = "sklearn.ensemble.RandomForestClassifier"
+preprocessors = ["imputer"]
+style = { color = "C1", marker = "s" }
+
+[models.random_forest.parameters.n_estimators]
+default = 300
+
+[models.random_forest.parameters.max_depth]
+default = 10
+distribution = "int"
+low = 3
+high = 20
+step = 1
+
+[models.random_forest.parameters.random_state]
+default = 0
+
+[models.random_forest.parameters.n_jobs]
+default = 1
+
+[models.extra_trees]
+display_name = "Extra Trees"
+import_path = "sklearn.ensemble.ExtraTreesClassifier"
+preprocessors = ["imputer"]
+style = { color = "C2", marker = "^" }
+
+[models.extra_trees.parameters.n_estimators]
+default = 300
+
+[models.extra_trees.parameters.max_depth]
+default = 10
+distribution = "int"
+low = 3
+high = 20
+step = 1
+
+[models.extra_trees.parameters.random_state]
+default = 0
+
+[models.extra_trees.parameters.n_jobs]
+default = 1
+
+[models.svm]
+display_name = "RBF SVM"
+import_path = "sklearn.svm.SVC"
+preprocessors = ["imputer", "standard_scaler"]
+style = { color = "C3", marker = "D" }
+
+[models.svm.parameters.C]
+default = 1.0
+distribution = "float"
+low = 1e-2
+high = 1e2
+log = true
+
+[models.svm.parameters.gamma]
+default = 0.1
+distribution = "float"
+low = 1e-4
+high = 1e0
+log = true
+
+[models.svm.parameters.probability]
+default = true
+
+[models.svm.parameters.random_state]
+default = 0
+
+[models.knn]
+display_name = "K-Nearest Neighbours"
+import_path = "sklearn.neighbors.KNeighborsClassifier"
+preprocessors = ["imputer", "standard_scaler"]
+style = { color = "C4", marker = "v" }
+
+[models.knn.parameters.n_neighbors]
+default = 5
+distribution = "int"
+low = 3
+high = 15
+step = 2

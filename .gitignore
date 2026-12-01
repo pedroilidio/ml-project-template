@@ -20,6 +20,7 @@ mlartifacts/
 mlruns/
 runs/
 /data/
+.openml_cache/
 notebooks/.ipynb_checkpoints/
 
 # OS
