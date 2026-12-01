@@ -1,8 +1,4 @@
-"""Optuna study helpers.
-
-Optuna owns the search: trials, samplers, pruners, and the persistent study. These
-functions only standardize storage, seeding, result extraction, and MLflow logging.
-"""
+"""Optuna study helpers and one-study-per-model/fold tuning."""
 
 from __future__ import annotations
 
@@ -11,12 +7,41 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
+import numpy as np
 import optuna
 import pandas as pd
 
-from mlproject.config import TuningSpec
+from mlproject.config import ModelSpec, TuningSpec
+
+from .sampling import sample_parameters
 
 Objective = Callable[[optuna.Trial], float | Sequence[float]]
+
+
+class TuningError(ValueError):
+    """Raised when a study cannot be created, resumed, or summarized."""
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class StudyMetadata:
+    """Immutable study identity recorded in Optuna user attributes."""
+
+    config_hash: str
+    split_hash: str
+    dataset_digest: str
+    model: str
+    outer_fold: int
+    outer_repeat: int = 0
+
+    def to_user_attrs(self) -> dict[str, str | int]:
+        return {
+            "config_hash": self.config_hash,
+            "split_hash": self.split_hash,
+            "dataset_digest": self.dataset_digest,
+            "model": self.model,
+            "outer_repeat": self.outer_repeat,
+            "outer_fold": self.outer_fold,
+        }
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -32,6 +57,26 @@ class StudyResult:
     @property
     def best_params_dict(self) -> dict[str, Any]:
         return dict(self.best_params)
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class TuningResult:
+    """A study summary together with the selected trial's inner-fold scores."""
+
+    study: StudyResult
+    best_params: Mapping[str, Any]
+    inner_scores: tuple[float, ...]
+
+
+def format_study_name(
+    experiment_name: str,
+    model_name: str,
+    outer_fold: int,
+    outer_repeat: int = 0,
+) -> str:
+    """Return the stable study name for one model and outer fold."""
+
+    return f"{experiment_name}__{model_name}__outer-r{outer_repeat:02d}_fold{outer_fold:02d}"
 
 
 def _prepare_storage(storage: str | None) -> str | None:
@@ -51,7 +96,7 @@ def _sampler(spec: TuningSpec) -> optuna.samplers.BaseSampler:
         return optuna.samplers.TPESampler(seed=spec.seed)
     if spec.sampler == "random":
         return optuna.samplers.RandomSampler(seed=spec.seed)
-    raise ValueError(f"unsupported sampler: {spec.sampler!r}")
+    raise TuningError(f"unsupported sampler: {spec.sampler!r}")
 
 
 def _pruner(spec: TuningSpec) -> optuna.pruners.BasePruner:
@@ -61,7 +106,20 @@ def _pruner(spec: TuningSpec) -> optuna.pruners.BasePruner:
         return optuna.pruners.HyperbandPruner()
     if spec.pruner == "none":
         return optuna.pruners.NopPruner()
-    raise ValueError(f"unsupported pruner: {spec.pruner!r}")
+    raise TuningError(f"unsupported pruner: {spec.pruner!r}")
+
+
+def _apply_metadata(study: optuna.Study, metadata: StudyMetadata) -> None:
+    attributes = metadata.to_user_attrs()
+    for key, value in attributes.items():
+        existing = study.user_attrs.get(key)
+        if existing is not None and existing != value:
+            raise TuningError(
+                f"study {study.study_name!r} metadata mismatch for {key!r}: "
+                f"existing {existing!r}, requested {value!r}"
+            )
+    for key, value in attributes.items():
+        study.set_user_attr(key, value)
 
 
 def create_study(
@@ -70,22 +128,44 @@ def create_study(
     *,
     study_name: str | None = None,
     direction: Literal["minimize", "maximize"] = "maximize",
+    metadata: StudyMetadata | None = None,
 ) -> optuna.Study:
     """Create or load the persistent study described by ``spec``.
 
-    The study name and direction are supplied by the experiment runner: the
-    configuration stores the study settings, while the runner adds model and fold
-    identifiers to the name and derives the direction from the metric specification's
-    `higher_is_better` field.
+    ``study_name`` and ``direction`` are supplied by the experiment runner. When
+    metadata is provided, an existing study must match it before resuming.
     """
 
-    return optuna.create_study(
+    study = optuna.create_study(
         study_name=study_name,
         storage=_prepare_storage(storage or spec.storage),
         direction=direction,
         sampler=_sampler(spec),
         pruner=_pruner(spec),
         load_if_exists=True,
+    )
+    if metadata is not None:
+        _apply_metadata(study, metadata)
+    return study
+
+
+def _optimize(study: optuna.Study, objective: Objective, n_trials: int) -> None:
+    remaining = n_trials - len(study.trials)
+    if remaining > 0:
+        study.optimize(objective, n_trials=remaining)
+
+
+def _study_result(study: optuna.Study) -> StudyResult:
+    try:
+        best_value = study.best_value
+    except ValueError as error:
+        raise TuningError(f"study {study.study_name!r} has no completed trials") from error
+    return StudyResult(
+        study_name=study.study_name,
+        best_value=best_value,
+        best_params=dict(study.best_params),
+        n_trials=len(study.trials),
+        trials=study.trials_dataframe(),
     )
 
 
@@ -96,22 +176,74 @@ def run_study(
     *,
     study_name: str | None = None,
     direction: Literal["minimize", "maximize"] = "maximize",
+    metadata: StudyMetadata | None = None,
 ) -> StudyResult:
-    """Run ``objective`` for ``spec.n_trials`` trials and return the summary."""
+    """Run ``objective`` until the study contains ``spec.n_trials`` trials."""
 
     study = create_study(
         spec,
         storage=storage,
         study_name=study_name,
         direction=direction,
+        metadata=metadata,
     )
-    study.optimize(objective, n_trials=spec.n_trials)
-    return StudyResult(
-        study_name=study.study_name,
-        best_value=study.best_value,
-        best_params=dict(study.best_params),
-        n_trials=len(study.trials),
-        trials=study.trials_dataframe(),
+    _optimize(study, objective, spec.n_trials)
+    return _study_result(study)
+
+
+def tune_model(
+    spec: TuningSpec,
+    model: ModelSpec,
+    inner_folds: Sequence[Any],
+    evaluate: Callable[[Mapping[str, Any], Any], float],
+    *,
+    study_name: str,
+    direction: Literal["minimize", "maximize"] = "maximize",
+    storage: str | None = None,
+    metadata: StudyMetadata | None = None,
+) -> TuningResult:
+    """Tune one model over fixed inner folds.
+
+    ``evaluate(parameters, fold)`` fits the candidate pipeline on an inner training
+    fold and returns its validation score. After each fold the score is reported to
+    Optuna; pruning is therefore only possible between inner folds. The objective is
+    the mean of the inner-fold scores.
+    """
+
+    if not inner_folds:
+        raise TuningError("tuning needs at least one inner fold")
+
+    study = create_study(
+        spec,
+        storage=storage,
+        study_name=study_name,
+        direction=direction,
+        metadata=metadata,
+    )
+
+    def objective(trial: optuna.Trial) -> float:
+        parameters = sample_parameters(trial, model)
+        scores: list[float] = []
+        for step, fold in enumerate(inner_folds):
+            score = float(evaluate(parameters, fold))
+            if not np.isfinite(score):
+                raise TuningError(f"inner-fold score is not finite: {score!r}")
+            scores.append(score)
+            trial.report(score, step)
+            if trial.should_prune():
+                raise optuna.TrialPruned()
+        return float(np.mean(scores))
+
+    _optimize(study, objective, spec.n_trials)
+    result = _study_result(study)
+    best = study.best_trial
+    inner_scores = tuple(
+        float(best.intermediate_values[step]) for step in sorted(best.intermediate_values)
+    )
+    return TuningResult(
+        study=result,
+        best_params=dict(best.params),
+        inner_scores=inner_scores,
     )
 
 
