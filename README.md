@@ -34,7 +34,7 @@ src/mlproject/           # single namespace package
   models/                # preprocessor/wrapper/estimator pipeline construction
   evaluation/            # metric evaluation and aggregation
   plotting/              # FigureSpec/TableSpec base, styles, figures
-  tuning/                # Optuna study helpers and plots
+  tuning/                # Optuna sampling, study helpers, and plots
   experiments/           # nested-CV preflight, runner, and orchestration
 tests/                   # unit tests mirroring src/
 docs/                    # methods notes, method changes, templates

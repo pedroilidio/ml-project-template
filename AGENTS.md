@@ -361,7 +361,7 @@ project prefix in every import.
 │       ├── models/         # preprocessor/wrapper/estimator pipeline construction
 │       ├── evaluation/     # metric evaluation and aggregation
 │       ├── plotting/       # FigureSpec/TableSpec base, styles, reusable figures
-│       ├── tuning/         # Optuna study helpers and tuning plots
+│       ├── tuning/         # Optuna sampling, study helpers, and plots
 │       └── experiments/    # preflight, nested-CV orchestration, runners
 ├── tests/                  # mirrors src/ layout
 ├── scripts/                # thin CLI entry points
@@ -519,7 +519,7 @@ project prefix in every import.
 
 - Use Optuna `Study` and `Trial` objects. Do not write custom grid, random, or
   Bayesian search loops.
-- Put reusable study logic in `src/mlproject/tuning/`; put experiment-specific objective
+- Put reusable sampling and study logic in `src/mlproject/tuning/`; put experiment-specific objective
   functions with the experiment kind.
 - Configure the number of trials, sampler, pruner, seed, and storage in
   `[experiments.<name>.tuning]`. Per-model overrides may change the budget or
