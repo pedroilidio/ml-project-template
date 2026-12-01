@@ -6,6 +6,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
@@ -80,30 +81,28 @@ def _aggregate(
     metrics: tuple[str, ...],
 ) -> tuple[AggregateScore, ...]:
     aggregates: list[AggregateScore] = []
-    for model_name in models:
-        for dataset_name in datasets:
-            for metric_name in metrics:
-                values = [
-                    fold.scores[metric_name].value
-                    for fold in folds
-                    if fold.model_name == model_name
-                    and fold.dataset_name == dataset_name
-                    and metric_name in fold.scores
-                ]
-                if not values:
-                    raise ExperimentError(
-                        f"no outer-fold values for {model_name}/{dataset_name}/{metric_name}"
-                    )
-                aggregates.append(
-                    AggregateScore(
-                        model_name=model_name,
-                        dataset_name=dataset_name,
-                        metric_name=metric_name,
-                        mean=float(np.mean(values)),
-                        std=float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
-                        n_folds=len(values),
-                    )
-                )
+    for model_name, dataset_name, metric_name in product(models, datasets, metrics):
+        values = [
+            fold.scores[metric_name].value
+            for fold in folds
+            if fold.model_name == model_name
+            and fold.dataset_name == dataset_name
+            and metric_name in fold.scores
+        ]
+        if not values:
+            raise ExperimentError(
+                f"no outer-fold values for {model_name}/{dataset_name}/{metric_name}"
+            )
+        aggregates.append(
+            AggregateScore(
+                model_name=model_name,
+                dataset_name=dataset_name,
+                metric_name=metric_name,
+                mean=float(np.mean(values)),
+                std=float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
+                n_folds=len(values),
+            )
+        )
     return tuple(aggregates)
 
 

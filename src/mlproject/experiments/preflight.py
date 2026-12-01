@@ -9,6 +9,7 @@ metric on the corresponding inner validation fold. Outer test rows are never use
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -110,7 +111,7 @@ def run_preflight(
     }
 
     checks: list[PreflightCheck] = []
-    for dataset_name, dataset in datasets.items():
+    for (dataset_name, dataset), model_name in product(datasets.items(), selection.models):
         outer = plans[dataset_name].folds[0]
         inner = outer.inner[0]
         X_train = dataset.features.iloc[inner.train_idx]
@@ -118,32 +119,31 @@ def run_preflight(
         X_test = dataset.features.iloc[inner.test_idx]
         y_test = dataset.targets.iloc[inner.test_idx]
 
-        for model_name in selection.models:
-            pipeline = build_pipeline(
-                config.models[model_name],
-                config.preprocessors,
-                config.wrappers,
-                parameters=sampled[model_name],
+        pipeline = build_pipeline(
+            config.models[model_name],
+            config.preprocessors,
+            config.wrappers,
+            parameters=sampled[model_name],
+        )
+        pipeline.fit(X_train, y_train)
+        for metric_name in selection.metrics:
+            result = score_metric(
+                metric_name,
+                config.metrics[metric_name],
+                pipeline,
+                X_test,
+                y_test,
             )
-            pipeline.fit(X_train, y_train)
-            for metric_name in selection.metrics:
-                result = score_metric(
-                    metric_name,
-                    config.metrics[metric_name],
-                    pipeline,
-                    X_test,
-                    y_test,
+            checks.append(
+                PreflightCheck(
+                    model=model_name,
+                    dataset=dataset_name,
+                    metric=metric_name,
+                    prediction_method=result.prediction_method,
+                    prediction_shape=result.prediction_shape,
+                    value=result.value,
                 )
-                checks.append(
-                    PreflightCheck(
-                        model=model_name,
-                        dataset=dataset_name,
-                        metric=metric_name,
-                        prediction_method=result.prediction_method,
-                        prediction_shape=result.prediction_shape,
-                        value=result.value,
-                    )
-                )
+            )
 
     return PreflightReport(
         experiment_name=experiment_name,
