@@ -79,6 +79,18 @@ def _log_fold(fold, config_hash: str) -> None:
             mlflow.log_artifacts(directory, artifact_path="predictions")
 
 
+def _log_dataset_input(dataset, plan) -> None:
+    mlflow.set_tag(f"dataset_{dataset.name}_digest", dataset.digest)
+    mlflow.set_tag(f"dataset_{dataset.name}_split_hash", plan.split_hash)
+    frame = pd.concat([dataset.features, dataset.targets], axis=1)
+    log_dataset(
+        frame,
+        name=dataset.name,
+        source=dataset.source.resolve().as_uri(),
+        context="experiment",
+    )
+
+
 def _log_parent(prepared: PreparedExperiment, result: ExperimentResult) -> None:
     config = prepared.config
     log_environment()
@@ -98,18 +110,6 @@ def _log_parent(prepared: PreparedExperiment, result: ExperimentResult) -> None:
         },
         "datasets.json",
     )
-    for dataset_info in result.datasets:
-        mlflow.set_tag(f"dataset_{dataset_info.name}_digest", dataset_info.digest)
-        mlflow.set_tag(f"dataset_{dataset_info.name}_split_hash", dataset_info.split_hash)
-        dataset = prepared.datasets[dataset_info.name]
-        frame = pd.concat([dataset.features, dataset.targets], axis=1)
-        log_dataset(
-            frame,
-            name=dataset_info.name,
-            source=dataset.source.resolve().as_uri(),
-            context="experiment",
-        )
-
     aggregates = pd.DataFrame(
         [
             {
@@ -147,7 +147,7 @@ def run_and_log(
         tags={"kind": "nested_cross_validation"},
         tracking_uri=_tracking_uri(tracking_uri),
     ) as run:
-        result = run_experiment(prepared)
+        result = run_experiment(prepared, on_dataset=_log_dataset_input)
         _log_parent(prepared, result)
         for fold in result.folds:
             _log_fold(fold, result.config_hash)

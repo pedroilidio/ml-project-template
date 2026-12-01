@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from itertools import product
 from types import MappingProxyType
@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from mlproject.config import ProjectConfig
+from mlproject.data import CVPlan, LoadedDataset, load_dataset, make_cv_plan
 from mlproject.evaluation import ScoringResult, score_metric
 from mlproject.models import build_pipeline
 from mlproject.tuning import (
@@ -100,13 +101,16 @@ def _aggregate(
     return tuple(aggregates)
 
 
-def run_experiment(prepared: PreparedExperiment) -> ExperimentResult:
+def run_experiment(
+    prepared: PreparedExperiment,
+    *,
+    on_dataset: Callable[[LoadedDataset, CVPlan], None] | None = None,
+) -> ExperimentResult:
     """Run nested CV for every selected model, dataset, and outer fold.
 
-    Each outer fold gets an independent study. The inner evaluator only ever sees
-    rows from that outer fold's training set. The selected configuration is refit on
-    the full outer training set and every configured metric is evaluated once on the
-    outer test fold.
+    Datasets are loaded and planned one at a time. ``on_dataset`` is called while the
+    dataset is loaded, which lets the tracking layer log provenance without retaining
+    every dataset in memory.
     """
 
     config = prepared.config
@@ -119,9 +123,24 @@ def run_experiment(prepared: PreparedExperiment) -> ExperimentResult:
     tuning_metric_spec = config.metrics[tuning_metric]
 
     folds: list[FoldResult] = []
+    dataset_infos: list[DatasetInfo] = []
     for dataset_name in selection.datasets:
-        dataset = prepared.datasets[dataset_name]
-        plan = prepared.plans[dataset_name]
+        dataset = load_dataset(dataset_name, config.datasets[dataset_name], prepared.root)
+        plan = make_cv_plan(
+            dataset,
+            experiment.cross_validation.outer,
+            experiment.cross_validation.inner,
+        )
+        dataset_infos.append(
+            DatasetInfo(
+                name=dataset_name,
+                digest=dataset.digest,
+                split_hash=plan.split_hash,
+                n_samples=dataset.n_samples,
+            )
+        )
+        if on_dataset is not None:
+            on_dataset(dataset, plan)
         for model_name in selection.models:
             model_spec = config.models[model_name]
             effective_tuning = resolve_tuning(experiment.tuning, model_spec.tuning)
@@ -218,7 +237,7 @@ def run_experiment(prepared: PreparedExperiment) -> ExperimentResult:
     return ExperimentResult(
         experiment_name=experiment_name,
         config_hash=config_hash,
-        datasets=prepared.dataset_infos(),
+        datasets=tuple(dataset_infos),
         folds=tuple(folds),
         aggregates=_aggregate(folds, selection.models, selection.datasets, selection.metrics),
     )
