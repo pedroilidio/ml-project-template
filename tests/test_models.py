@@ -19,7 +19,6 @@ from mlproject.config import (
 )
 from mlproject.models import (
     ModelError,
-    available_prediction_methods,
     build_pipeline,
     sample_parameters,
 )
@@ -127,18 +126,6 @@ def test_wrapper_receives_the_base_estimator() -> None:
 
     pipeline.fit(X, y)
     assert pipeline.predict(X).shape == (X.shape[0],)
-
-
-def test_available_prediction_methods_reflects_the_final_estimator() -> None:
-    X, y = binary_data()
-    pipeline = build_pipeline(logistic_model(), PREPROCESSORS, {})
-    pipeline.fit(X, y)
-
-    assert available_prediction_methods(pipeline) == (
-        "predict",
-        "predict_proba",
-        "decision_function",
-    )
 
 
 def test_parameter_sampling_returns_defaults_and_tuned_values() -> None:

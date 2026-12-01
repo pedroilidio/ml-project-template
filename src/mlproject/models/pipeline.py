@@ -15,8 +15,6 @@ from sklearn.pipeline import Pipeline
 
 from mlproject.config import ModelSpec, PreprocessorSpec, WrapperSpec
 
-PREDICTION_METHODS = ("predict", "predict_proba", "decision_function")
-
 
 class ModelError(ValueError):
     """Raised when a model or its pipeline cannot be constructed."""
@@ -128,11 +126,3 @@ def build_pipeline(
     ]
     steps.append(("model", estimator))
     return Pipeline(steps)
-
-
-def available_prediction_methods(pipeline: Pipeline) -> tuple[str, ...]:
-    """Return the configured prediction methods available on a fitted pipeline."""
-
-    return tuple(
-        method for method in PREDICTION_METHODS if callable(getattr(pipeline, method, None))
-    )
