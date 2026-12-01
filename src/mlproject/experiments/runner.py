@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from mlproject.config import ProjectConfig
-from mlproject.data import CVPlan, LoadedDataset, load_dataset, make_cv_plan
+from mlproject.data import CVPlan, LoadedDataset
 from mlproject.evaluation import ScoringResult, score_metric
 from mlproject.models import build_pipeline
 from mlproject.tuning import (
@@ -22,6 +22,7 @@ from mlproject.tuning import (
     tune_model,
 )
 
+from .datasets import iter_datasets
 from .prepared import DatasetInfo, ExperimentError, PreparedExperiment
 
 
@@ -124,13 +125,7 @@ def run_experiment(
 
     folds: list[FoldResult] = []
     dataset_infos: list[DatasetInfo] = []
-    for dataset_name in selection.datasets:
-        dataset = load_dataset(dataset_name, config.datasets[dataset_name], prepared.root)
-        plan = make_cv_plan(
-            dataset,
-            experiment.cross_validation.outer,
-            experiment.cross_validation.inner,
-        )
+    for dataset_name, dataset, plan in iter_datasets(prepared):
         dataset_infos.append(
             DatasetInfo(
                 name=dataset_name,

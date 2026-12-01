@@ -20,23 +20,9 @@ class ModelError(ValueError):
     """Raised when a model or its pipeline cannot be constructed."""
 
 
-def _import_model(import_path: str) -> Any:
+def _import(import_path: str, kind: str) -> Any:
     try:
-        return import_attribute(import_path, "model")
-    except ImportPathError as error:
-        raise ModelError(str(error)) from error
-
-
-def _import_preprocessor(import_path: str) -> Any:
-    try:
-        return import_attribute(import_path, "preprocessor")
-    except ImportPathError as error:
-        raise ModelError(str(error)) from error
-
-
-def _import_wrapper(import_path: str) -> Any:
-    try:
-        return import_attribute(import_path, "wrapper")
+        return import_attribute(import_path, kind)
     except ImportPathError as error:
         raise ModelError(str(error)) from error
 
@@ -64,7 +50,7 @@ def resolve_parameters(
 
 
 def _build_base_estimator(model: ModelSpec, values: Mapping[str, Any]) -> Any:
-    estimator_class = _import_model(model.import_path)
+    estimator_class = _import(model.import_path, "model")
     try:
         return estimator_class(**dict(values))
     except TypeError as error:
@@ -72,7 +58,7 @@ def _build_base_estimator(model: ModelSpec, values: Mapping[str, Any]) -> Any:
 
 
 def _build_preprocessor(name: str, spec: PreprocessorSpec) -> Any:
-    preprocessor_class = _import_preprocessor(spec.import_path)
+    preprocessor_class = _import(spec.import_path, "preprocessor")
     try:
         return preprocessor_class(**dict(spec.parameters))
     except TypeError as error:
@@ -84,7 +70,7 @@ def _wrap_estimator(
     wrapper_name: str,
     wrapper: WrapperSpec,
 ) -> Any:
-    wrapper_class = _import_wrapper(wrapper.import_path)
+    wrapper_class = _import(wrapper.import_path, "wrapper")
     parameters = dict(wrapper.parameters)
     if wrapper.estimator_argument in parameters:
         raise ModelError(

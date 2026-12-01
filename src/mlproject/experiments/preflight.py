@@ -14,11 +14,11 @@ from typing import Any
 
 import optuna
 
-from mlproject.data import load_dataset, make_cv_plan
 from mlproject.evaluation import load_metric, score_metric
 from mlproject.models import build_pipeline
 from mlproject.tuning import resolve_tuning, sample_parameters
 
+from .datasets import iter_datasets
 from .prepared import PreparedExperiment
 
 
@@ -87,13 +87,7 @@ def run_preflight(prepared: PreparedExperiment, *, dynamic: bool = True) -> Pref
     )
 
     checks: list[PreflightCheck] = []
-    for dataset_name in selection.datasets:
-        dataset = load_dataset(dataset_name, config.datasets[dataset_name], prepared.root)
-        plan = make_cv_plan(
-            dataset,
-            experiment.cross_validation.outer,
-            experiment.cross_validation.inner,
-        )
+    for dataset_name, dataset, plan in iter_datasets(prepared):
         if not dynamic:
             continue
 
