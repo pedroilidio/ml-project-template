@@ -58,7 +58,7 @@
 
 ### Metric callable contract
 
-The nested-CV runner is not implemented yet. The agreed metric contract is:
+The nested-CV runner uses this metric contract:
 
 ```text
 metric(y_true, prediction, **parameters) -> float

@@ -9,6 +9,7 @@ from pathlib import Path
 from mlproject.config import load_config
 
 from .preflight import run_preflight
+from .runner import run_experiment
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -84,5 +85,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.preflight_only:
         return 0
 
-    print("nested-CV runner is not implemented yet; use --preflight-only.", file=sys.stderr)
-    return 2
+    try:
+        result = run_experiment(config, experiment_name, root=Path(args.root))
+    except Exception as error:
+        print(f"experiment failed: {error}", file=sys.stderr)
+        return 1
+
+    print(f"experiment complete: {result.experiment_name}")
+    for aggregate in result.aggregates:
+        print(
+            f"  {aggregate.model_name} / {aggregate.dataset_name} / "
+            f"{aggregate.metric_name}: {aggregate.mean:.6g} "
+            f"± {aggregate.std:.6g} (n={aggregate.n_folds})"
+        )
+    return 0

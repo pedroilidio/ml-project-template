@@ -123,8 +123,8 @@ with start_run("my_experiment", run_name="baseline", tags={"kind": "model_compar
 `NestedCrossValidationExperimentSpec`: models, datasets, metrics, Optuna settings,
 and outer/inner splitters. Selection defaults to every model, dataset, and metric in
 the configuration root; optional `[experiments.<name>.only]` or
-`[experiments.<name>.exclude]` tables restrict it. `src/mlproject/experiments/` will
-host the nested-CV preflight and runner.
+`[experiments.<name>.exclude]` tables restrict it. `src/mlproject/experiments/`
+hosts the nested-CV preflight and runner.
 
 ```python
 from mlproject.config import load_config
@@ -143,6 +143,16 @@ uv run python scripts/run_experiment.py \
 
 `--no-preflight` limits the same command to static checks. It can be combined with
 `--preflight-only` for a fast configuration check.
+
+Run the full nested CV, including preflight, with a small smoke configuration:
+
+```bash
+uv run python scripts/run_experiment.py --config config/minimal
+```
+
+The runner reports every outer-fold result and the mean and sample standard
+deviation across outer folds for each model, dataset, and metric. Use
+`--no-preflight` to skip the dynamic smoke checks.
 
 ## Tuning
 

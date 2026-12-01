@@ -73,10 +73,16 @@ def format_study_name(
     model_name: str,
     outer_fold: int,
     outer_repeat: int = 0,
+    dataset_name: str | None = None,
 ) -> str:
-    """Return the stable study name for one model and outer fold."""
+    """Return the stable study name for one model, dataset, and outer fold."""
 
-    return f"{experiment_name}__{model_name}__outer-r{outer_repeat:02d}_fold{outer_fold:02d}"
+    parts = [experiment_name]
+    if dataset_name is not None:
+        parts.append(dataset_name)
+    parts.append(model_name)
+    parts.append(f"outer-r{outer_repeat:02d}_fold{outer_fold:02d}")
+    return "__".join(parts)
 
 
 def _prepare_storage(storage: str | None) -> str | None:

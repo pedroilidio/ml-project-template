@@ -94,6 +94,10 @@ def test_study_name_includes_model_repeat_and_fold() -> None:
     assert format_study_name("main", "logreg", outer_fold=3, outer_repeat=1) == (
         "main__logreg__outer-r01_fold03"
     )
+    assert (
+        format_study_name("main", "logreg", outer_fold=3, outer_repeat=1, dataset_name="iris")
+        == "main__iris__logreg__outer-r01_fold03"
+    )
 
 
 def test_create_study_records_metadata(tmp_path: Path) -> None:
