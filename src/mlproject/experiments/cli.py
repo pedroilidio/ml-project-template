@@ -9,7 +9,7 @@ from pathlib import Path
 from mlproject.config import load_config
 
 from .preflight import run_preflight
-from .runner import run_experiment
+from .tracking import run_and_log
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,6 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--preflight-only",
         action="store_true",
         help="Run preflight and exit without starting the experiment.",
+    )
+    parser.add_argument(
+        "--tracking-uri",
+        default=None,
+        help="MLflow tracking URI; defaults to MLFLOW_TRACKING_URI or sqlite:///mlflow.db.",
     )
     return parser
 
@@ -86,12 +91,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        result = run_experiment(config, experiment_name, root=Path(args.root))
+        tracked = run_and_log(
+            config,
+            experiment_name,
+            root=Path(args.root),
+            tracking_uri=args.tracking_uri,
+        )
     except Exception as error:
         print(f"experiment failed: {error}", file=sys.stderr)
         return 1
 
-    print(f"experiment complete: {result.experiment_name}")
+    result = tracked.result
+    print(f"experiment complete: {result.experiment_name} (run_id={tracked.run_id})")
     for aggregate in result.aggregates:
         print(
             f"  {aggregate.model_name} / {aggregate.dataset_name} / "

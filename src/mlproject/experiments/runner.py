@@ -5,13 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import product
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 from mlproject.config import ProjectConfig, config_to_dict, resolve_experiment_selection
 from mlproject.data import load_dataset, make_cv_plan
@@ -30,6 +31,16 @@ class ExperimentError(ValueError):
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
+class DatasetInfo:
+    """Provenance for one dataset used by an experiment."""
+
+    name: str
+    digest: str
+    split_hash: str
+    n_samples: int
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
 class FoldResult:
     """Tuning selection and outer-test evaluation for one model/fold."""
 
@@ -42,6 +53,8 @@ class FoldResult:
     best_inner_value: float
     inner_scores: tuple[float, ...]
     scores: Mapping[str, ScoringResult]
+    test_row_ids: pd.DataFrame = field(compare=False, repr=False)
+    trials: pd.DataFrame = field(compare=False, repr=False)
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -61,6 +74,8 @@ class ExperimentResult:
     """All outer-fold results and their per-model/dataset/metric aggregates."""
 
     experiment_name: str
+    config_hash: str
+    datasets: tuple[DatasetInfo, ...]
     folds: tuple[FoldResult, ...]
     aggregates: tuple[AggregateScore, ...]
 
@@ -129,12 +144,21 @@ def run_experiment(
     tuning_metric_spec = config.metrics[tuning_metric]
 
     folds: list[FoldResult] = []
+    dataset_infos: list[DatasetInfo] = []
     for dataset_name in selection.datasets:
         dataset = load_dataset(dataset_name, config.datasets[dataset_name], root)
         plan = make_cv_plan(
             dataset,
             experiment.cross_validation.outer,
             experiment.cross_validation.inner,
+        )
+        dataset_infos.append(
+            DatasetInfo(
+                name=dataset_name,
+                digest=dataset.digest,
+                split_hash=plan.split_hash,
+                n_samples=dataset.n_samples,
+            )
         )
         for model_name in selection.models:
             model_spec = config.models[model_name]
@@ -224,11 +248,15 @@ def run_experiment(
                         best_inner_value=tuned.study.best_value,
                         inner_scores=tuned.inner_scores,
                         scores=MappingProxyType(scores),
+                        test_row_ids=dataset.row_ids.iloc[outer.test_idx].reset_index(drop=True),
+                        trials=tuned.study.trials,
                     )
                 )
 
     return ExperimentResult(
         experiment_name=experiment_name,
+        config_hash=config_hash,
+        datasets=tuple(dataset_infos),
         folds=tuple(folds),
         aggregates=_aggregate(folds, selection.models, selection.datasets, selection.metrics),
     )

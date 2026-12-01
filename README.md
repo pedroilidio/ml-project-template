@@ -117,6 +117,11 @@ with start_run("my_experiment", run_name="baseline", tags={"kind": "model_compar
     log_config(config)
 ```
 
+The nested-CV runner creates one parent run and one nested run per model/dataset/outer
+fold. It logs the resolved config, environment, dataset provenance, aggregate results
+table, per-fold metrics, Optuna trials, and prediction arrays. Set
+`MLFLOW_TRACKING_URI` or pass `--tracking-uri` to the CLI.
+
 ## Experiments
 
 `mlproject.config` validates each `[experiments.<name>]` table into a

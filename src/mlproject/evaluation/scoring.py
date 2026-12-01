@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -29,6 +29,7 @@ class ScoringResult:
     value: float
     prediction_method: str
     prediction_shape: tuple[int, ...]
+    prediction: Any = field(compare=False, repr=False)
 
 
 def load_metric(spec: MetricSpec) -> Callable[..., Any]:
@@ -99,4 +100,5 @@ def score_metric(
         value=value,
         prediction_method=method,
         prediction_shape=tuple(np.shape(prediction)),
+        prediction=prediction,
     )
