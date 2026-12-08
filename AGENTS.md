@@ -356,7 +356,7 @@ project prefix in every import.
 ├── src/
 │   └── mlproject/
 │       ├── config/         # typed specs and loader
-│       │   └── specs/      # one module per configuration family
+│       │   └── specs/      # grouped configuration specs
 │       ├── pipeline/       # component plan and sklearn pipeline construction
 │       ├── models/         # project-specific model implementations
 │       ├── preprocessors/  # project-specific transformers

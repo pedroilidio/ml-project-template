@@ -39,27 +39,6 @@ def _import(import_path: str, kind: str) -> Any:
         raise ModelError(str(error)) from error
 
 
-def resolve_parameters(
-    model: ModelSpec,
-    overrides: Mapping[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Return a model's own parameters, with overrides applied.
-
-    This helper covers only the base estimator. Nested preprocessor and wrapper
-    parameters are resolved by :func:`build_pipeline` from the component plan.
-    """
-
-    overrides = {} if overrides is None else dict(overrides)
-    unknown = sorted(set(overrides) - set(model.parameters))
-    if unknown:
-        raise ModelError(
-            f"model {model.display_name or model.import_path!r} has unknown parameters: {unknown}"
-        )
-    values = {name: parameter.default for name, parameter in model.parameters.items()}
-    values.update(overrides)
-    return values
-
-
 def _construct(
     plan: ComponentPlan,
     values: Mapping[str, Any],
@@ -97,10 +76,12 @@ def _build_component(
     plan: ComponentPlan,
     overrides: Mapping[str, Any],
     inner: Any = None,
+    *,
+    wrap_single: bool = False,
 ) -> Any:
     base = _build_base_and_wrappers(plan, overrides, inner=inner)
     if not plan.preprocessors:
-        return base
+        return Pipeline([(FINAL_STEP_NAME, base)]) if wrap_single else base
 
     steps: list[tuple[str, Any]] = []
     for child in plan.preprocessors:
@@ -144,12 +125,4 @@ def build_pipeline(
             f"model {model.display_name or model.import_path!r} has unknown parameters: {unknown}"
         )
 
-    steps: list[tuple[str, Any]] = []
-    for child in plan.preprocessors:
-        if child.name == FINAL_STEP_NAME:
-            raise ModelError(
-                f"preprocessor name {FINAL_STEP_NAME!r} is reserved for the final step of the model"
-            )
-        steps.append((child.name, _build_component(child, overrides)))
-    steps.append((FINAL_STEP_NAME, _build_base_and_wrappers(plan, overrides)))
-    return Pipeline(steps)
+    return _build_component(plan, overrides, wrap_single=True)

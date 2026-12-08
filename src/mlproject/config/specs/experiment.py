@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic.dataclasses import dataclass
 
-from .common import _STRICT, TaskType, _validate_import_path, _validate_unique
+from .core import _STRICT, TaskType, _validate_import_path, _validate_unique
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)

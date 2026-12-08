@@ -8,15 +8,20 @@ Optuna parameters, so sampling and construction cannot disagree about them.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from mlproject.config import ModelSpec, ParameterSpec, PreprocessorSpec, WrapperSpec
+from mlproject.config import ModelSpec, PreprocessorSpec, WrapperSpec
+from mlproject.config.specs.graph import (
+    ComponentGraphError,
+    check_component_graph,
+    component_specs,
+)
 
 ComponentKind = Literal["model", "preprocessor", "wrapper"]
 type ComponentSpec = ModelSpec | PreprocessorSpec | WrapperSpec
-type ComponentKey = tuple[ComponentKind, str]
 
 
 class PlanError(ValueError):
@@ -42,9 +47,9 @@ class ComponentPlan:
 def parameter_name(path: tuple[str, ...], name: str) -> str:
     """Return the final Optuna name for a parameter at ``path``.
 
-    The model's own parameters keep their plain names for backward compatibility.
-    Nested components prefix the local name with their definition path, so the same
-    parameter name can be reused in different components without a collision.
+    The model's own parameters keep their plain names. Nested components prefix the
+    local name with their definition path, so the same parameter name can be reused in
+    different components without a collision.
     """
 
     return name if not path else "__".join((*path, name))
@@ -57,14 +62,26 @@ def build_component_plan(
 ) -> ComponentPlan:
     """Resolve a model's recursive component references into a plan tree."""
 
+    components = component_specs(preprocessors, wrappers)
+    try:
+        check_component_graph(components)
+    except ComponentGraphError as error:
+        raise PlanError(str(error)) from error
+
+    model_label = model.display_name or model.import_path
+    for name in model.preprocessors:
+        if ("preprocessor", name) not in components:
+            raise PlanError(f"model {model_label!r} references unknown preprocessor {name!r}")
+    for name in model.wrappers:
+        if ("wrapper", name) not in components:
+            raise PlanError(f"model {model_label!r} references unknown wrapper {name!r}")
+
     return _build_plan(
         kind="model",
         name="model",
         path=(),
         spec=model,
-        preprocessors=preprocessors,
-        wrappers=wrappers,
-        stack=(),
+        components=components,
     )
 
 
@@ -74,25 +91,15 @@ def _build_plan(
     name: str,
     path: tuple[str, ...],
     spec: ComponentSpec,
-    preprocessors: Mapping[str, PreprocessorSpec],
-    wrappers: Mapping[str, WrapperSpec],
-    stack: tuple[ComponentKey, ...],
+    components: Mapping[tuple[str, str], PreprocessorSpec | WrapperSpec],
 ) -> ComponentPlan:
-    key: ComponentKey = (kind, name)
-    if key in stack:
-        cycle = stack[stack.index(key) :]
-        path_text = " -> ".join(f"{item_kind} {item_name!r}" for item_kind, item_name in cycle)
-        raise PlanError(f"component cycle: {path_text}")
-
     child_preprocessors = tuple(
         _build_plan(
             kind="preprocessor",
             name=child_name,
             path=(*path, child_name),
-            spec=_lookup(preprocessors, "preprocessor", child_name, kind, name),
-            preprocessors=preprocessors,
-            wrappers=wrappers,
-            stack=(*stack, key),
+            spec=components[("preprocessor", child_name)],
+            components=components,
         )
         for child_name in spec.preprocessors
     )
@@ -101,10 +108,8 @@ def _build_plan(
             kind="wrapper",
             name=child_name,
             path=(*path, child_name),
-            spec=_lookup(wrappers, "wrapper", child_name, kind, name),
-            preprocessors=preprocessors,
-            wrappers=wrappers,
-            stack=(*stack, key),
+            spec=components[("wrapper", child_name)],
+            components=components,
         )
         for child_name in spec.wrappers
     )
@@ -118,19 +123,6 @@ def _build_plan(
     )
 
 
-def _lookup(
-    mapping: Mapping[str, PreprocessorSpec] | Mapping[str, WrapperSpec],
-    kind: str,
-    name: str,
-    owner_kind: str,
-    owner_name: str,
-) -> Any:
-    try:
-        return mapping[name]
-    except KeyError:
-        raise PlanError(f"{owner_kind} {owner_name!r} references unknown {kind} {name!r}") from None
-
-
 def iter_plan_nodes(plan: ComponentPlan) -> Iterator[ComponentPlan]:
     """Yield the plan and every nested component once per occurrence."""
 
@@ -139,28 +131,22 @@ def iter_plan_nodes(plan: ComponentPlan) -> Iterator[ComponentPlan]:
         yield from iter_plan_nodes(child)
 
 
-def parameters(plan: ComponentPlan) -> Mapping[str, ParameterSpec]:
-    """Return the constructor parameter specifications for one component."""
-
-    return plan.spec.parameters
-
-
 def iter_parameter_names(plan: ComponentPlan) -> Iterator[str]:
-    """Yield the final name of every fixed or tuned parameter in the plan."""
+    """Yield the final name of every parameter in the plan."""
 
     for node in iter_plan_nodes(plan):
-        for name in parameters(node):
+        for name in node.spec.parameters:
             yield parameter_name(node.path, name)
 
 
 def collect_parameter_names(plan: ComponentPlan) -> set[str]:
     """Return all final parameter names and reject ambiguous name collisions."""
 
-    names = list(iter_parameter_names(plan))
-    duplicates = sorted({name for name in names if names.count(name) > 1})
+    counts = Counter(iter_parameter_names(plan))
+    duplicates = sorted(name for name, count in counts.items() if count > 1)
     if duplicates:
         raise PlanError(f"duplicate parameter names across components: {duplicates}")
-    return set(names)
+    return set(counts)
 
 
 def resolved_parameters(
@@ -169,7 +155,7 @@ def resolved_parameters(
 ) -> dict[str, Any]:
     """Return one component's constructor values, including sampled overrides."""
 
-    values = {name: parameter.default for name, parameter in parameters(plan).items()}
+    values = {name: parameter.default for name, parameter in plan.spec.parameters.items()}
     for name in values:
         final_name = parameter_name(plan.path, name)
         if final_name in overrides:

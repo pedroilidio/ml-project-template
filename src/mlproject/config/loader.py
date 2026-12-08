@@ -20,28 +20,21 @@ from dataclasses import field
 from pathlib import Path
 from typing import Any
 
-from pydantic import ConfigDict, TypeAdapter, ValidationError
+from pydantic import TypeAdapter, ValidationError
 from pydantic.dataclasses import dataclass
 
 from .specs import (
-    CrossValidationConfig,
-    CrossValidationSpec,
     DatasetSpec,
     ExperimentSelection,
     MetricSpec,
     ModelSpec,
-    ModelStyle,
     NestedCrossValidationExperimentSpec,
-    ParameterSpec,
     PlotConfig,
-    PlotStyle,
     PreprocessorSpec,
-    TuningOverrides,
-    TuningSpec,
     WrapperSpec,
 )
-
-_STRICT = ConfigDict(extra="forbid")
+from .specs.core import _STRICT
+from .specs.graph import ComponentGraphError, check_component_graph, component_specs
 
 
 class ConfigError(ValueError):
@@ -195,48 +188,14 @@ def resolve_experiment_selection(
     return ExperimentSelection(models=models, datasets=datasets, metrics=metrics)
 
 
-def _component_references(
-    spec: PreprocessorSpec | WrapperSpec,
-) -> tuple[tuple[str, str], ...]:
-    return tuple(
-        [("preprocessor", name) for name in spec.preprocessors]
-        + [("wrapper", name) for name in spec.wrappers]
-    )
-
-
 def _validate_component_references(config: ProjectConfig) -> None:
     """Reject unknown nested references and component reference cycles."""
 
-    component_specs: dict[tuple[str, str], PreprocessorSpec | WrapperSpec] = {
-        ("preprocessor", name): spec for name, spec in config.preprocessors.items()
-    }
-    component_specs.update({("wrapper", name): spec for name, spec in config.wrappers.items()})
-
-    for (kind, name), spec in component_specs.items():
-        for reference_kind, reference_name in _component_references(spec):
-            if (reference_kind, reference_name) not in component_specs:
-                raise ConfigError(
-                    f"{kind} {name!r} references unknown {reference_kind} {reference_name!r}"
-                )
-
-    visited: set[tuple[str, str]] = set()
-    visiting: set[tuple[str, str]] = set()
-
-    def visit(key: tuple[str, str], stack: list[tuple[str, str]]) -> None:
-        if key in visited:
-            return
-        if key in visiting:
-            cycle = stack[stack.index(key) :]
-            path = " -> ".join(f"{kind} {name!r}" for kind, name in cycle)
-            raise ConfigError(f"configuration cycle detected: {path}")
-        visiting.add(key)
-        for reference in _component_references(component_specs[key]):
-            visit(reference, [*stack, reference])
-        visiting.remove(key)
-        visited.add(key)
-
-    for key in component_specs:
-        visit(key, [key])
+    components = component_specs(config.preprocessors, config.wrappers)
+    try:
+        check_component_graph(components)
+    except ComponentGraphError as error:
+        raise ConfigError(str(error)) from error
 
 
 def _validate_references(config: ProjectConfig) -> None:
@@ -287,22 +246,7 @@ def resolve_path(value: str | Path, root: Path | str) -> Path:
 
 __all__ = [
     "ConfigError",
-    "CrossValidationConfig",
-    "CrossValidationSpec",
-    "DatasetSpec",
-    "ExperimentSelection",
-    "MetricSpec",
-    "ModelSpec",
-    "ModelStyle",
-    "NestedCrossValidationExperimentSpec",
-    "ParameterSpec",
-    "PlotConfig",
-    "PlotStyle",
-    "PreprocessorSpec",
     "ProjectConfig",
-    "TuningOverrides",
-    "TuningSpec",
-    "WrapperSpec",
     "config_to_dict",
     "load_config",
     "load_toml_files",

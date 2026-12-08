@@ -1,8 +1,14 @@
 """Typed configuration records for datasets, models, metrics, and experiments."""
 
-from .common import DistributionName, ParameterSpec, TaskType
-from .datasets import DatasetSpec
-from .experiments import (
+from .components import (
+    ModelSpec,
+    ModelStyle,
+    PreprocessorSpec,
+    TuningOverrides,
+    WrapperSpec,
+)
+from .core import DatasetSpec, DistributionName, MetricSpec, ParameterSpec, TaskType
+from .experiment import (
     CrossValidationConfig,
     CrossValidationSpec,
     ExperimentSelection,
@@ -10,11 +16,7 @@ from .experiments import (
     SelectionSpec,
     TuningSpec,
 )
-from .metrics import MetricSpec
-from .models import ModelSpec, ModelStyle, TuningOverrides
 from .plotting import PlotConfig, PlotStyle
-from .preprocessors import PreprocessorSpec
-from .wrappers import WrapperSpec
 
 __all__ = [
     "CrossValidationConfig",

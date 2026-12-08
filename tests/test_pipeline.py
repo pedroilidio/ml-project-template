@@ -259,3 +259,24 @@ def test_unknown_nested_parameter_override_is_rejected() -> None:
             {},
             parameters={"scaler__missing": 1},
         )
+
+
+def test_build_pipeline_rejects_component_cycle() -> None:
+    preprocessors = {
+        "a": PreprocessorSpec(
+            import_path="sklearn.preprocessing.StandardScaler",
+            preprocessors=("b",),
+        ),
+        "b": PreprocessorSpec(
+            import_path="sklearn.preprocessing.StandardScaler",
+            preprocessors=("a",),
+        ),
+    }
+
+    with pytest.raises(ModelError, match="configuration cycle detected"):
+        build_pipeline(logistic_model(preprocessors=("a",)), preprocessors, {})
+
+
+def test_build_pipeline_rejects_unknown_model_reference() -> None:
+    with pytest.raises(ModelError, match="unknown preprocessor"):
+        build_pipeline(logistic_model(preprocessors=("missing",)), {}, {})

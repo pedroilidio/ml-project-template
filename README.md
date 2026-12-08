@@ -31,7 +31,7 @@ The runner will load your defined objects and execute a nested cross-validation 
 config/<root>/           # one recursively merged configuration per root
 src/mlproject/           # single namespace package
   config/                # typed configuration specs and loader
-    specs/               # one module per configuration family
+    specs/               # grouped configuration specs
   pipeline/              # component plan and sklearn pipeline builder
   models/                # project-specific model implementations
   preprocessors/         # project-specific transformers

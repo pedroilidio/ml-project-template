@@ -2,9 +2,18 @@
 
 from .loader import (
     ConfigError,
+    ProjectConfig,
+    config_to_dict,
+    load_config,
+    load_toml_files,
+    resolve_experiment_selection,
+    resolve_path,
+)
+from .specs import (
     CrossValidationConfig,
     CrossValidationSpec,
     DatasetSpec,
+    DistributionName,
     ExperimentSelection,
     MetricSpec,
     ModelSpec,
@@ -14,15 +23,11 @@ from .loader import (
     PlotConfig,
     PlotStyle,
     PreprocessorSpec,
-    ProjectConfig,
+    SelectionSpec,
+    TaskType,
     TuningOverrides,
     TuningSpec,
     WrapperSpec,
-    config_to_dict,
-    load_config,
-    load_toml_files,
-    resolve_experiment_selection,
-    resolve_path,
 )
 
 __all__ = [
@@ -30,6 +35,7 @@ __all__ = [
     "CrossValidationConfig",
     "CrossValidationSpec",
     "DatasetSpec",
+    "DistributionName",
     "ExperimentSelection",
     "MetricSpec",
     "ModelSpec",
@@ -40,6 +46,8 @@ __all__ = [
     "PlotStyle",
     "PreprocessorSpec",
     "ProjectConfig",
+    "SelectionSpec",
+    "TaskType",
     "TuningOverrides",
     "TuningSpec",
     "WrapperSpec",
