@@ -627,6 +627,13 @@ uv run ruff check .
 uv run pytest tests/integration
 ```
 
+### Quick prototyping
+
+[notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb) is an interactive
+template: define an estimator in the notebook, select a few benchmark datasets and a
+row limit, and run the same nested-CV runner. It reads the benchmark data from
+`data/raw/benchmark/` and writes scratch files to `runs/quick_prototype/`.
+
 ### Benchmark and critical-difference example
 
 `config/benchmark/` compares five scikit-learn classifiers over ten small OpenML
