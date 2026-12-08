@@ -32,3 +32,19 @@ def test_start_run_logs_config_and_environment(
 
     artifacts = {item.path for item in client.list_artifacts(run_id)}
     assert "config.json" in artifacts
+
+
+def test_start_run_uses_environment_tracking_uri(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tracking_uri = f"sqlite:///{tmp_path / 'env-mlflow.db'}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", tracking_uri)
+
+    with start_run("env-smoke", run_name="env-smoke") as run:
+        assert mlflow.get_tracking_uri() == tracking_uri
+        run_id = run.info.run_id
+
+    client = mlflow.MlflowClient(tracking_uri=tracking_uri)
+    experiment = client.get_experiment_by_name("env-smoke")
+    assert experiment is not None
+    assert run_id

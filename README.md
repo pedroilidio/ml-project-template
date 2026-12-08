@@ -700,6 +700,38 @@ Inspect runs with the local MLflow UI:
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
+### GitLab-hosted MLflow
+
+GitLab projects expose an MLflow-compatible tracking endpoint. Set the numeric
+project ID and an access token with the `api` scope and at least the Developer role:
+
+```bash
+export MLFLOW_TRACKING_URI="https://gitlab.example.com/api/v4/projects/<project_id>/ml/mlflow"
+export MLFLOW_TRACKING_TOKEN="<access_token>"
+
+uv run python scripts/run_experiment.py --config config/main --experiment main
+```
+
+Use `https://gitlab.com` for GitLab.com and your instance URL for self-managed
+GitLab. `mlproject.tracking.start_run()` and the experiment runner both honor
+`MLFLOW_TRACKING_URI`; do not hard-code a different tracking URI.
+
+In GitLab CI, store `MLFLOW_TRACKING_TOKEN` as a masked CI/CD variable and set the
+tracking URI in the job:
+
+```yaml
+experiment:
+  image: python:3.12
+  variables:
+    MLFLOW_TRACKING_URI: "https://gitlab.example.com/api/v4/projects/<project_id>/ml/mlflow"
+  script:
+    - pip install uv
+    - uv sync --frozen
+    - uv run python scripts/run_experiment.py --config config/main --experiment main
+```
+
+See [GitLab's MLflow client compatibility documentation](https://docs.gitlab.com/user/project/ml/experiment_tracking/mlflow_client/).
+
 ## Tuning
 
 The nested-CV runner already tunes every model on the inner folds. For custom

@@ -1,6 +1,6 @@
 """MLflow tracking helpers and run metadata."""
 
-from .constants import DEFAULT_TRACKING_URI
+from .constants import DEFAULT_TRACKING_URI, resolve_tracking_uri
 from .mlflow import (
     configure_tracking,
     git_metadata,
@@ -17,5 +17,6 @@ __all__ = [
     "log_config",
     "log_dataset",
     "log_environment",
+    "resolve_tracking_uri",
     "start_run",
 ]

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -13,10 +12,10 @@ import numpy as np
 import pandas as pd
 
 from mlproject.tracking import (
-    DEFAULT_TRACKING_URI,
     log_config,
     log_dataset,
     log_environment,
+    resolve_tracking_uri,
     start_run,
 )
 
@@ -30,10 +29,6 @@ class TrackedExperiment:
 
     run_id: str
     result: ExperimentResult
-
-
-def _tracking_uri(uri: str | None) -> str:
-    return uri or os.environ.get("MLFLOW_TRACKING_URI") or DEFAULT_TRACKING_URI
 
 
 def _metric_key(*parts: str) -> str:
@@ -145,7 +140,7 @@ def run_and_log(
         prepared.experiment_name,
         run_name=prepared.experiment_name,
         tags={"kind": "nested_cross_validation"},
-        tracking_uri=_tracking_uri(tracking_uri),
+        tracking_uri=resolve_tracking_uri(tracking_uri),
     ) as run:
         result = run_experiment(prepared, on_dataset=_log_dataset_input)
         _log_parent(prepared, result)

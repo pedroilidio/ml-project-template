@@ -19,7 +19,7 @@ import pandas as pd
 from mlflow.data.pandas_dataset import from_pandas
 
 from ..config import ProjectConfig, config_to_dict
-from .constants import DEFAULT_TRACKING_URI
+from .constants import resolve_tracking_uri
 
 _VERSION_PACKAGES = (
     "mlflow",
@@ -35,10 +35,10 @@ _VERSION_PACKAGES = (
 )
 
 
-def configure_tracking(tracking_uri: str = DEFAULT_TRACKING_URI) -> None:
-    """Point MLflow at the local tracking store."""
+def configure_tracking(tracking_uri: str | None = None) -> None:
+    """Point MLflow at the resolved tracking store."""
 
-    mlflow.set_tracking_uri(tracking_uri)
+    mlflow.set_tracking_uri(resolve_tracking_uri(tracking_uri))
 
 
 @contextmanager
@@ -46,7 +46,7 @@ def start_run(
     experiment: str,
     run_name: str | None = None,
     tags: Mapping[str, str] | None = None,
-    tracking_uri: str = DEFAULT_TRACKING_URI,
+    tracking_uri: str | None = None,
 ) -> Iterator[Any]:
     """Open an MLflow run and yield the active run object."""
 
