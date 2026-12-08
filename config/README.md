@@ -10,6 +10,7 @@ uv run python -c 'from mlproject.config import load_config; print(load_config("c
 - `config/main/` is the full example.
 - `config/minimal/` is a single-file smoke configuration.
 - `config/benchmark/` is the multi-dataset benchmark example.
+- `config/tabpfn/` is a TabPFN example; install `tabpfn` separately before running it.
 
 Files are discovered recursively, so a root can later be organized into
 `models/*.toml`, `metrics/*.toml`, or other subdirectories without changing the

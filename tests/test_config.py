@@ -429,6 +429,7 @@ def test_repository_configuration_roots_load() -> None:
 
     main = load_config(repository_root / "config/main")
     minimal = load_config(repository_root / "config/minimal")
+    tabpfn = load_config(repository_root / "config/tabpfn")
 
     assert "iris" in main.datasets
     assert "main" in main.experiments
@@ -439,6 +440,9 @@ def test_repository_configuration_roots_load() -> None:
         minimal, minimal.experiments["minimal"], "minimal"
     )
     assert minimal.experiments["minimal"].tuning.metric in minimal_selection.metrics
+    tabpfn_selection = resolve_experiment_selection(tabpfn, tabpfn.experiments["tabpfn"], "tabpfn")
+    assert tabpfn.models["tabpfn"].import_path == "tabpfn.TabPFNClassifier"
+    assert tabpfn.experiments["tabpfn"].tuning.metric in tabpfn_selection.metrics
 
 
 def test_dataset_accepts_group_and_time_columns(tmp_path: Path) -> None:

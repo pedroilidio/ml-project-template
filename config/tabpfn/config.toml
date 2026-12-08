@@ -1,0 +1,67 @@
+# TabPFN example using the tracked Iris dataset.
+#
+# TabPFN is intentionally not a project dependency. Install it in the active
+# environment before running this root:
+#
+#     uv pip install tabpfn
+#
+# The first TabPFN run may download pretrained model weights.
+
+[datasets.iris]
+display_name = "Iris"
+path_csv = "data/examples/iris.csv"
+target_columns = ["species"]
+index_columns = ["row_id"]
+
+[models.tabpfn]
+display_name = "TabPFN"
+description = "Prior Labs TabPFN classifier with a CPU backend."
+import_path = "tabpfn.TabPFNClassifier"
+
+[models.tabpfn.parameters.device]
+default = "cpu"
+
+[models.tabpfn.parameters.random_state]
+default = 0
+
+[metrics.accuracy]
+import_path = "sklearn.metrics.accuracy_score"
+display_name = "Accuracy"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.auroc]
+import_path = "sklearn.metrics.roc_auc_score"
+display_name = "AUROC"
+higher_is_better = true
+prediction_methods = ["predict_proba"]
+
+[metrics.auroc.parameters]
+average = "macro"
+multi_class = "ovr"
+
+[experiments.tabpfn]
+display_name = "TabPFN example"
+description = "Nested-CV example with TabPFN on Iris."
+kind = "nested_cross_validation"
+task_type = "classification"
+
+[experiments.tabpfn.tuning]
+metric = "accuracy"
+# TabPFN has no tuned parameters in this example, so one trial is enough.
+n_trials = 1
+sampler = "random"
+pruner = "none"
+seed = 0
+storage = "sqlite:///runs/optuna/tabpfn.db"
+
+[experiments.tabpfn.cross_validation.outer]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 2, shuffle = true, random_state = 0 }
+
+[experiments.tabpfn.cross_validation.inner]
+import_path = "sklearn.model_selection.StratifiedKFold"
+parameters = { n_splits = 2, shuffle = true, random_state = 0 }
+
+[plotting.defaults]
+formats = ["pdf", "png"]

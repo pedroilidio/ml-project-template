@@ -559,11 +559,11 @@ geometry, pipelines, metrics, and a training-only smoke fit.
 ## Configuration
 
 Configurations in this repository live under `config/`. `config/main/`,
-`config/minimal/`, and `config/benchmark/` are separate configuration roots. A root
-may be a directory, which is searched recursively, or a single `.toml` file. Every
-file below the selected root is deep-merged into one namespace. Filenames are
-irrelevant; table headers define the schema. Duplicate keys across files are errors,
-and unknown keys are rejected.
+`config/minimal/`, `config/benchmark/`, and `config/tabpfn/` are separate
+configuration roots. A root may be a directory, which is searched recursively, or a
+single `.toml` file. Every file below the selected root is deep-merged into one
+namespace. Filenames are irrelevant; table headers define the schema. Duplicate keys
+across files are errors, and unknown keys are rejected.
 
 Select one coherent root at a time. Pointing the loader at `config/` itself would
 merge every root below it; duplicate keys will normally reject that, but it is not a
@@ -638,6 +638,21 @@ uv run pytest tests/integration
 template: define an estimator in the notebook, select a few benchmark datasets and a
 row limit, and run the same nested-CV runner. It reads the benchmark data from
 `data/raw/benchmark/` and writes scratch files to `runs/quick_prototype/`.
+
+### TabPFN example
+
+`config/tabpfn/` is a minimal TabPFN classifier configuration on the tracked Iris
+example, using a CPU backend. TabPFN is intentionally not a project dependency;
+install it in the active environment first:
+
+```bash
+uv pip install tabpfn
+uv run python scripts/run_experiment.py --config config/tabpfn --preflight-only
+uv run python scripts/run_experiment.py --config config/tabpfn
+```
+
+The first TabPFN run may download pretrained model weights. Remove this root or leave
+it unused if you do not use TabPFN.
 
 ### Benchmark and critical-difference example
 
