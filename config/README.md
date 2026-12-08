@@ -1,5 +1,9 @@
 # Configuration roots
 
+Shared runs use the KU Leuven GitLab MLflow server. Create `.env` from
+`.env.example` and run commands with `uv run --env-file .env`; see the main
+README for setup and GitLab CI instructions.
+
 Select one configuration root at a time:
 
 ```bash

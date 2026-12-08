@@ -85,6 +85,23 @@ install them separately:
 python -m pip install pytest ruff
 ```
 
+### Tracking setup
+
+Shared runs use the KU Leuven GitLab MLflow server. Copy the tracked environment
+template and fill in the project ID and access token:
+
+```bash
+cp .env.example .env
+chmod 600 .env
+```
+
+Run experiment commands with `uv run --env-file .env` (see
+[GitLab-hosted MLflow](#gitlab-hosted-mlflow)). If you only need an offline run,
+omit `--env-file` and MLflow falls back to the local `sqlite:///mlflow.db`.
+
+Do not put `MLFLOW_TRACKING_TOKEN` in TOML; the resolved configuration is logged to
+MLflow.
+
 ## Basic configuration
 
 We use [TOML](https://toml.io) for configuration files.
@@ -199,7 +216,7 @@ You can then use the command below to run the experiment:
 
 ```bash
 uv sync
-uv run python scripts/run_experiment.py --config config/minimal
+uv run --env-file .env python scripts/run_experiment.py --config config/minimal
 ```
 
 ## Detailed configuration instructions
@@ -604,13 +621,13 @@ known models, datasets, and metrics, and the tuning metric must be selected.
 runs preflight, then runs nested CV and logs to MLflow:
 
 ```bash
-uv run python scripts/run_experiment.py --config config/main --experiment main
+uv run --env-file .env python scripts/run_experiment.py --config config/main --experiment main
 ```
 
 Use `--preflight-only` to run the checks without the experiment. `--no-preflight`
 limits the same command to static checks and can be combined with
-`--preflight-only` for a fast configuration check. Set `MLFLOW_TRACKING_URI` or pass
-`--tracking-uri` to choose the tracking store.
+`--preflight-only` for a fast configuration check. `--env-file .env` points the
+runner at the GitLab server; `--tracking-uri` overrides the URI for a one-off run.
 
 Development commands:
 
@@ -647,8 +664,8 @@ install it in the active environment first:
 
 ```bash
 uv pip install tabpfn
-uv run python scripts/run_experiment.py --config config/tabpfn --preflight-only
-uv run python scripts/run_experiment.py --config config/tabpfn
+uv run --env-file .env python scripts/run_experiment.py --config config/tabpfn --preflight-only
+uv run --env-file .env python scripts/run_experiment.py --config config/tabpfn
 ```
 
 The first TabPFN run may download pretrained model weights. Remove this root or leave
@@ -662,7 +679,7 @@ the complete example:
 
 ```bash
 uv run python scripts/examples/download_benchmark_data.py
-uv run python scripts/examples/run_model_comparison.py
+uv run --env-file .env python scripts/examples/run_model_comparison.py
 ```
 
 The comparison script runs nested CV, creates MLflow runs, computes the Friedman and

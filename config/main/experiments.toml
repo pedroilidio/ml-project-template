@@ -21,6 +21,6 @@ import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = { n_splits = 5, shuffle = true, random_state = 0 }
 
 [experiments.main.environment_variables]
-# MLFLOW_TRACKING_URI is supplied by the environment (GitLab-hosted server).
+# Run with `uv run --env-file .env` to supply the KU Leuven GitLab tracking server.
 OPENBLAS_NUM_THREADS = "1"
 OMP_NUM_THREADS = "1"
