@@ -174,7 +174,7 @@ Nemenyi tests with `scikit-posthocs`, and writes the critical-difference diagram
 summary tables to `reports/benchmark/`. See
 [docs/experiments/benchmark.md](docs/experiments/benchmark.md) for the result and
 interpretation. A standalone, configuration-free walkthrough is in
-[notebooks/minimal_example.ipynb](notebooks/minimal_example.ipynb).
+[notebooks/minimal_example.ipynb](notebooks/minimal_example.ipynb). A plain scikit-learn/Optuna version is in [notebooks/minimal_sklearn_optuna.ipynb](notebooks/minimal_sklearn_optuna.ipynb).
 
 ## Tuning
 
