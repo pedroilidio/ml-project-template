@@ -6,6 +6,8 @@ import pytest
 from mlproject.config import ProjectConfig
 from mlproject.tracking import log_config, log_environment, start_run
 
+pytestmark = pytest.mark.integration
+
 
 def test_start_run_logs_config_and_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

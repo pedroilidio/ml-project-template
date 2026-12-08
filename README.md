@@ -611,6 +611,13 @@ uv run ruff format .
 uv run ruff check .
 ```
 
+`uv run pytest` runs the fast unit suite. The MLflow integration tests live under
+`tests/integration/` and are excluded from the default run; run them with:
+
+```bash
+uv run pytest tests/integration
+```
+
 ### Benchmark and critical-difference example
 
 `config/benchmark/` compares five scikit-learn classifiers over ten small OpenML

@@ -42,4 +42,8 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+norecursedirs = ["tests/integration"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: exercises MLflow or a full nested-CV run",
+]

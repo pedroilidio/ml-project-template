@@ -2,6 +2,7 @@ from pathlib import Path
 
 import mlflow
 import numpy as np
+import pytest
 
 from mlproject.config import load_config
 from mlproject.experiments import (
@@ -10,6 +11,8 @@ from mlproject.experiments import (
     run_and_log,
 )
 from mlproject.experiments.cli import main
+
+pytestmark = pytest.mark.integration
 
 
 def test_cli_runs_experiment_after_static_preflight(
