@@ -25,6 +25,38 @@ If models and metrics are taken from existing libraries, it becomes even simpler
 
 The runner will load your defined objects and execute a nested cross-validation protocol. It will tune hyperparameters within each outer fold using Optuna, optimizing for the best average scores across the inner folds. The best hyperparameters are then used to retrain the model on the outer training partition. Outer fold scores are averaged for the final analyses, so that the final reported scores always consider a single data point per model-dataset pair.
 
+## Repository layout
+
+```text
+config/<root>/           # one recursively merged configuration per root
+src/mlproject/           # single namespace package
+  config/                # typed configuration specs and loader
+    specs/               # one module per configuration family
+  pipeline/              # component plan and sklearn pipeline builder
+  models/                # project-specific model implementations
+  preprocessors/         # project-specific transformers
+  wrappers/              # project-specific meta-estimators
+  tracking/              # MLflow tracking and run metadata
+  data/                  # dataset loading, row identity, split planning
+  evaluation/            # metric evaluation and aggregation
+  plotting/              # FigureSpec/TableSpec base, styles, figures
+  tuning/                # Optuna sampling, study helpers, and plots
+  experiments/           # nested-CV preflight, runner, and orchestration
+tests/                   # fast unit tests
+  integration/           # MLflow integration tests, excluded by default
+scripts/                 # thin CLI entry points
+notebooks/               # exploration only
+docs/                    # methods notes, method changes, templates
+data/
+  examples/              # small tracked datasets used by the examples
+  raw/                   # gitignored original data
+  processed/             # gitignored generated data
+mlflow.db                # gitignored MLflow SQLite tracking store
+mlruns/                  # gitignored MLflow artifacts
+runs/                    # gitignored Optuna databases and scratch
+reports/                 # curated manuscript figures and tables
+```
+
 ## Setup
 
 The recommended setup uses `uv`, which installs the exact versions recorded in
@@ -544,35 +576,6 @@ experiment = config.experiments["main"]
 The merged configuration is validated into frozen dataclasses. Cross-references are
 checked: model preprocessors and wrappers must exist, experiment selections must name
 known models, datasets, and metrics, and the tuning metric must be selected.
-
-## Layout
-
-```text
-config/<root>/           # one recursively merged configuration per root
-src/mlproject/           # single namespace package
-  config/                # typed configuration specs and loader
-    specs/               # one module per configuration family
-  pipeline/              # component plan and sklearn pipeline builder
-  models/                # project-specific model implementations
-  preprocessors/         # project-specific transformers
-  wrappers/              # project-specific meta-estimators
-  tracking/              # MLflow tracking and run metadata
-  data/                  # dataset loading, row identity, split planning
-  evaluation/            # metric evaluation and aggregation
-  plotting/              # FigureSpec/TableSpec base, styles, figures
-  tuning/                # Optuna sampling, study helpers, and plots
-  experiments/           # nested-CV preflight, runner, and orchestration
-tests/                   # unit tests mirroring src/
-docs/                    # methods notes, method changes, templates
-data/
-  examples/              # small tracked datasets used by the examples
-  raw/                   # gitignored original data
-  processed/             # gitignored generated data
-mlflow.db                # gitignored MLflow SQLite tracking store
-mlruns/                  # gitignored MLflow artifacts
-runs/                    # gitignored Optuna databases and scratch
-reports/                 # curated manuscript figures and tables
-```
 
 ## Adding project-specific code
 
