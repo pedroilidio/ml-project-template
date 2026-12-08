@@ -146,24 +146,29 @@ A complete configuration with one dataset, one model, one metric, and one
 experiment.
 
 ```toml
+# Dataset: a CSV plus row identifiers and target columns.
 [datasets.iris]
-display_name = "Iris"
-path_csv = "data/examples/iris.csv"
-target_columns = ["species"]
-index_columns = ["row_id"]
+display_name = "Iris"                 # Optional human-readable label.
+path_csv = "data/examples/iris.csv"   # Resolved from the repository root.
+target_columns = ["species"]          # Predicted columns; never model inputs.
+index_columns = ["row_id"]            # Unique row IDs; never model inputs.
 
+# Model: estimator import path, plus optional parameters/preprocessors/wrappers.
 [models.logreg]
 import_path = "sklearn.linear_model.LogisticRegression"
 
+# Metric: callable that scores predictions against the target.
 [metrics.accuracy]
 import_path = "sklearn.metrics.accuracy_score"
-higher_is_better = true
-prediction_methods = ["predict"]
+higher_is_better = true               # Optimization direction for tuning.
+prediction_methods = ["predict"]      # First available method supplies predictions.
 
+# Experiment: selects models, datasets, and metrics and defines the protocol.
 [experiments.minimal]
-kind = "nested_cross_validation"
-task_type = "classification"
+kind = "nested_cross_validation"      # Currently the only experiment kind.
+task_type = "classification"          # Descriptive metadata.
 
+# Optuna options for hyperparameter tuning.
 [experiments.minimal.tuning]
 metric = "accuracy"
 n_trials = 3
@@ -172,14 +177,15 @@ pruner = "none"
 seed = 0
 storage = "sqlite:///runs/optuna/minimal.db"
 
+# Outer split estimates performance of the tuning procedure.
 [experiments.minimal.cross_validation.outer]
 import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = { n_splits = 2, shuffle = true, random_state = 0 }
 
+# Inner split tunes hyperparameters within each outer training partition.
 [experiments.minimal.cross_validation.inner]
 import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = { n_splits = 2, shuffle = true, random_state = 0 }
-
 ```
 
 ## Running the minimal example
