@@ -8,12 +8,7 @@ from typing import Any, assert_never, cast
 import optuna
 
 from mlproject.config import ModelSpec, ParameterSpec, PreprocessorSpec, WrapperSpec
-from mlproject.pipeline.plan import (
-    build_component_plan,
-    collect_parameter_names,
-    iter_plan_nodes,
-    parameter_name,
-)
+from mlproject.pipeline.plan import ComponentPlan
 
 
 def sample_parameter(
@@ -69,16 +64,16 @@ def sample_parameters(
     are sampled under their final path-qualified names.
     """
 
-    plan = build_component_plan(
+    plan = ComponentPlan.from_model(
         model,
         {} if preprocessors is None else preprocessors,
         {} if wrappers is None else wrappers,
     )
-    collect_parameter_names(plan)
+    plan.parameter_name_set()
 
     values: dict[str, Any] = {}
-    for node in iter_plan_nodes(plan):
+    for node in plan.iter_nodes():
         for name, parameter in node.spec.parameters.items():
-            final_name = parameter_name(node.path, name)
+            final_name = node.parameter_name(name)
             values[final_name] = sample_parameter(trial, final_name, parameter)
     return values

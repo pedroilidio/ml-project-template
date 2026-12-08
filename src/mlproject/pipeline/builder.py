@@ -17,13 +17,7 @@ from sklearn.pipeline import Pipeline
 from mlproject.config import ModelSpec, PreprocessorSpec, WrapperSpec
 from mlproject.imports import ImportPathError, import_attribute
 
-from .plan import (
-    ComponentPlan,
-    PlanError,
-    build_component_plan,
-    collect_parameter_names,
-    resolved_parameters,
-)
+from .plan import ComponentPlan, PlanError
 
 FINAL_STEP_NAME = "model"
 
@@ -61,38 +55,64 @@ def _construct(
         ) from error
 
 
-def _build_base_and_wrappers(
-    plan: ComponentPlan,
-    overrides: Mapping[str, Any],
-    inner: Any = None,
-) -> Any:
-    current = _construct(plan, resolved_parameters(plan, overrides), inner)
-    for wrapper_plan in plan.wrappers:
-        current = _build_component(wrapper_plan, overrides, inner=current)
-    return current
+class PipelineBuilder:
+    """Construct one sklearn pipeline from a resolved component plan."""
 
+    def __init__(
+        self,
+        plan: ComponentPlan,
+        parameters: Mapping[str, Any] | None = None,
+    ) -> None:
+        self.plan = plan
+        self.parameters = {} if parameters is None else dict(parameters)
 
-def _build_component(
-    plan: ComponentPlan,
-    overrides: Mapping[str, Any],
-    inner: Any = None,
-    *,
-    wrap_single: bool = False,
-) -> Any:
-    base = _build_base_and_wrappers(plan, overrides, inner=inner)
-    if not plan.preprocessors:
-        return Pipeline([(FINAL_STEP_NAME, base)]) if wrap_single else base
+    def build(self) -> Pipeline:
+        """Build the root pipeline, validating sampled parameter names."""
 
-    steps: list[tuple[str, Any]] = []
-    for child in plan.preprocessors:
-        if child.name == FINAL_STEP_NAME:
+        try:
+            known = self.plan.parameter_name_set()
+        except PlanError as error:
+            raise ModelError(str(error)) from error
+        unknown = sorted(set(self.parameters) - known)
+        if unknown:
+            model = self.plan.spec
             raise ModelError(
-                f"preprocessor name {FINAL_STEP_NAME!r} is reserved for the final step "
-                f"of the component {plan.name!r}"
+                f"model {model.display_name or model.import_path!r} "
+                f"has unknown parameters: {unknown}"
             )
-        steps.append((child.name, _build_component(child, overrides)))
-    steps.append((FINAL_STEP_NAME, base))
-    return Pipeline(steps)
+        return self._build_component(self.plan, wrap_single=True)
+
+    def _build_component(
+        self,
+        plan: ComponentPlan,
+        inner: Any = None,
+        *,
+        wrap_single: bool = False,
+    ) -> Any:
+        base = self._build_base_and_wrappers(plan, inner=inner)
+        if not plan.preprocessors:
+            return Pipeline([(FINAL_STEP_NAME, base)]) if wrap_single else base
+
+        steps: list[tuple[str, Any]] = []
+        for child in plan.preprocessors:
+            if child.name == FINAL_STEP_NAME:
+                raise ModelError(
+                    f"preprocessor name {FINAL_STEP_NAME!r} is reserved for the final step "
+                    f"of the component {plan.name!r}"
+                )
+            steps.append((child.name, self._build_component(child)))
+        steps.append((FINAL_STEP_NAME, base))
+        return Pipeline(steps)
+
+    def _build_base_and_wrappers(
+        self,
+        plan: ComponentPlan,
+        inner: Any = None,
+    ) -> Any:
+        current = _construct(plan, plan.resolved_parameters(self.parameters), inner)
+        for wrapper_plan in plan.wrappers:
+            current = self._build_component(wrapper_plan, inner=current)
+        return current
 
 
 def build_pipeline(
@@ -110,19 +130,7 @@ def build_pipeline(
     """
 
     try:
-        plan = build_component_plan(model, preprocessors, wrappers)
+        plan = ComponentPlan.from_model(model, preprocessors, wrappers)
     except PlanError as error:
         raise ModelError(str(error)) from error
-
-    overrides = {} if parameters is None else dict(parameters)
-    try:
-        known = collect_parameter_names(plan)
-    except PlanError as error:
-        raise ModelError(str(error)) from error
-    unknown = sorted(set(overrides) - known)
-    if unknown:
-        raise ModelError(
-            f"model {model.display_name or model.import_path!r} has unknown parameters: {unknown}"
-        )
-
-    return _build_component(plan, overrides, wrap_single=True)
+    return PipelineBuilder(plan, parameters).build()

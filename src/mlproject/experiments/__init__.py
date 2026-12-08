@@ -7,7 +7,13 @@ from .prepared import (
     PreparedExperiment,
     prepare_experiment,
 )
-from .runner import AggregateScore, ExperimentResult, FoldResult, run_experiment
+from .runner import (
+    AggregateScore,
+    ExperimentResult,
+    FoldResult,
+    NestedCVRunner,
+    run_experiment,
+)
 from .tracking import TrackedExperiment, run_and_log
 
 __all__ = [
@@ -16,6 +22,7 @@ __all__ = [
     "ExperimentError",
     "ExperimentResult",
     "FoldResult",
+    "NestedCVRunner",
     "PreflightCheck",
     "PreflightError",
     "PreflightReport",
