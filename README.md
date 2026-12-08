@@ -616,8 +616,13 @@ Development commands:
 
 ```bash
 uv run pytest
-uv run ruff format .
 uv run ruff check .
+```
+
+Formatting is recommended but not required:
+
+```bash
+uv run ruff format .
 ```
 
 `uv run pytest` runs the fast unit suite. The MLflow integration tests live under

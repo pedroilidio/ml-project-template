@@ -18,8 +18,8 @@ convenience, or cleverness.
 5. **Ask when uncertain.** A short question is cheaper than a wrong experiment.
 6. **Keep changes focused.** Do not refactor unrelated code while implementing a
    task.
-7. **Format and lint with Ruff before every commit.** Run
-   `uv run ruff format .` and `uv run ruff check .`; both must pass. See
+7. **Run tests and lint before every commit.** Run `uv run pytest` and
+   `uv run ruff check .`. Formatting is recommended but not required; see
    [Formatting and linting](#formatting-and-linting).
 8. **Validate at boundaries, not everywhere.** Validate configuration, data, and
    imported objects where they enter the system. Once a validated type or constructor
@@ -318,27 +318,29 @@ MLflow in the meantime.
 
 ### Formatting and linting
 
-- Use `ruff` for both formatting and linting, configured once in the root
-  `pyproject.toml`. Do not pass ad hoc style options on the command line.
-- Format in Black-compatible style with `ruff format`. The formatter is the
-  authority; do not hand-format code to disagree with it.
-- Before every commit, run:
+- Use `ruff` for linting and as the recommended formatter, configured once in the
+  root `pyproject.toml`. Do not pass ad hoc style options on the command line.
+- Formatting is recommended but not required. There is no CI or pre-commit
+  formatting check. To format your changes, run:
 
   ```bash
   uv run ruff format .
+  ```
+
+  Do not treat formatting changes as a merge requirement.
+- Before every commit, run:
+
+  ```bash
   uv run ruff check .
   ```
 
-  Both must complete without errors. For a non-mutating final check, run
-  `uv run ruff format --check .`.
-- Fix lint findings rather than suppressing them. Use `# noqa` only with a specific
+  Fix lint findings rather than suppressing them. Use `# noqa` only with a specific
   rule code and a short justification.
-- Do not add per-file ignores or excluded paths merely to avoid formatting. If a
+- Do not add per-file ignores or excluded paths merely to avoid lint findings. If a
   generated file must be excluded, configure it in the root `pyproject.toml` and
   document why.
 - Keep formatting-only changes in a separate commit from behavioral changes when
-  possible, so methodological diffs remain reviewable.
-- Do not bypass pre-commit hooks with `--no-verify` unless the user explicitly asks.
+  practical, so methodological diffs remain reviewable.
 
 ## Repository layout: single `uv` package
 
@@ -611,8 +613,9 @@ project prefix in every import.
 ### After changing code
 
 - Run the relevant test suite.
-- Before committing, run `uv run ruff format .` and `uv run ruff check .`; verify
-  formatting with `uv run ruff format --check .`.
+- Before committing, run `uv run ruff check .`.
+- Formatting is optional; if you format, use `uv run ruff format .` and keep
+  formatting-only changes separate where practical.
 - If the change is methodological, complete `report.md` from
   `docs/templates/method-change-report.md` in the same
   `docs/method_changes/YYYY-MM-DD-<slug>/` folder as the proposal, and update
@@ -649,8 +652,7 @@ A change is done when:
 - [ ] Tests cover the new behavior and pass.
 - [ ] Plotting or tuning changes have focused tests; MLflow tests use a temporary
       tracking URI.
-- [ ] Lint and formatting pass: `uv run ruff format --check .` and
-      `uv run ruff check .` both succeed.
+- [ ] Lint passes: `uv run ruff check .`.
 - [ ] Reproducibility metadata is recorded for any new run. New runs are visible in
       MLflow with their resolved config, metrics, and artifacts.
 - [ ] Curated figures or tables in `reports/` record their source MLflow run IDs in
