@@ -11,9 +11,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from mlproject.config import ProjectConfig
 from mlproject.data import CVPlan, LoadedDataset
-from mlproject.evaluation import ScoringResult, score_metric
+from mlproject.evaluation import MetricSet, ScoringResult
 from mlproject.pipeline import build_pipeline
 from mlproject.tuning import (
     StudyMetadata,
@@ -66,10 +65,6 @@ class ExperimentResult:
     aggregates: tuple[AggregateScore, ...]
 
 
-def _direction(config: ProjectConfig, metric_name: str) -> str:
-    return "maximize" if config.metrics[metric_name].higher_is_better else "minimize"
-
-
 def _aggregate(
     folds: tuple[FoldResult, ...],
     models: tuple[str, ...],
@@ -119,9 +114,9 @@ def run_experiment(
     selection = prepared.selection
     experiment_name = prepared.experiment_name
     config_hash = prepared.config_hash
-    direction = _direction(config, experiment.tuning.metric)
-    tuning_metric = experiment.tuning.metric
-    tuning_metric_spec = config.metrics[tuning_metric]
+    metric_set = MetricSet.from_specs({name: config.metrics[name] for name in selection.metrics})
+    tuning_metric = metric_set[experiment.tuning.metric]
+    direction = "maximize" if tuning_metric.higher_is_better else "minimize"
 
     folds: list[FoldResult] = []
     dataset_infos: list[DatasetInfo] = []
@@ -172,13 +167,7 @@ def run_experiment(
                     X_validation = dataset.features.iloc[inner_fold.test_idx]
                     y_validation = dataset.targets.iloc[inner_fold.test_idx]
                     pipeline.fit(X_train, y_train)
-                    return score_metric(
-                        tuning_metric,
-                        tuning_metric_spec,
-                        pipeline,
-                        X_validation,
-                        y_validation,
-                    ).value
+                    return tuning_metric.score(pipeline, X_validation, y_validation).value
 
                 tuned = tune_model(
                     effective_tuning,
@@ -204,16 +193,7 @@ def run_experiment(
                 y_outer_test = dataset.targets.iloc[outer.test_idx]
                 pipeline.fit(X_outer_train, y_outer_train)
 
-                scores = {
-                    metric_name: score_metric(
-                        metric_name,
-                        config.metrics[metric_name],
-                        pipeline,
-                        X_outer_test,
-                        y_outer_test,
-                    )
-                    for metric_name in selection.metrics
-                }
+                scores = metric_set.score(pipeline, X_outer_test, y_outer_test)
 
                 folds.append(
                     FoldResult(

@@ -2,16 +2,15 @@ import numpy as np
 import pytest
 from sklearn.exceptions import UndefinedMetricWarning
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, roc_auc_score
+from sklearn.metrics import accuracy_score, balanced_accuracy_score, roc_auc_score
 
 from mlproject.config import MetricSpec
 from mlproject.evaluation import (
+    Metric,
+    MetricSet,
     ScoringError,
     auroc,
     binary_auroc,
-    load_metric,
-    score_metric,
-    select_prediction_method,
 )
 
 
@@ -93,6 +92,16 @@ class _ConstantEstimator:
         return np.full(len(X), self.prediction)
 
 
+class _CountingEstimator:
+    def __init__(self, prediction):
+        self.prediction = prediction
+        self.predict_calls = 0
+
+    def predict(self, X):
+        self.predict_calls += 1
+        return np.full(len(X), self.prediction)
+
+
 def fitted_logistic_model() -> tuple[object, np.ndarray, np.ndarray]:
     rng = np.random.default_rng(0)
     X = rng.normal(size=(30, 3))
@@ -101,17 +110,27 @@ def fitted_logistic_model() -> tuple[object, np.ndarray, np.ndarray]:
     return model, X, y
 
 
-def test_load_metric_returns_configured_callable() -> None:
-    spec = MetricSpec(
-        import_path="sklearn.metrics.accuracy_score",
-        higher_is_better=True,
-        prediction_methods=("predict",),
-    )
+def accuracy_spec(**overrides) -> MetricSpec:
+    values = {
+        "import_path": "sklearn.metrics.accuracy_score",
+        "higher_is_better": True,
+        "prediction_methods": ("predict",),
+    }
+    values.update(overrides)
+    return MetricSpec(**values)
 
-    assert load_metric(spec) is accuracy_score
+
+def test_metric_from_spec_builds_a_runtime_metric() -> None:
+    metric = Metric.from_spec("accuracy", accuracy_spec())
+
+    assert metric.name == "accuracy"
+    assert metric.metric_func is accuracy_score
+    assert metric.prediction_methods == ("predict",)
+    assert metric.higher_is_better is True
+    assert dict(metric.parameters) == {}
 
 
-def test_load_metric_rejects_unknown_attribute() -> None:
+def test_metric_from_spec_rejects_unknown_import() -> None:
     spec = MetricSpec(
         import_path="mlproject.evaluation.not_a_metric",
         higher_is_better=True,
@@ -119,41 +138,40 @@ def test_load_metric_rejects_unknown_attribute() -> None:
     )
 
     with pytest.raises(ScoringError, match="has no attribute"):
-        load_metric(spec)
+        Metric.from_spec("bad", spec)
 
 
-def test_select_prediction_method_uses_first_available() -> None:
+def test_metric_parameters_are_read_only() -> None:
+    metric = Metric.from_spec("accuracy", accuracy_spec(parameters={"normalize": True}))
+
+    with pytest.raises(TypeError):
+        metric.parameters["normalize"] = False  # type: ignore[index]
+
+
+def test_metric_selects_first_available_prediction_method() -> None:
     spec = MetricSpec(
         import_path="sklearn.metrics.accuracy_score",
         higher_is_better=True,
         prediction_methods=("decision_function", "predict_proba", "predict"),
     )
 
-    method = select_prediction_method(_ProbaOnlyEstimator(), spec)
+    metric = Metric.from_spec("accuracy", spec)
 
-    assert method == "predict_proba"
+    assert metric.select_prediction_method(_ProbaOnlyEstimator()) == "predict_proba"
 
 
-def test_select_prediction_method_rejects_missing_methods() -> None:
-    spec = MetricSpec(
-        import_path="sklearn.metrics.accuracy_score",
-        higher_is_better=True,
-        prediction_methods=("predict",),
-    )
+def test_metric_rejects_missing_prediction_methods() -> None:
+    metric = Metric.from_spec("accuracy", accuracy_spec())
 
     with pytest.raises(ScoringError, match="no available prediction method"):
-        select_prediction_method(_NoPredictionEstimator(), spec)
+        metric.select_prediction_method(_NoPredictionEstimator())
 
 
-def test_score_metric_returns_value_and_prediction_metadata() -> None:
+def test_metric_score_returns_value_and_prediction_metadata() -> None:
     model, X, y = fitted_logistic_model()
-    spec = MetricSpec(
-        import_path="sklearn.metrics.accuracy_score",
-        higher_is_better=True,
-        prediction_methods=("predict",),
-    )
+    metric = Metric.from_spec("accuracy", accuracy_spec())
 
-    result = score_metric("accuracy", spec, model, X, y)
+    result = metric.score(model, X, y)
 
     assert result.metric_name == "accuracy"
     assert result.prediction_method == "predict"
@@ -161,38 +179,37 @@ def test_score_metric_returns_value_and_prediction_metadata() -> None:
     assert result.value == pytest.approx(accuracy_score(y, model.predict(X)))
 
 
-def test_score_metric_passes_metric_parameters() -> None:
+def test_metric_score_passes_parameters() -> None:
     model, X, y = fitted_logistic_model()
-    spec = MetricSpec(
-        import_path="sklearn.metrics.accuracy_score",
-        higher_is_better=True,
-        prediction_methods=("predict",),
-        parameters={"normalize": False},
+    metric = Metric.from_spec(
+        "accuracy_count",
+        accuracy_spec(parameters={"normalize": False}),
     )
 
-    result = score_metric("accuracy_count", spec, model, X, y)
+    result = metric.score(model, X, y)
 
     assert result.value == pytest.approx(
         float(accuracy_score(y, model.predict(X), normalize=False))
     )
 
 
-def test_score_metric_uses_probability_output_for_auroc() -> None:
+def test_metric_score_uses_probability_output_for_auroc() -> None:
     model, X, y = fitted_logistic_model()
     spec = MetricSpec(
         import_path="mlproject.evaluation.binary_auroc",
         higher_is_better=True,
         prediction_methods=("predict_proba",),
     )
+    metric = Metric.from_spec("auroc", spec)
 
-    result = score_metric("auroc", spec, model, X, y)
+    result = metric.score(model, X, y)
 
     assert result.prediction_method == "predict_proba"
     assert result.prediction_shape == (len(y), 2)
     assert result.value == pytest.approx(roc_auc_score(y, model.predict_proba(X)[:, 1]))
 
 
-def test_score_metric_rejects_non_scalar_results() -> None:
+def test_metric_score_rejects_non_scalar_results() -> None:
     model = _ConstantEstimator(0)
     y = np.array([0, 0, 1, 1])
     spec = MetricSpec(
@@ -202,10 +219,10 @@ def test_score_metric_rejects_non_scalar_results() -> None:
     )
 
     with pytest.raises(ScoringError, match="expected a scalar"):
-        score_metric("confusion", spec, model, np.zeros((4, 1)), y)
+        Metric.from_spec("confusion", spec).score(model, np.zeros((4, 1)), y)
 
 
-def test_score_metric_rejects_non_finite_results() -> None:
+def test_metric_score_rejects_non_finite_results() -> None:
     model = _ConstantEstimator(0.5)
     y = np.zeros(4)
     spec = MetricSpec(
@@ -215,7 +232,62 @@ def test_score_metric_rejects_non_finite_results() -> None:
     )
 
     with pytest.warns(UndefinedMetricWarning), pytest.raises(ScoringError, match="non-finite"):
-        score_metric("auroc", spec, model, np.zeros((4, 1)), y)
+        Metric.from_spec("auroc", spec).score(model, np.zeros((4, 1)), y)
+
+
+def test_metric_set_scores_every_metric_and_caches_predictions() -> None:
+    specs = {
+        "accuracy": accuracy_spec(),
+        "balanced_accuracy": MetricSpec(
+            import_path="sklearn.metrics.balanced_accuracy_score",
+            higher_is_better=True,
+            prediction_methods=("predict",),
+        ),
+    }
+    metric_set = MetricSet.from_specs(specs)
+    model = _CountingEstimator(1)
+    X = np.zeros((4, 1))
+    y = np.array([0, 0, 1, 1])
+
+    results = metric_set.score(model, X, y)
+
+    assert set(results) == {"accuracy", "balanced_accuracy"}
+    assert model.predict_calls == 1
+    assert results["accuracy"].value == pytest.approx(0.5)
+    assert results["balanced_accuracy"].value == pytest.approx(
+        balanced_accuracy_score(y, model.predict(X))
+    )
+
+
+def test_metric_set_lookup_and_duplicate_validation() -> None:
+    metric = Metric.from_spec("accuracy", accuracy_spec())
+    metric_set = MetricSet(metrics=(metric,))
+
+    assert metric_set["accuracy"] is metric
+    with pytest.raises(KeyError, match="not in the set"):
+        metric_set["missing"]
+    with pytest.raises(ValueError, match="duplicate names"):
+        MetricSet(metrics=(metric, metric))
+
+
+def test_metric_set_fails_loudly_when_a_metric_fails() -> None:
+    def failing_metric(y_true, y_pred):
+        raise RuntimeError("metric exploded")
+
+    broken = Metric(
+        name="broken",
+        metric_func=failing_metric,
+        prediction_methods=("predict",),
+    )
+    metric_set = MetricSet(metrics=(broken,))
+
+    with pytest.raises(RuntimeError, match="metric exploded"):
+        metric_set.score(_ConstantEstimator(0), np.zeros((4, 1)), np.array([0, 0, 1, 1]))
+
+
+def test_metric_set_requires_at_least_one_metric() -> None:
+    with pytest.raises(ValueError, match="must not be empty"):
+        MetricSet(metrics=())
 
 
 def test_auroc_selects_binary_probability_column(binary_data) -> None:

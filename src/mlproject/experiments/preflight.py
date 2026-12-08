@@ -14,7 +14,7 @@ from typing import Any
 
 import optuna
 
-from mlproject.evaluation import load_metric, score_metric
+from mlproject.evaluation import MetricSet
 from mlproject.pipeline import build_pipeline
 from mlproject.tuning import resolve_tuning, sample_parameters
 
@@ -70,8 +70,7 @@ def run_preflight(prepared: PreparedExperiment, *, dynamic: bool = True) -> Pref
     experiment = prepared.experiment
     selection = prepared.selection
 
-    for metric_name in selection.metrics:
-        load_metric(config.metrics[metric_name])
+    metric_set = MetricSet.from_specs({name: config.metrics[name] for name in selection.metrics})
     for model_name in selection.models:
         build_pipeline(
             config.models[model_name],
@@ -112,14 +111,7 @@ def run_preflight(prepared: PreparedExperiment, *, dynamic: bool = True) -> Pref
                 parameters=sampled[model_name],
             )
             pipeline.fit(X_train, y_train)
-            for metric_name in selection.metrics:
-                result = score_metric(
-                    metric_name,
-                    config.metrics[metric_name],
-                    pipeline,
-                    X_test,
-                    y_test,
-                )
+            for metric_name, result in metric_set.score(pipeline, X_test, y_test).items():
                 checks.append(
                     PreflightCheck(
                         model=model_name,
