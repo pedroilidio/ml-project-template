@@ -143,7 +143,7 @@ def test_nested_preprocessors_are_applied_in_order() -> None:
     preprocessors = {
         "imputer": PreprocessorSpec(
             import_path="sklearn.impute.SimpleImputer",
-            parameters={"strategy": "mean"},
+            parameters={"strategy": ParameterSpec(default="mean")},
         ),
         "scaler": PreprocessorSpec(
             import_path="sklearn.preprocessing.StandardScaler",
@@ -212,11 +212,11 @@ def test_nested_wrappers_wrap_the_base_in_order() -> None:
     assert isinstance(final.estimator.estimator, LogisticRegression)
 
 
-def test_nested_tuned_parameters_reach_their_components() -> None:
+def test_nested_parameters_reach_their_components() -> None:
     preprocessors = {
         "scaler": PreprocessorSpec(
             import_path="sklearn.preprocessing.StandardScaler",
-            tuned_parameters={
+            parameters={
                 "with_mean": ParameterSpec(
                     default=True,
                     distribution="categorical",
@@ -228,7 +228,7 @@ def test_nested_tuned_parameters_reach_their_components() -> None:
     wrappers = {
         "ovr": WrapperSpec(
             import_path="sklearn.multiclass.OneVsRestClassifier",
-            tuned_parameters={
+            parameters={
                 "n_jobs": ParameterSpec(
                     default=1,
                     distribution="int",

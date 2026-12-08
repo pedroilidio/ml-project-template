@@ -1,7 +1,14 @@
 [preprocessors.imputer]
 import_path = "sklearn.impute.SimpleImputer"
-parameters = { strategy = "median" }
+
+[preprocessors.imputer.parameters.strategy]
+default = "median"
 
 [preprocessors.standard_scaler]
 import_path = "sklearn.preprocessing.StandardScaler"
-parameters = { with_mean = true, with_std = true }
+
+[preprocessors.standard_scaler.parameters.with_mean]
+default = true
+
+[preprocessors.standard_scaler.parameters.with_std]
+default = true

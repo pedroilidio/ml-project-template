@@ -78,7 +78,7 @@ def test_nested_parameters_are_sampled_with_path_qualified_names() -> None:
     preprocessors = {
         "scaler": PreprocessorSpec(
             import_path="sklearn.preprocessing.StandardScaler",
-            tuned_parameters={
+            parameters={
                 "with_mean": ParameterSpec(
                     default=True,
                     distribution="categorical",
@@ -90,7 +90,7 @@ def test_nested_parameters_are_sampled_with_path_qualified_names() -> None:
     wrappers = {
         "ovr": WrapperSpec(
             import_path="sklearn.multiclass.OneVsRestClassifier",
-            tuned_parameters={
+            parameters={
                 "n_jobs": ParameterSpec(
                     default=1,
                     distribution="int",
@@ -133,7 +133,7 @@ def test_reused_component_at_two_paths_gets_distinct_parameter_names() -> None:
     preprocessors = {
         "scaler": PreprocessorSpec(
             import_path="sklearn.preprocessing.StandardScaler",
-            tuned_parameters={
+            parameters={
                 "with_mean": ParameterSpec(
                     default=True,
                     distribution="categorical",

@@ -19,7 +19,12 @@ display_name = "Example"
 
 [preprocessors.scaler]
 import_path = "sklearn.preprocessing.StandardScaler"
-parameters = { with_mean = true, with_std = true }
+
+[preprocessors.scaler.parameters.with_mean]
+default = true
+
+[preprocessors.scaler.parameters.with_std]
+default = true
 
 [wrappers.ovr]
 import_path = "sklearn.multiclass.OneVsRestClassifier"
@@ -477,13 +482,15 @@ def test_nested_component_definitions_are_parsed(tmp_path: Path) -> None:
         """
 [preprocessors.imputer]
 import_path = "sklearn.impute.SimpleImputer"
-parameters = { strategy = "mean" }
+
+[preprocessors.imputer.parameters.strategy]
+default = "mean"
 
 [preprocessors.scaler]
 import_path = "sklearn.preprocessing.StandardScaler"
 preprocessors = ["imputer"]
 
-[preprocessors.scaler.tuned_parameters.with_mean]
+[preprocessors.scaler.parameters.with_mean]
 default = true
 distribution = "categorical"
 choices = [true, false]
@@ -492,7 +499,7 @@ choices = [true, false]
 import_path = "sklearn.multiclass.OneVsRestClassifier"
 preprocessors = ["scaler"]
 
-[wrappers.ovr.tuned_parameters.n_jobs]
+[wrappers.ovr.parameters.n_jobs]
 default = 1
 distribution = "int"
 low = 1
@@ -504,11 +511,9 @@ step = 1
     config = load_config(tmp_path)
 
     assert config.preprocessors["scaler"].preprocessors == ("imputer",)
-    assert config.preprocessors["scaler"].tuned_parameters["with_mean"].distribution == (
-        "categorical"
-    )
+    assert config.preprocessors["scaler"].parameters["with_mean"].distribution == ("categorical")
     assert config.wrappers["ovr"].preprocessors == ("scaler",)
-    assert config.wrappers["ovr"].tuned_parameters["n_jobs"].distribution == "int"
+    assert config.wrappers["ovr"].parameters["n_jobs"].distribution == "int"
 
 
 def test_unknown_nested_preprocessor_is_rejected(tmp_path: Path) -> None:
@@ -578,16 +583,25 @@ import_path = "sklearn.preprocessing.MinMaxScaler"
         load_config(tmp_path)
 
 
-def test_fixed_and_tuned_component_parameters_must_be_disjoint(tmp_path: Path) -> None:
+def test_component_parameter_values_must_be_spec_tables(tmp_path: Path) -> None:
     write(
         tmp_path / "config.toml",
         """
 [preprocessors.example]
 import_path = "sklearn.preprocessing.StandardScaler"
 parameters = { with_mean = true }
+""",
+    )
 
-[preprocessors.example.tuned_parameters.with_mean]
-default = true
+    with pytest.raises(ConfigError, match="validation failed"):
+        load_config(tmp_path)
+
+
+def test_component_parameter_spec_needs_a_default(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[preprocessors.example.parameters.with_mean]
 distribution = "categorical"
 choices = [true, false]
 """,
@@ -604,7 +618,9 @@ def test_wrapper_estimator_argument_cannot_be_a_parameter(tmp_path: Path) -> Non
 [wrappers.example]
 import_path = "sklearn.multiclass.OneVsRestClassifier"
 estimator_argument = "estimator"
-parameters = { estimator = 1 }
+
+[wrappers.example.parameters.estimator]
+default = 1
 """,
     )
 

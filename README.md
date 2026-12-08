@@ -263,11 +263,18 @@ Preprocessors must implement the scikit-learn transformer interface, i.e., they 
 ```toml
 [preprocessors.mean_imputer]
 import_path = "sklearn.impute.SimpleImputer"
-parameters = { strategy = "mean" }
+
+[preprocessors.mean_imputer.parameters.strategy]
+default = "mean"
 
 [preprocessors.standard_scaler]
 import_path = "sklearn.preprocessing.StandardScaler"
-parameters = { with_mean = true, with_std = true }
+
+[preprocessors.standard_scaler.parameters.with_mean]
+default = true
+
+[preprocessors.standard_scaler.parameters.with_std]
+default = true
 
 [models.logreg]
 import_path = "sklearn.linear_model.LogisticRegression"
@@ -329,12 +336,19 @@ For example:
 ```toml
 [preprocessors.mean_imputer]
 import_path = "sklearn.impute.SimpleImputer"
-parameters = { strategy = "mean" }
+
+[preprocessors.mean_imputer.parameters.strategy]
+default = "mean"
 
 [preprocessors.standard_scaler]
 import_path = "sklearn.preprocessing.StandardScaler"
-parameters = { with_mean = true, with_std = true }
 preprocessors = ["mean_imputer"]
+
+[preprocessors.standard_scaler.parameters.with_mean]
+default = true
+
+[preprocessors.standard_scaler.parameters.with_std]
+default = true
 
 [wrappers.one_vs_rest]
 import_path = "sklearn.multiclass.OneVsRestClassifier"
@@ -364,19 +378,18 @@ model = Pipeline(
 )
 ```
 
-#### Tuned preprocessor and wrapper parameters
+#### Tuning preprocessor and wrapper parameters
 
-`parameters` on a preprocessor or wrapper are fixed constructor arguments. To tune
-one with Optuna, add it under `tuned_parameters`, using the same fields as model
-parameters:
+Every parameter in a `parameters` table is a specification with a required
+`default`. Add `distribution` (and its fields) to tune it with Optuna:
 
 ```toml
-[preprocessors.standard_scaler.tuned_parameters.with_mean]
+[preprocessors.standard_scaler.parameters.with_mean]
 default = true
 distribution = "categorical"
 choices = [true, false]
 
-[wrappers.one_vs_rest.tuned_parameters.n_jobs]
+[wrappers.one_vs_rest.parameters.n_jobs]
 default = 1
 distribution = "int"
 low = 1
@@ -384,15 +397,14 @@ high = 4
 step = 1
 ```
 
+The same rule applies to models, preprocessors, and wrappers: `parameters` maps
+constructor argument names to parameter specifications, each with a required
+`default` and an optional `distribution`. Raw values are not accepted.
+
 The final Optuna name is the component path joined with `__`: for a model
 preprocessor, `standard_scaler__with_mean`; for a preprocessor nested inside a
 wrapper, `one_vs_rest__standard_scaler__with_mean`. The pipeline plan uses the same
 mapping for sampling and construction, so the names always agree.
-
-Model parameters are declared directly under `[models.<name>.parameters]`; a model
-parameter is tuned when it has a `distribution`. Preprocessor and wrapper definitions
-separate fixed constructor values (`parameters`) from tuned values
-(`tuned_parameters`).
 
 ### Per-model tuning overrides
 

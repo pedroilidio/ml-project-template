@@ -139,36 +139,17 @@ def iter_plan_nodes(plan: ComponentPlan) -> Iterator[ComponentPlan]:
         yield from iter_plan_nodes(child)
 
 
-def fixed_parameters(plan: ComponentPlan) -> Mapping[str, Any]:
-    """Return fixed (non-sampled) constructor parameters for one component.
+def parameters(plan: ComponentPlan) -> Mapping[str, ParameterSpec]:
+    """Return the constructor parameter specifications for one component."""
 
-    Model parameters are all declared as ``ParameterSpec`` objects, so models have no
-    raw fixed mapping; their fixed values are represented by a spec without a
-    distribution.
-    """
-
-    if isinstance(plan.spec, ModelSpec):
-        return {}
     return plan.spec.parameters
-
-
-def tuned_parameters(plan: ComponentPlan) -> Mapping[str, ParameterSpec]:
-    """Return every parameter that may be sampled for one component.
-
-    For a model this is its whole ``parameters`` mapping; specs without a distribution
-    are returned unchanged and sample to their default.
-    """
-
-    if isinstance(plan.spec, ModelSpec):
-        return plan.spec.parameters
-    return plan.spec.tuned_parameters
 
 
 def iter_parameter_names(plan: ComponentPlan) -> Iterator[str]:
     """Yield the final name of every fixed or tuned parameter in the plan."""
 
     for node in iter_plan_nodes(plan):
-        for name in (*fixed_parameters(node), *tuned_parameters(node)):
+        for name in parameters(node):
             yield parameter_name(node.path, name)
 
 
@@ -188,9 +169,7 @@ def resolved_parameters(
 ) -> dict[str, Any]:
     """Return one component's constructor values, including sampled overrides."""
 
-    values = dict(fixed_parameters(plan))
-    for name, parameter in tuned_parameters(plan).items():
-        values[name] = parameter.default
+    values = {name: parameter.default for name, parameter in parameters(plan).items()}
     for name in values:
         final_name = parameter_name(plan.path, name)
         if final_name in overrides:

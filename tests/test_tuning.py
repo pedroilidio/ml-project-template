@@ -235,7 +235,7 @@ def test_tune_model_samples_nested_parameters(tmp_path: Path) -> None:
     preprocessors = {
         "scaler": PreprocessorSpec(
             import_path="sklearn.preprocessing.StandardScaler",
-            tuned_parameters={
+            parameters={
                 "with_mean": ParameterSpec(
                     default=True,
                     distribution="categorical",
@@ -247,7 +247,7 @@ def test_tune_model_samples_nested_parameters(tmp_path: Path) -> None:
     wrappers = {
         "ovr": WrapperSpec(
             import_path="sklearn.multiclass.OneVsRestClassifier",
-            tuned_parameters={
+            parameters={
                 "n_jobs": ParameterSpec(
                     default=1,
                     distribution="int",

@@ -1,7 +1,14 @@
 [preprocessors.standard_scaler]
 import_path = "sklearn.preprocessing.StandardScaler"
-parameters = { with_mean = true, with_std = true }
+
+[preprocessors.standard_scaler.parameters.with_mean]
+default = true
+
+[preprocessors.standard_scaler.parameters.with_std]
+default = true
 
 [preprocessors.min_max_scaler]
 import_path = "sklearn.preprocessing.MinMaxScaler"
-parameters = { feature_range = [0, 1] }
+
+[preprocessors.min_max_scaler.parameters.feature_range]
+default = [0, 1]

@@ -11,10 +11,9 @@ from mlproject.config import ModelSpec, ParameterSpec, PreprocessorSpec, Wrapper
 from mlproject.models.plan import (
     build_component_plan,
     collect_parameter_names,
-    fixed_parameters,
     iter_plan_nodes,
     parameter_name,
-    tuned_parameters,
+    parameters,
 )
 
 
@@ -80,9 +79,7 @@ def sample_parameters(
 
     values: dict[str, Any] = {}
     for node in iter_plan_nodes(plan):
-        for name, value in fixed_parameters(node).items():
-            values[parameter_name(node.path, name)] = value
-        for name, parameter in tuned_parameters(node).items():
+        for name, parameter in parameters(node).items():
             final_name = parameter_name(node.path, name)
             values[final_name] = sample_parameter(trial, final_name, parameter)
     return values

@@ -174,16 +174,9 @@ class ParameterSpec:
             raise ValueError("log-scale default must be > 0")
 
 
-def _validate_component_parameters(
-    parameters: Mapping[str, Any],
-    tuned_parameters: Mapping[str, ParameterSpec],
-    kind: str,
-) -> None:
-    if any(not name.strip() for name in (*parameters, *tuned_parameters)):
+def _validate_parameter_names(parameters: Mapping[str, ParameterSpec], kind: str) -> None:
+    if any(not name.strip() for name in parameters):
         raise ValueError(f"{kind} parameter names must not be empty")
-    overlap = set(parameters) & set(tuned_parameters)
-    if overlap:
-        raise ValueError(f"{kind} parameters cannot be both fixed and tuned: {sorted(overlap)}")
 
 
 def _validate_names(items: tuple[str, ...], kind: str) -> None:
@@ -196,20 +189,20 @@ def _validate_names(items: tuple[str, ...], kind: str) -> None:
 class PreprocessorSpec:
     """A transformer, its parameters, and optional nested components.
 
-    ``parameters`` are fixed constructor arguments. ``tuned_parameters`` are sampled
-    by Optuna. Nested ``preprocessors`` and ``wrappers`` are resolved recursively by
-    the pipeline builder.
+    ``parameters`` are constructor arguments. Each entry is a ``ParameterSpec`` with
+    an explicit ``default``; adding a ``distribution`` makes it tunable. Nested
+    ``preprocessors`` and ``wrappers`` are resolved recursively by the pipeline
+    builder.
     """
 
     import_path: str
-    parameters: Mapping[str, Any] = field(default_factory=dict)
-    tuned_parameters: Mapping[str, ParameterSpec] = field(default_factory=dict)
+    parameters: Mapping[str, ParameterSpec] = field(default_factory=dict)
     preprocessors: tuple[str, ...] = field(default_factory=tuple)
     wrappers: tuple[str, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         _validate_import_path(self.import_path, "preprocessor")
-        _validate_component_parameters(self.parameters, self.tuned_parameters, "preprocessor")
+        _validate_parameter_names(self.parameters, "preprocessor")
         _validate_names(self.preprocessors, "preprocessor preprocessors")
         _validate_names(self.wrappers, "preprocessor wrappers")
 
@@ -222,15 +215,15 @@ class WrapperSpec:
     object. Most sklearn single-estimator wrappers use ``estimator``; a few use a
     different name (for example ``regressor``).
 
-    ``parameters`` are fixed constructor arguments and ``tuned_parameters`` are
-    sampled by Optuna. Neither may set ``estimator_argument``: the builder supplies
-    that argument with the wrapped object.
+    ``parameters`` are constructor arguments. Each entry is a ``ParameterSpec`` with
+    an explicit ``default``; adding a ``distribution`` makes it tunable. Parameters
+    must not set ``estimator_argument``: the builder supplies that argument with the
+    wrapped object.
     """
 
     import_path: str
     estimator_argument: str = "estimator"
-    parameters: Mapping[str, Any] = field(default_factory=dict)
-    tuned_parameters: Mapping[str, ParameterSpec] = field(default_factory=dict)
+    parameters: Mapping[str, ParameterSpec] = field(default_factory=dict)
     preprocessors: tuple[str, ...] = field(default_factory=tuple)
     wrappers: tuple[str, ...] = field(default_factory=tuple)
 
@@ -238,13 +231,10 @@ class WrapperSpec:
         _validate_import_path(self.import_path, "wrapper")
         if not self.estimator_argument.strip():
             raise ValueError("wrapper estimator_argument must not be empty")
-        _validate_component_parameters(self.parameters, self.tuned_parameters, "wrapper")
+        _validate_parameter_names(self.parameters, "wrapper")
         _validate_names(self.preprocessors, "wrapper preprocessors")
         _validate_names(self.wrappers, "wrapper wrappers")
-        if (
-            self.estimator_argument in self.parameters
-            or self.estimator_argument in self.tuned_parameters
-        ):
+        if self.estimator_argument in self.parameters:
             raise ValueError(
                 "wrapper parameters must not set its estimator argument "
                 f"{self.estimator_argument!r}"
