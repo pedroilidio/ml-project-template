@@ -1,13 +1,6 @@
-"""Estimator, preprocessor, and wrapper pipeline construction."""
+"""Project-specific model implementations.
 
-from .pipeline import (
-    ModelError,
-    build_pipeline,
-    resolve_parameters,
-)
-
-__all__ = [
-    "ModelError",
-    "build_pipeline",
-    "resolve_parameters",
-]
+Add sklearn-compatible estimators here and reference them by dotted path, for
+example ``mlproject.models.my_model.MyModel``. Pipeline construction lives in
+:mod:`mlproject.pipeline`, not in this package.
+"""

@@ -1,49 +1,49 @@
 [datasets.iris]
-path_csv = "data/benchmark/iris.csv"
+path_csv = "data/raw/benchmark/iris.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.wine]
-path_csv = "data/benchmark/wine.csv"
+path_csv = "data/raw/benchmark/wine.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.breast_w]
-path_csv = "data/benchmark/breast_w.csv"
+path_csv = "data/raw/benchmark/breast_w.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.diabetes]
-path_csv = "data/benchmark/diabetes.csv"
+path_csv = "data/raw/benchmark/diabetes.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.blood_transfusion]
-path_csv = "data/benchmark/blood_transfusion.csv"
+path_csv = "data/raw/benchmark/blood_transfusion.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.ionosphere]
-path_csv = "data/benchmark/ionosphere.csv"
+path_csv = "data/raw/benchmark/ionosphere.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.sonar]
-path_csv = "data/benchmark/sonar.csv"
+path_csv = "data/raw/benchmark/sonar.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.heart_statlog]
-path_csv = "data/benchmark/heart_statlog.csv"
+path_csv = "data/raw/benchmark/heart_statlog.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.vehicle]
-path_csv = "data/benchmark/vehicle.csv"
+path_csv = "data/raw/benchmark/vehicle.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.segment]
-path_csv = "data/benchmark/segment.csv"
+path_csv = "data/raw/benchmark/segment.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]

@@ -355,10 +355,14 @@ project prefix in every import.
 ├── config/<root>/          # one recursively merged configuration per root
 ├── src/
 │   └── mlproject/
-│       ├── config/         # specs and loader
+│       ├── config/         # typed specs and loader
+│       │   └── specs/      # one module per configuration family
+│       ├── pipeline/       # component plan and sklearn pipeline construction
+│       ├── models/         # project-specific model implementations
+│       ├── preprocessors/  # project-specific transformers
+│       ├── wrappers/       # project-specific meta-estimators
 │       ├── tracking/       # MLflow tracking and run metadata
 │       ├── data/           # dataset loading, row identity, split planning
-│       ├── models/         # preprocessor/wrapper/estimator pipeline construction
 │       ├── evaluation/     # metric evaluation and aggregation
 │       ├── plotting/       # FigureSpec/TableSpec base, styles, reusable figures
 │       ├── tuning/         # Optuna sampling, study helpers, and plots
@@ -371,7 +375,10 @@ project prefix in every import.
 │   ├── method_changes/     # one folder per change: proposal.md + report.md
 │   ├── experiments/
 │   └── templates/
-├── data/                   # gitignored: raw, interim, processed
+├── data/
+│   ├── examples/           # tracked example datasets
+│   ├── raw/                # gitignored original data
+│   └── processed/          # gitignored generated data
 ├── mlflow.db               # gitignored: MLflow SQLite tracking store
 ├── mlruns/                 # gitignored: MLflow artifacts
 ├── runs/                   # gitignored: Optuna databases and scratch outputs
@@ -381,8 +388,9 @@ project prefix in every import.
 - The root `pyproject.toml` declares the package, its dependencies, development
   dependencies, and tool configuration.
 - One `uv.lock` at the root. Commit it.
-- Keep the internal dependency direction acyclic: `config` first, then `tracking`,
-  `data`, and `models`, then `evaluation`, then `tuning` and `experiments`.
+- Keep the internal dependency direction acyclic: `config` first, then `pipeline`,
+  `tracking`, `data`, and the model/preprocessor/wrapper implementations, then
+  `evaluation`, then `tuning` and `experiments`.
 - Do not import experiment orchestration from reusable subpackages.
 - `scripts/` contains thin entry points only. Logic belongs in packages so it can be
   imported and tested.

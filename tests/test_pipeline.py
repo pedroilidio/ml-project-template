@@ -19,7 +19,7 @@ from mlproject.config import (
     WrapperSpec,
     load_config,
 )
-from mlproject.models import (
+from mlproject.pipeline import (
     ModelError,
     build_pipeline,
 )

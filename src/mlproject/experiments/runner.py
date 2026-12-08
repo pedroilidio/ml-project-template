@@ -14,7 +14,7 @@ import pandas as pd
 from mlproject.config import ProjectConfig
 from mlproject.data import CVPlan, LoadedDataset
 from mlproject.evaluation import ScoringResult, score_metric
-from mlproject.models import build_pipeline
+from mlproject.pipeline import build_pipeline
 from mlproject.tuning import (
     StudyMetadata,
     format_study_name,

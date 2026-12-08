@@ -6,7 +6,7 @@ import optuna
 from sklearn.pipeline import Pipeline
 
 from mlproject.config import ModelSpec, ParameterSpec, PreprocessorSpec, WrapperSpec
-from mlproject.models import build_pipeline
+from mlproject.pipeline import build_pipeline
 from mlproject.tuning import sample_parameters
 
 

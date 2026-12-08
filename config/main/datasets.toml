@@ -1,6 +1,6 @@
 [datasets.iris]
 display_name = "Iris"
-path_csv = "data/iris.csv"
+path_csv = "data/examples/iris.csv"
 target_columns = ["species"]
 index_columns = ["row_id"]
 

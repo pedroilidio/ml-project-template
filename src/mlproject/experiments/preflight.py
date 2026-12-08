@@ -15,7 +15,7 @@ from typing import Any
 import optuna
 
 from mlproject.evaluation import load_metric, score_metric
-from mlproject.models import build_pipeline
+from mlproject.pipeline import build_pipeline
 from mlproject.tuning import resolve_tuning, sample_parameters
 
 from .datasets import iter_datasets

@@ -28,8 +28,9 @@ Ten small public OpenML classification datasets:
 | segment | 36 | 2310 | 19 | 7 |
 
 Feature columns are numeric or one-hot encoded. Missing feature values are imputed
-inside each training fold. Targets are encoded as integers. The data are gitignored;
-run `scripts/examples/download_benchmark_data.py` to recreate them.
+inside each training fold. Targets are encoded as integers. The data are gitignored
+under `data/raw/benchmark/`; run `scripts/examples/download_benchmark_data.py` to
+recreate them.
 
 ## Models and protocol
 

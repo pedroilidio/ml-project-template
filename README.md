@@ -108,7 +108,6 @@ Each block is defined once and referenced by name. An
 
 We now describe each block in more detail, starting with a minimal working example.
 
-
 ### Minimal working example
 
 A complete configuration with one dataset, one model, one metric, and one
@@ -117,7 +116,7 @@ experiment.
 ```toml
 [datasets.iris]
 display_name = "Iris"
-path_csv = "data/iris.csv"
+path_csv = "data/examples/iris.csv"
 target_columns = ["species"]
 index_columns = ["row_id"]
 
@@ -151,7 +150,9 @@ parameters = { n_splits = 2, shuffle = true, random_state = 0 }
 
 ```
 
-This minimal configuration and example data are shipped with this repository at [config/minimal/config.toml](config/minimal/config.toml) and [data/iris.csv](data/iris.csv), respectively. The data file can be regenerated with:
+## Running the minimal example
+
+This minimal configuration and example data are shipped with this repository at [config/minimal/config.toml](config/minimal/config.toml) and [data/examples/iris.csv](data/examples/iris.csv), respectively. The data file can be regenerated with:
 
 ```bash
 uv run python scripts/data/make_example_data.py
@@ -163,13 +164,15 @@ uv sync
 uv run python scripts/run_experiment.py --config config/minimal
 ```
 
+## Detailed configuration instructions
+
 ### Defining a dataset
 
 In the minimal example above, the dataset is defined as:
 
 ```toml
 [datasets.iris]
-path_csv = "data/iris.csv"
+path_csv = "data/examples/iris.csv"
 target_columns = ["species"]
 index_columns = ["row_id"]
 ```
@@ -548,21 +551,43 @@ known models, datasets, and metrics, and the tuning metric must be selected.
 config/<root>/           # one recursively merged configuration per root
 src/mlproject/           # single namespace package
   config/                # typed configuration specs and loader
+    specs/               # one module per configuration family
+  pipeline/              # component plan and sklearn pipeline builder
+  models/                # project-specific model implementations
+  preprocessors/         # project-specific transformers
+  wrappers/              # project-specific meta-estimators
   tracking/              # MLflow tracking and run metadata
   data/                  # dataset loading, row identity, split planning
-  models/                # preprocessor/wrapper/estimator pipeline construction
   evaluation/            # metric evaluation and aggregation
   plotting/              # FigureSpec/TableSpec base, styles, figures
   tuning/                # Optuna sampling, study helpers, and plots
   experiments/           # nested-CV preflight, runner, and orchestration
 tests/                   # unit tests mirroring src/
 docs/                    # methods notes, method changes, templates
-data/                    # gitignored raw/interim/processed data
+data/
+  examples/              # small tracked datasets used by the examples
+  raw/                   # gitignored original data
+  processed/             # gitignored generated data
 mlflow.db                # gitignored MLflow SQLite tracking store
 mlruns/                  # gitignored MLflow artifacts
 runs/                    # gitignored Optuna databases and scratch
 reports/                 # curated manuscript figures and tables
 ```
+
+## Adding project-specific code
+
+- Put model classes in `src/mlproject/models/`, transform them with
+  `import_path = "mlproject.models.my_model.MyModel"`.
+- Put preprocessors in `src/mlproject/preprocessors/` and wrappers in
+  `src/mlproject/wrappers/`; use their dotted paths in `[preprocessors.*]` and
+  `[wrappers.*]`.
+- Third-party estimators need no local module; reference the library path directly.
+- Put custom metrics beside `src/mlproject/evaluation/metrics.py`.
+- Keep small reproducible CSVs in `data/examples/`, source data in `data/raw/`, and
+  generated data in `data/processed/`. Configuration paths are resolved from the
+  repository root.
+- Do not put implementations in `config/`, `scripts/`, or `notebooks/`. Tests belong
+  under `tests/`, mirroring the package that owns the code.
 
 ## Running experiments
 
@@ -589,7 +614,8 @@ uv run ruff check .
 ### Benchmark and critical-difference example
 
 `config/benchmark/` compares five scikit-learn classifiers over ten small OpenML
-datasets with twelve metrics. Download the datasets and run the complete example:
+datasets with twelve metrics. Download the datasets to `data/raw/benchmark/` and run
+the complete example:
 
 ```bash
 uv run python scripts/examples/download_benchmark_data.py

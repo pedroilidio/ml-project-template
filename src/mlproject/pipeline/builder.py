@@ -4,7 +4,7 @@ Preprocessors are fitted inside the pipeline, so scaling and other learned
 transformations never see the outer test fold. Definitions compose recursively:
 wrappers are applied in order around the base object, and preprocessors are added as
 steps before the result. Tuned parameters may target any component; their final names
-come from :mod:`mlproject.models.plan`.
+come from :mod:`mlproject.pipeline.plan`.
 """
 
 from __future__ import annotations

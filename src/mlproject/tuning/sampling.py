@@ -8,7 +8,7 @@ from typing import Any, assert_never, cast
 import optuna
 
 from mlproject.config import ModelSpec, ParameterSpec, PreprocessorSpec, WrapperSpec
-from mlproject.models.plan import (
+from mlproject.pipeline.plan import (
     build_component_plan,
     collect_parameter_names,
     iter_plan_nodes,

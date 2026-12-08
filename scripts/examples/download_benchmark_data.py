@@ -9,7 +9,7 @@ import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CACHE_ROOT = REPO_ROOT / ".openml_cache"
-OUTPUT_ROOT = REPO_ROOT / "data" / "benchmark"
+OUTPUT_ROOT = REPO_ROOT / "data" / "raw" / "benchmark"
 
 DATASETS = {
     "iris": 61,

@@ -1,7 +1,7 @@
 """Write the small Iris dataset used by the example configuration.
 
-The dataset is derived from scikit-learn's bundled copy. It is intentionally
-gitignored; run this script to recreate ``data/iris.csv`` before the example run.
+The dataset is derived from scikit-learn's bundled copy. It is the tracked
+example at ``data/examples/iris.csv``; run this script to regenerate it.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 from sklearn.datasets import load_iris
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OUTPUT_PATH = REPO_ROOT / "data" / "iris.csv"
+OUTPUT_PATH = REPO_ROOT / "data" / "examples" / "iris.csv"
 
 
 def main() -> None:
