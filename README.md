@@ -173,7 +173,8 @@ The comparison script runs nested CV, creates MLflow runs, computes the Friedman
 Nemenyi tests with `scikit-posthocs`, and writes the critical-difference diagram and
 summary tables to `reports/benchmark/`. See
 [docs/experiments/benchmark.md](docs/experiments/benchmark.md) for the result and
-interpretation.
+interpretation. A standalone, configuration-free walkthrough is in
+[notebooks/minimal_example.ipynb](notebooks/minimal_example.ipynb).
 
 ## Tuning
 
