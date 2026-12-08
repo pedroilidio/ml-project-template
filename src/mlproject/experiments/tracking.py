@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import tempfile
+import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -41,7 +42,13 @@ def _parameter_value(value: Any) -> str | int | float | bool:
     return str(value)
 
 
-def _log_fold(fold, config_hash: str) -> None:
+def _is_gitlab_tracking() -> bool:
+    """Return whether the active MLflow endpoint is GitLab's compatibility API."""
+
+    return "/ml/mlflow" in mlflow.get_tracking_uri()
+
+
+def _log_fold(fold, config_hash: str, *, upload_artifacts: bool = False) -> None:
     with mlflow.start_run(nested=True, run_name=fold.study_name):
         mlflow.set_tags(
             {
@@ -65,25 +72,35 @@ def _log_fold(fold, config_hash: str) -> None:
             mlflow.log_metric(_metric_key("outer", metric_name), score.value)
             mlflow.set_tag(f"prediction_method_{key}", score.prediction_method)
             mlflow.set_tag(f"prediction_shape_{key}", str(score.prediction_shape))
-        mlflow.log_table(fold.trials, "trials.json")
-        with tempfile.TemporaryDirectory(prefix="mlproject-predictions-") as directory:
-            root = Path(directory)
-            fold.test_row_ids.to_csv(root / "row_ids.csv", index=False)
-            for metric_name, score in fold.scores.items():
-                np.save(root / f"{_metric_key(metric_name)}.npy", np.asarray(score.prediction))
-            mlflow.log_artifacts(directory, artifact_path="predictions")
+        if upload_artifacts:
+            mlflow.log_text(fold.trials.to_json(orient="records"), "trials.json")
+            with tempfile.TemporaryDirectory(prefix="mlproject-predictions-") as directory:
+                root = Path(directory)
+                fold.test_row_ids.to_csv(root / "row_ids.csv", index=False)
+                for metric_name, score in fold.scores.items():
+                    np.save(root / f"{_metric_key(metric_name)}.npy", np.asarray(score.prediction))
+                if _is_gitlab_tracking():
+                    archive = root / "predictions.zip"
+                    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                        for path in sorted(root.iterdir()):
+                            if path != archive:
+                                zf.write(path, arcname=path.name)
+                    mlflow.log_artifact(archive, artifact_path="")
+                else:
+                    mlflow.log_artifacts(directory, artifact_path="predictions")
 
 
 def _log_dataset_input(dataset, plan) -> None:
     mlflow.set_tag(f"dataset_{dataset.name}_digest", dataset.digest)
     mlflow.set_tag(f"dataset_{dataset.name}_split_hash", plan.split_hash)
     frame = pd.concat([dataset.features, dataset.targets], axis=1)
-    log_dataset(
-        frame,
-        name=dataset.name,
-        source=dataset.source.resolve().as_uri(),
-        context="experiment",
-    )
+    if not _is_gitlab_tracking():
+        log_dataset(
+            frame,
+            name=dataset.name,
+            source=dataset.source.resolve().as_uri(),
+            context="experiment",
+        )
 
 
 def _log_parent(prepared: PreparedExperiment, result: ExperimentResult) -> None:
@@ -118,7 +135,7 @@ def _log_parent(prepared: PreparedExperiment, result: ExperimentResult) -> None:
             for aggregate in result.aggregates
         ]
     )
-    mlflow.log_table(aggregates, "aggregates.json")
+    mlflow.log_text(aggregates.to_json(orient="records"), "aggregates.json")
     for aggregate in result.aggregates:
         key = _metric_key(aggregate.model_name, aggregate.dataset_name, aggregate.metric_name)
         mlflow.log_metrics(
@@ -133,6 +150,7 @@ def run_and_log(
     prepared: PreparedExperiment,
     *,
     tracking_uri: str | None = None,
+    upload_artifacts: bool = False,
 ) -> TrackedExperiment:
     """Run nested CV and record the result in MLflow as a parent/child run tree."""
 
@@ -145,6 +163,6 @@ def run_and_log(
         result = run_experiment(prepared, on_dataset=_log_dataset_input)
         _log_parent(prepared, result)
         for fold in result.folds:
-            _log_fold(fold, result.config_hash)
+            _log_fold(fold, result.config_hash, upload_artifacts=upload_artifacts)
         run_id = run.info.run_id
     return TrackedExperiment(run_id=run_id, result=result)

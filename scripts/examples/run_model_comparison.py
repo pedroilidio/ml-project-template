@@ -27,6 +27,11 @@ def main() -> None:
     parser.add_argument("--metric", default="accuracy")
     parser.add_argument("--tracking-uri", default=None)
     parser.add_argument("--output-dir", default=str(REPO_ROOT / "reports" / "benchmark"))
+    parser.add_argument(
+        "--upload-artifacts",
+        action="store_true",
+        help="Upload per-fold trials and prediction arrays to MLflow (can be large).",
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -34,6 +39,7 @@ def main() -> None:
     tracked = run_and_log(
         prepared,
         tracking_uri=args.tracking_uri,
+        upload_artifacts=args.upload_artifacts,
     )
     result = tracked.result
 

@@ -45,6 +45,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="MLflow tracking URI; defaults to MLFLOW_TRACKING_URI or sqlite:///mlflow.db.",
     )
+    parser.add_argument(
+        "--upload-artifacts",
+        action="store_true",
+        help="Upload per-fold trials and prediction arrays to MLflow (can be large).",
+    )
     return parser
 
 
@@ -91,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
         tracked = run_and_log(
             prepared,
             tracking_uri=args.tracking_uri,
+            upload_artifacts=args.upload_artifacts,
         )
     except Exception as error:
         print(f"experiment failed: {error}", file=sys.stderr)

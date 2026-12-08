@@ -628,6 +628,8 @@ Use `--preflight-only` to run the checks without the experiment. `--no-preflight
 limits the same command to static checks and can be combined with
 `--preflight-only` for a fast configuration check. `--env-file .env` points the
 runner at the GitLab server; `--tracking-uri` overrides the URI for a one-off run.
+Per-fold trials and prediction artifacts are not uploaded unless
+`--upload-artifacts` is passed.
 
 Development commands:
 
@@ -767,6 +769,12 @@ experiment:
 ```
 
 See [GitLab's MLflow client compatibility documentation](https://docs.gitlab.com/user/project/ml/experiment_tracking/mlflow_client/).
+
+GitLab's endpoint does not support `mlflow.log_input`; the runner records dataset
+digest and split tags plus a `datasets.json` artifact instead. Per-fold trials and
+prediction uploads are opt-in with `--upload-artifacts`; when enabled on GitLab,
+predictions are packaged as a single `predictions.zip` per fold because nested
+artifact directories and `log_table` are not fully supported.
 
 ## Tuning
 
