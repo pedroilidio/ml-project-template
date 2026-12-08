@@ -706,14 +706,15 @@ GitLab projects expose an MLflow-compatible tracking endpoint. Set the numeric
 project ID and an access token with the `api` scope and at least the Developer role:
 
 ```bash
-export MLFLOW_TRACKING_URI="https://gitlab.example.com/api/v4/projects/<project_id>/ml/mlflow"
+export MLFLOW_TRACKING_URI="https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow"
 export MLFLOW_TRACKING_TOKEN="<access_token>"
 
 uv run python scripts/run_experiment.py --config config/main --experiment main
 ```
 
-Use `https://gitlab.com` for GitLab.com and your instance URL for self-managed
-GitLab. `mlproject.tracking.start_run()` and the experiment runner both honor
+For KU Leuven GitLab, use `https://gitlab.kuleuven.be`; for GitLab.com, use
+`https://gitlab.com`; for another self-managed instance, use its URL.
+`mlproject.tracking.start_run()` and the experiment runner both honor
 `MLFLOW_TRACKING_URI`; do not hard-code a different tracking URI.
 
 To keep the values in a local file, copy [.env.example](.env.example) and fill it in:
@@ -741,7 +742,7 @@ tracking URI in the job:
 experiment:
   image: python:3.12
   variables:
-    MLFLOW_TRACKING_URI: "https://gitlab.example.com/api/v4/projects/<project_id>/ml/mlflow"
+    MLFLOW_TRACKING_URI: "https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow"
   script:
     - pip install uv
     - uv sync --frozen
