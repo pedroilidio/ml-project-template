@@ -716,6 +716,24 @@ Use `https://gitlab.com` for GitLab.com and your instance URL for self-managed
 GitLab. `mlproject.tracking.start_run()` and the experiment runner both honor
 `MLFLOW_TRACKING_URI`; do not hard-code a different tracking URI.
 
+To keep the values in a local file, copy [.env.example](.env.example) and fill it in:
+
+```bash
+cp .env.example .env
+chmod 600 .env
+```
+
+Then load it explicitly when running commands:
+
+```bash
+uv run --env-file .env python scripts/run_experiment.py --config config/main --experiment main
+```
+
+`uv run` does not read `.env` automatically. Use `--env-file .env` (or set
+`UV_ENV_FILE=.env` for the shell session where you run this project) rather than
+exporting the variables each time. `.env` is gitignored; never put the token in TOML
+because the resolved configuration is logged to MLflow.
+
 In GitLab CI, store `MLFLOW_TRACKING_TOKEN` as a masked CI/CD variable and set the
 tracking URI in the job:
 
