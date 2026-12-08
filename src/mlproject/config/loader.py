@@ -195,6 +195,50 @@ def resolve_experiment_selection(
     return ExperimentSelection(models=models, datasets=datasets, metrics=metrics)
 
 
+def _component_references(
+    spec: PreprocessorSpec | WrapperSpec,
+) -> tuple[tuple[str, str], ...]:
+    return tuple(
+        [("preprocessor", name) for name in spec.preprocessors]
+        + [("wrapper", name) for name in spec.wrappers]
+    )
+
+
+def _validate_component_references(config: ProjectConfig) -> None:
+    """Reject unknown nested references and component reference cycles."""
+
+    component_specs: dict[tuple[str, str], PreprocessorSpec | WrapperSpec] = {
+        ("preprocessor", name): spec for name, spec in config.preprocessors.items()
+    }
+    component_specs.update({("wrapper", name): spec for name, spec in config.wrappers.items()})
+
+    for (kind, name), spec in component_specs.items():
+        for reference_kind, reference_name in _component_references(spec):
+            if (reference_kind, reference_name) not in component_specs:
+                raise ConfigError(
+                    f"{kind} {name!r} references unknown {reference_kind} {reference_name!r}"
+                )
+
+    visited: set[tuple[str, str]] = set()
+    visiting: set[tuple[str, str]] = set()
+
+    def visit(key: tuple[str, str], stack: list[tuple[str, str]]) -> None:
+        if key in visited:
+            return
+        if key in visiting:
+            cycle = stack[stack.index(key) :]
+            path = " -> ".join(f"{kind} {name!r}" for kind, name in cycle)
+            raise ConfigError(f"configuration cycle detected: {path}")
+        visiting.add(key)
+        for reference in _component_references(component_specs[key]):
+            visit(reference, [*stack, reference])
+        visiting.remove(key)
+        visited.add(key)
+
+    for key in component_specs:
+        visit(key, [key])
+
+
 def _validate_references(config: ProjectConfig) -> None:
     """Reject references to entities that are not defined in the same namespace."""
 
@@ -209,6 +253,8 @@ def _validate_references(config: ProjectConfig) -> None:
                 raise ConfigError(
                     f"model {model_name!r} references unknown wrapper {wrapper_name!r}"
                 )
+
+    _validate_component_references(config)
 
     for experiment_name, experiment in config.experiments.items():
         resolve_experiment_selection(config, experiment, experiment_name)

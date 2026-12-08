@@ -11,7 +11,7 @@ import numpy as np
 import optuna
 import pandas as pd
 
-from mlproject.config import ModelSpec, TuningSpec
+from mlproject.config import ModelSpec, PreprocessorSpec, TuningSpec, WrapperSpec
 
 from .sampling import sample_parameters
 
@@ -206,11 +206,15 @@ def tune_model(
     direction: Literal["minimize", "maximize"] = "maximize",
     storage: str | None = None,
     metadata: StudyMetadata | None = None,
+    preprocessors: Mapping[str, PreprocessorSpec] | None = None,
+    wrappers: Mapping[str, WrapperSpec] | None = None,
 ) -> TuningResult:
     """Tune one model over fixed inner folds.
 
     ``evaluate(parameters, fold)`` fits the candidate pipeline on an inner training
-    fold and returns its validation score. After each fold the score is reported to
+    fold and returns its validation score. ``parameters`` contains the model's own
+    parameters and any tuned parameters from nested preprocessors and wrappers, keyed
+    by their final path-qualified names. After each fold the score is reported to
     Optuna; pruning is therefore only possible between inner folds. The objective is
     the mean of the inner-fold scores.
     """
@@ -227,7 +231,7 @@ def tune_model(
     )
 
     def objective(trial: optuna.Trial) -> float:
-        parameters = sample_parameters(trial, model)
+        parameters = sample_parameters(trial, model, preprocessors, wrappers)
         scores: list[float] = []
         for step, fold in enumerate(inner_folds):
             score = float(evaluate(parameters, fold))

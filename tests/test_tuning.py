@@ -3,7 +3,14 @@ from pathlib import Path
 import optuna
 import pytest
 
-from mlproject.config import ModelSpec, ParameterSpec, TuningOverrides, TuningSpec
+from mlproject.config import (
+    ModelSpec,
+    ParameterSpec,
+    PreprocessorSpec,
+    TuningOverrides,
+    TuningSpec,
+    WrapperSpec,
+)
 from mlproject.tuning import (
     StudyMetadata,
     TuningError,
@@ -222,3 +229,66 @@ def test_tune_model_rejects_empty_inner_folds(tmp_path: Path) -> None:
 
     with pytest.raises(TuningError, match="at least one inner fold"):
         tune_model(spec, model, (), lambda parameters, fold: 1.0, study_name="empty")
+
+
+def test_tune_model_samples_nested_parameters(tmp_path: Path) -> None:
+    preprocessors = {
+        "scaler": PreprocessorSpec(
+            import_path="sklearn.preprocessing.StandardScaler",
+            tuned_parameters={
+                "with_mean": ParameterSpec(
+                    default=True,
+                    distribution="categorical",
+                    choices=(True, False),
+                )
+            },
+        ),
+    }
+    wrappers = {
+        "ovr": WrapperSpec(
+            import_path="sklearn.multiclass.OneVsRestClassifier",
+            tuned_parameters={
+                "n_jobs": ParameterSpec(
+                    default=1,
+                    distribution="int",
+                    low=1,
+                    high=4,
+                    step=1,
+                )
+            },
+        ),
+    }
+    model = ModelSpec(
+        import_path="sklearn.linear_model.LogisticRegression",
+        preprocessors=("scaler",),
+        wrappers=("ovr",),
+    )
+    spec = TuningSpec(
+        metric="accuracy",
+        storage=f"sqlite:///{tmp_path / 'nested.db'}",
+        n_trials=1,
+        sampler="random",
+        pruner="none",
+        seed=0,
+    )
+    calls: list[dict[str, object]] = []
+
+    def evaluate(parameters: dict[str, object], fold: int) -> float:
+        calls.append(parameters)
+        return 1.0
+
+    result = tune_model(
+        spec,
+        model,
+        (0,),
+        evaluate,
+        study_name="nested",
+        preprocessors=preprocessors,
+        wrappers=wrappers,
+    )
+
+    assert len(calls) == 1
+    assert "scaler__with_mean" in calls[0]
+    assert "ovr__n_jobs" in calls[0]
+    assert "scaler__with_mean" in result.study.best_params
+    assert "ovr__n_jobs" in result.study.best_params

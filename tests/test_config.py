@@ -469,3 +469,144 @@ prediction_methods = ["predict"]
     metric = load_config(tmp_path).metrics["mae"]
 
     assert metric.prediction_methods == ("predict",)
+
+
+def test_nested_component_definitions_are_parsed(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[preprocessors.imputer]
+import_path = "sklearn.impute.SimpleImputer"
+parameters = { strategy = "mean" }
+
+[preprocessors.scaler]
+import_path = "sklearn.preprocessing.StandardScaler"
+preprocessors = ["imputer"]
+
+[preprocessors.scaler.tuned_parameters.with_mean]
+default = true
+distribution = "categorical"
+choices = [true, false]
+
+[wrappers.ovr]
+import_path = "sklearn.multiclass.OneVsRestClassifier"
+preprocessors = ["scaler"]
+
+[wrappers.ovr.tuned_parameters.n_jobs]
+default = 1
+distribution = "int"
+low = 1
+high = 4
+step = 1
+""",
+    )
+
+    config = load_config(tmp_path)
+
+    assert config.preprocessors["scaler"].preprocessors == ("imputer",)
+    assert config.preprocessors["scaler"].tuned_parameters["with_mean"].distribution == (
+        "categorical"
+    )
+    assert config.wrappers["ovr"].preprocessors == ("scaler",)
+    assert config.wrappers["ovr"].tuned_parameters["n_jobs"].distribution == "int"
+
+
+def test_unknown_nested_preprocessor_is_rejected(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[preprocessors.example]
+import_path = "sklearn.preprocessing.StandardScaler"
+preprocessors = ["missing"]
+""",
+    )
+
+    with pytest.raises(ConfigError, match="references unknown preprocessor"):
+        load_config(tmp_path)
+
+
+def test_component_reference_cycle_is_rejected(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[preprocessors.a]
+import_path = "sklearn.preprocessing.StandardScaler"
+preprocessors = ["b"]
+
+[preprocessors.b]
+import_path = "sklearn.preprocessing.StandardScaler"
+wrappers = ["w"]
+
+[wrappers.w]
+import_path = "sklearn.multiclass.OneVsRestClassifier"
+preprocessors = ["a"]
+""",
+    )
+
+    with pytest.raises(ConfigError, match="configuration cycle detected"):
+        load_config(tmp_path)
+
+
+def test_self_referential_preprocessor_is_rejected(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[preprocessors.a]
+import_path = "sklearn.preprocessing.StandardScaler"
+preprocessors = ["a"]
+""",
+    )
+
+    with pytest.raises(ConfigError, match="configuration cycle detected"):
+        load_config(tmp_path)
+
+
+def test_duplicate_nested_component_names_are_rejected(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[preprocessors.a]
+import_path = "sklearn.preprocessing.StandardScaler"
+preprocessors = ["b", "b"]
+
+[preprocessors.b]
+import_path = "sklearn.preprocessing.MinMaxScaler"
+""",
+    )
+
+    with pytest.raises(ConfigError, match="validation failed"):
+        load_config(tmp_path)
+
+
+def test_fixed_and_tuned_component_parameters_must_be_disjoint(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[preprocessors.example]
+import_path = "sklearn.preprocessing.StandardScaler"
+parameters = { with_mean = true }
+
+[preprocessors.example.tuned_parameters.with_mean]
+default = true
+distribution = "categorical"
+choices = [true, false]
+""",
+    )
+
+    with pytest.raises(ConfigError, match="validation failed"):
+        load_config(tmp_path)
+
+
+def test_wrapper_estimator_argument_cannot_be_a_parameter(tmp_path: Path) -> None:
+    write(
+        tmp_path / "config.toml",
+        """
+[wrappers.example]
+import_path = "sklearn.multiclass.OneVsRestClassifier"
+estimator_argument = "estimator"
+parameters = { estimator = 1 }
+""",
+    )
+
+    with pytest.raises(ConfigError, match="validation failed"):
+        load_config(tmp_path)

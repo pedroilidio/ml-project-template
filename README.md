@@ -1,60 +1,128 @@
-# ML Project Template
+# Machine Learning Project Template
 
-A research template for reproducible machine learning experiments. It provides a
-typed TOML configuration loader, MLflow tracking, Optuna tuning helpers, declarative
-plotting artifacts, and a single-package `src` layout.
+A research template for reproducible machine learning experiments, with focus on tabular data.
 
-The template is intentionally infrastructure-first: add project-specific data,
-models, and experiment kinds without rebuilding run tracking or plotting plumbing.
+## Motivation
 
-## Core idea
+The main goal is to provide a simple way of adding models, datasets, and metrics to a project without requiring modifications of the experiment runner. You just define the objects you will use without needing to worry about the plumbing to make them work together.
 
-A project describes three reusable building blocks in TOML:
-
-- **Dataset** (`[datasets.<name>]`): a CSV file plus the columns that identify rows
-  and hold the target.
-- **Model** (`[models.<name>]`): an estimator import path, optional preprocessing,
-  and the hyperparameters to fix or tune.
-- **Metric** (`[metrics.<name>]`): a callable that scores predictions against the
-  target.
-
-The blocks are independent: each is defined once and referenced by name. An
-**experiment** (`[experiments.<name>]`) brings them together and defines the
-evaluation protocol:
+The template is centered around these three reusable building blocks (datasets, models, and metrics), that are collected together in an experiment:
 
 ```mermaid
 graph LR
     D["Datasets"] --> E["Experiment"]
     M["Models"] --> E
     R["Metrics"] --> E
-    E --> P["Nested cross-validation: models x datasets x metrics x outer folds"]
 ```
 
-With no `only` or `exclude` table, every definition in the same configuration root
-is selected, so a new dataset or model becomes part of an experiment without editing
-`[experiments.*]`. Use `only` or `exclude` to restrict a run.
+The basic workflow becomes:
 
-## Minimal working example
+1. Add the CSV files containing your datasets, and the python code for your models, and metrics.
+2. Register the datasets, models, and metrics in a TOML configuration file.
+3. Run the experiment runner. Plots, tables and scores are saved in results folders.
+
+If models and metrics are taken from existing libraries, it becomes even simpler and no additional Python code is needed. You can just reference the import paths in the configuration file.
+
+The runner will load your defined objects and execute a nested cross-validation protocol. It will tune hyperparameters within each outer fold using Optuna, optimizing for the best average scores across the inner folds. The best hyperparameters are then used to retrain the model on the outer training partition. Outer fold scores are averaged for the final analyses, so that the final reported scores always consider a single data point per model-dataset pair.
+
+## Setup
+
+The recommended setup uses `uv`, which installs the exact versions recorded in
+`uv.lock`. Refer to the [uv documentation](https://docs.astral.sh/uv/getting-started/installation/)
+for installation instructions. After installing `uv`, create the environment and
+install the dependencies with:
+
+```bash
+uv sync
+```
+
+Alternatively, you can use `pip` with a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # or .venv\Scripts\activate on Windows
+python -m pip install --upgrade pip
+python -m pip install -e .
+```
+
+The pip route resolves dependencies from `pyproject.toml`; it is not lock-pinned, so
+`uv sync` is preferable for reproducibility. To run the development tools with pip,
+install them separately:
+
+```bash
+python -m pip install pytest ruff
+```
+
+## Basic configuration
+
+We use [TOML](https://toml.io) for configuration files.
+
+> [!note]
+> **Why TOML?** TOML is a simple, human-readable format that avoids many of the [pitfalls of YAML](https://ruuda.nl/2023/the-yaml-document-from-hell). Python has been progressively adopting TOML for configuration, e.g., it is now the default format for `pyproject.toml` and `uv.lock`.
+
+In TOML, key-value pairs are separated by an equals sign (`=`) and nested dictionaries can be defined with dotted names. For example, the following TOML snippet is parsed into a Python dictionary as shown:
+
+```toml
+[main_dict]
+"key_of_main_dict" = "example_value"
+"second_key" = 3.14
+
+[main_dict.first_dict]
+example_key = "example_value"
+another_key = 42
+[main_dict.second_dict]
+example_key = "example_value"
+another_key = 1972
+```
+
+```python
+{
+    "main_dict": {
+        "key_of_main_dict": "example_value",
+        "second_key": 3.14,
+        "first_dict": {
+            "example_key": "example_value",
+            "another_key": 42,
+        },
+        "second_dict": {
+            "example_key": "example_value",
+            "another_key": 1972,
+        },
+    }
+}
+```
+
+Check the [TOML documentation](https://toml.io) for more information.
+
+In this project, we register the reusable blocks under three main tables: `datasets`, `models`, and `metrics`. So registering a new dataset, model, or metric consists of adding a new table under the corresponding section:
+
+- **Dataset** (`[datasets.<name>]`): points to a CSV file plus the columns that identify
+rows and hold the target.
+- **Model** (`[models.<name>]`): holds an estimator import path, optional preprocessing,
+and the hyperparameters to fix or tune.
+- **Metric** (`[metrics.<name>]`): points to a Python function that scores predictions
+against the target values.
+
+Each block is defined once and referenced by name. An
+**experiment** (`[experiments.<name>]`) brings them together and defines further options for the protocol.
+
+We now describe each block in more detail, starting with a minimal working example.
+
+
+### Minimal working example
 
 A complete configuration with one dataset, one model, one metric, and one
-experiment. The repository contains a ready-to-run variant at
-[config/minimal/config.toml](config/minimal/config.toml):
+experiment.
 
 ```toml
 [datasets.iris]
+display_name = "Iris"
 path_csv = "data/iris.csv"
 target_columns = ["species"]
 index_columns = ["row_id"]
 
 [models.logreg]
 import_path = "sklearn.linear_model.LogisticRegression"
-
-[models.logreg.parameters.C]
-default = 1.0
-distribution = "float"
-low = 1e-4
-high = 1e2
-log = true
 
 [metrics.accuracy]
 import_path = "sklearn.metrics.accuracy_score"
@@ -63,10 +131,14 @@ prediction_methods = ["predict"]
 
 [experiments.minimal]
 kind = "nested_cross_validation"
+task_type = "classification"
 
 [experiments.minimal.tuning]
 metric = "accuracy"
 n_trials = 3
+sampler = "random"
+pruner = "none"
+seed = 0
 storage = "sqlite:///runs/optuna/minimal.db"
 
 [experiments.minimal.cross_validation.outer]
@@ -76,32 +148,24 @@ parameters = { n_splits = 2, shuffle = true, random_state = 0 }
 [experiments.minimal.cross_validation.inner]
 import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = { n_splits = 2, shuffle = true, random_state = 0 }
+
 ```
 
-Generate the example data and run the nested CV:
+This minimal configuration and example data are shipped with this repository at [config/minimal/config.toml](config/minimal/config.toml) and [data/iris.csv](data/iris.csv), respectively. The data file can be regenerated with:
+
+```bash
+uv run python scripts/data/make_example_data.py
+```
+You can then use the command below to run the experiment:
 
 ```bash
 uv sync
-uv run python scripts/data/make_example_data.py
 uv run python scripts/run_experiment.py --config config/minimal
 ```
 
-The runner preflights the configuration and data, tunes the single hyperparameter
-`C` on the inner folds, evaluates accuracy on the outer folds, and records the run in
-MLflow. To stop after the checks:
+### Defining a dataset
 
-```bash
-uv run python scripts/run_experiment.py --config config/minimal --preflight-only
-```
-
-The rest of the README explains each block. Minimal snippets come first; the
-**Full options** paragraphs are only needed when they apply. Names such as `iris`,
-`logreg`, and `minimal` are arbitrary; the repository's full example uses `main`, and
-the benchmark root uses `benchmark`.
-
-## Defining a dataset
-
-Minimal:
+In the minimal example above, the dataset is defined as:
 
 ```toml
 [datasets.iris]
@@ -110,96 +174,123 @@ target_columns = ["species"]
 index_columns = ["row_id"]
 ```
 
-- `path_csv` is a CSV path resolved from the repository root (the CLI's `--root`,
-  default `.`). The loader does not modify the file.
-- `target_columns` names one or more target columns. They must exist and contain no
-  missing values. A single target is passed to the model as a Series.
-- `index_columns` names at least one column that identifies a row. The columns must
-  exist, be non-null, and be unique. They are never used as features and are saved
-  with test predictions for traceability.
-- Every column not listed in either field is a feature. Missing feature values are
-  allowed; the model pipeline is responsible for handling them (for example with
-  `SimpleImputer`).
+The following fields are required:
 
-### Full options
+- `path_csv`: path for a CSV file, resolved from the repository root (the CLI's `--root`,
+  default `.`). The first row of the CSV must contain the column names. At least one of the columns must consist of row identifiers used as index.
+- `target_columns`: list of column names. Indicates values that the models will try to predict (the objectives of supervised learning). They will therefore *not* be used as input features to the models.
+- `index_columns`: list of column names. These columns are used to identify rows, therefore also *not* input features. They must be unique across the dataset (i.e., no two rows can have the same values in all index columns).
 
-- `display_name` and `description` are optional human-readable labels stored in the
-  resolved configuration.
-- `group_column` and `time_column` are accepted and validated, but the current
-  nested-CV planner does not pass them to the splitter. They are reserved for
-  group- or time-aware splitting; setting them does not yet change the folds.
-- Several target columns are supported by the data model. Whether a particular model
-  and metric accept a two-dimensional target depends on their implementation; check
-  this with `--preflight-only` before a long run.
+Additionally, the following fields can be optionally specified:
 
-## Defining a model
+- `display_name`: A human-readable name for the dataset, to be used in plots and tables. If not set, the dataset name is used.
+- `description`: A human-readable description of the dataset.
 
-Minimal:
+
+### Defining a model
+
+In the minimal example, the model was defined as:
 
 ```toml
 [models.logreg]
 import_path = "sklearn.linear_model.LogisticRegression"
 ```
 
-`import_path` must be a dotted path to an importable estimator class. With no
-parameters, the estimator's own defaults are used.
+Only one field is strictly required: `import_path`. It is a dotted path to an importable estimator class. The estimator must implement the scikit-learn estimator interface, i.e., it must have a `fit(X, y)` method and a `predict(X)` method.
 
-### Fixed and tuned parameters
+The following fields can be optionally specified:
 
-Add constructor arguments under `parameters`. A parameter without `distribution` is
-fixed; a parameter with a `distribution` is tuned by Optuna:
+- `display_name`: A human-readable name to be used in plots and tables.
+- `description`: A human-readable description.
+- `style = { color = "C0", marker = "o", linestyle = "-" }`: optional options to style the model in plots.
+- `preprocessors` and `wrappers`: lists of names of preprocessors and wrappers to apply to the estimator. Refer to section [Preprocessing and wrappers](#preprocessing-and-wrappers) for details.
+- `parameters`: optional dictionary of parameters to set in the estimator's constructor or to tune with Optuna. Refer to section [Fixed and tuned parameters](#fixed-and-tuned-parameters) for details.
+- `tuning`: optional tuning overrides for the model. Refer to section [Per-model tuning overrides](#per-model-tuning-overrides) for details.
 
+
+#### Fixed and tuned parameters
+
+Consider the following additional options in the configuration snippet:
 ```toml
-[models.logreg.parameters.max_iter]   # fixed
+[models.logreg]
+import_path = "sklearn.linear_model.LogisticRegression"
+
+[models.logreg.parameters.max_iter]
 default = 1000
 
-[models.logreg.parameters.C]          # tuned
+[models.logreg.parameters.C]
 default = 1.0
 distribution = "float"
 low = 1e-4
 high = 1e2
 log = true
 ```
+For clarity, notice that the model's entry in the TOML configuration will be parsed into the following Python dictionary:
 
-`default` is required and is the value used when no trial overrides it. A tuned
-parameter must have a default inside its range or choices.
+```python
+"logreg": {
+    "import_path": "sklearn.linear_model.LogisticRegression",
+    "parameters": {
+        "max_iter": {"default": 1000},
+        "C": {
+            "default": 1.0,
+            "distribution": "float",
+            "low": 1e-4,
+            "high": 1e2,
+            "log": True,
+        },
+    },
+}
+```
+For parameter `max_iter`, a single fixed value is specified to override the default in the estimator's constructor. Tuning is disabled for parameters with only a `default` value like `max_iter`.
+
+For the `C` parameter, besides the required `default` value, we also specify instructions for Optuna to tune it.  In this case, `C` is sampled from the range [1e-4, 1e2] on a log scale. The `default` value is still used if tuning is disabled. The available options are summarized in the table below:
 
 | `distribution` | Required fields | Optional fields |
 | --- | --- | --- |
 | `"float"` | `low`, `high` | `step` (positive), `log` (requires `low > 0`) |
 | `"int"` | `low`, `high` (integral) | `step` (default 1, integral), `log` (requires `low >= 1`) |
-| `"categorical"` | `choices` (non-empty), default in `choices` | - |
-
-`log = true` samples on a log scale and cannot be combined with `step`. Only
-declared parameters are passed to the estimator. A name that the estimator's
-constructor does not accept makes pipeline construction fail.
-
-### Full options
-
-- `display_name` and `description` are optional human-readable labels stored in the
-  resolved configuration.
-- `style = { color = "C0", marker = "o", linestyle = "-" }` is optional presentation
-  metadata stored with the model definition.
-- `preprocessors` and `wrappers` reference the tables described below.
+| `"categorical"` | `choices` (non-empty) | - |
 
 ### Preprocessing and wrappers
 
-Preprocessors are scikit-learn transformers fitted **inside each training fold** and
-applied in the listed order before the estimator. Define them once and reference them
-by name:
+In addition to the class specified in a model definition, we provide a shortcut for composing `scikit-learn` transformers (here called "preprocessors") and meta-estimators (here called "wrappers") into pipelines.
+
+Preprocessors and wrappers use the same `import_path` and `parameters` structure as models, but they live in their own sections of the configuration file: `[preprocessors]` and `[wrappers]`. Each model can then specify a list of preprocessor names and/or a list of wrapper names to apply to the estimator it loaded. Unlike models, preprocessors and wrappers do not have model-only fields such as `style` or per-model tuning overrides.
+
+Preprocessors must implement the scikit-learn transformer interface, i.e., they must have a `fit(X, y)` method and a `transform(X)` method. They are appended as steps in a `sklearn.pipeline.Pipeline` object, in the specified order, with the last step being the main model. For example, the following configuration snippet is equivalent to the following Python code:
 
 ```toml
+[preprocessors.mean_imputer]
+import_path = "sklearn.impute.SimpleImputer"
+parameters = { strategy = "mean" }
+
 [preprocessors.standard_scaler]
 import_path = "sklearn.preprocessing.StandardScaler"
 parameters = { with_mean = true, with_std = true }
 
 [models.logreg]
 import_path = "sklearn.linear_model.LogisticRegression"
-preprocessors = ["standard_scaler"]
+preprocessors = ["mean_imputer", "standard_scaler"]
 ```
 
-Wrappers are fixed meta-estimators such as `OneVsRestClassifier`. They are applied
-in list order around the base estimator:
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+
+model = Pipeline(
+    steps=[
+        ("mean_imputer", SimpleImputer(strategy="mean")),
+        ("standard_scaler", StandardScaler(with_mean=True, with_std=True)),
+        ("logreg", LogisticRegression()),
+    ]
+)
+```
+Wrappers receive the wrapped object through the constructor argument named by `estimator_argument` (default `"estimator"`), and must implement the same interface as the wrapped object (i.e., they must have a `fit(X, y)` method and a `predict(X)` or `transform(X)` method).
+
+For example, see how the following configuration is parsed:
 
 ```toml
 [wrappers.one_vs_rest]
@@ -211,13 +302,101 @@ import_path = "sklearn.linear_model.LogisticRegression"
 wrappers = ["one_vs_rest"]
 ```
 
-Wrapper parameters are fixed and must not set `estimator_argument`; tuned parameters
-always belong to the base estimator.
+```python
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.linear_model import LogisticRegression
+
+model = OneVsRestClassifier(estimator=LogisticRegression())
+```
+
+The main advantage of this approach is that it allows you to define reusable preprocessors and wrappers, and compose them with different models without having to write additional Python code for each combination.
+
+Preprocessors and wrappers are themselves composable: both accept `preprocessors`
+and `wrappers` lists, so a definition can pull in other definitions. The builder
+applies one rule to every definition:
+
+1. construct the base object from `import_path` and its parameters;
+2. apply its `wrappers` in order around that object;
+3. put its `preprocessors` in order before the result.
+
+For a model, this is `preprocessors -> wrappers -> estimator`. For a wrapper,
+preprocessors listed on that wrapper therefore run before the wrapper; they are not
+inserted inside the wrapped estimator. Definitions are resolved recursively, and
+unknown references and cycles are rejected when the configuration is loaded.
+
+For example:
+
+```toml
+[preprocessors.mean_imputer]
+import_path = "sklearn.impute.SimpleImputer"
+parameters = { strategy = "mean" }
+
+[preprocessors.standard_scaler]
+import_path = "sklearn.preprocessing.StandardScaler"
+parameters = { with_mean = true, with_std = true }
+preprocessors = ["mean_imputer"]
+
+[wrappers.one_vs_rest]
+import_path = "sklearn.multiclass.OneVsRestClassifier"
+estimator_argument = "estimator"
+preprocessors = ["standard_scaler"]
+
+[models.logreg]
+import_path = "sklearn.linear_model.LogisticRegression"
+wrappers = ["one_vs_rest"]
+```
+
+The model above is equivalent to:
+
+```python
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+model = Pipeline(
+    steps=[
+        ("mean_imputer", SimpleImputer(strategy="mean")),
+        ("standard_scaler", StandardScaler(with_mean=True, with_std=True)),
+        ("one_vs_rest", OneVsRestClassifier(estimator=LogisticRegression())),
+    ]
+)
+```
+
+#### Tuned preprocessor and wrapper parameters
+
+`parameters` on a preprocessor or wrapper are fixed constructor arguments. To tune
+one with Optuna, add it under `tuned_parameters`, using the same fields as model
+parameters:
+
+```toml
+[preprocessors.standard_scaler.tuned_parameters.with_mean]
+default = true
+distribution = "categorical"
+choices = [true, false]
+
+[wrappers.one_vs_rest.tuned_parameters.n_jobs]
+default = 1
+distribution = "int"
+low = 1
+high = 4
+step = 1
+```
+
+The final Optuna name is the component path joined with `__`: for a model
+preprocessor, `standard_scaler__with_mean`; for a preprocessor nested inside a
+wrapper, `one_vs_rest__standard_scaler__with_mean`. The pipeline plan uses the same
+mapping for sampling and construction, so the names always agree.
+
+Model parameters are declared directly under `[models.<name>.parameters]`; a model
+parameter is tuned when it has a `distribution`. Preprocessor and wrapper definitions
+separate fixed constructor values (`parameters`) from tuned values
+(`tuned_parameters`).
 
 ### Per-model tuning overrides
 
-An experiment sets the global tuning budget. A model can override its budget,
-sampler, pruner, seed, or storage, but not the tuning metric:
+A model can override tuning options defined in the experiment. See the section [Defining an experiment](#defining-an-experiment) for details on the tuning options.
 
 ```toml
 [models.logreg.tuning]
@@ -239,30 +418,32 @@ higher_is_better = true
 prediction_methods = ["predict"]
 ```
 
-The metric is any callable with this contract:
+A metric is any callable with this contract:
 
 ```text
-metric(y_true, prediction, **parameters) -> float
+metric(y_true, y_pred, **parameters) -> float
 ```
 
-`import_path` names the callable by dotted path and must be importable in the
-environment.
+In the configuration, the following fields are required:
 
+- `import_path` is the dotted path to import the callable from the environment.
 - `prediction_methods` is an ordered fallback list. The runner calls the first
-  method that exists on the fitted pipeline (`predict`, `predict_proba`,
-  `decision_function`, ...) and passes its output unchanged. The metric owns all
-  shape handling: select the positive-class column for binary probabilities, or
-  aggregate multi-output predictions. The runner does not adapt prediction shapes.
-- `higher_is_better` sets the optimization direction when this metric is the
-  experiment's tuning metric. It should also be correct for every metric used in
-  model comparisons.
-- `parameters` are fixed keyword arguments passed to the callable.
+  method that exists on the fitted model (`predict`, `predict_proba`,
+  `decision_function`, ...) and passes its output (unchanged) to the metric function.
+- `higher_is_better` sets the optimization direction for tuning and processing of the results.
 
-Metrics that need probabilities or scores usually configure a fallback:
+Further options are:
+
+- `display_name`: A human-readable name to be used in plots and tables.
+- `description`: A human-readable description.
+- `parameters` are fixed keyword arguments passed to the callable besides `y_true` and `y_pred`.
+
+Below is an example of AUROC with additional parameters to handle multiclass classification. The `average` and `multi_class` arguments are passed to the metric function, while the runner will call `predict_proba` or `decision_function` on the fitted model to get the predictions.
 
 ```toml
 [metrics.auroc]
 import_path = "sklearn.metrics.roc_auc_score"
+display_name = "AUROC"
 higher_is_better = true
 prediction_methods = ["predict_proba", "decision_function"]
 
@@ -270,18 +451,6 @@ prediction_methods = ["predict_proba", "decision_function"]
 average = "macro"
 multi_class = "ovr"
 ```
-
-### Full options
-
-- `display_name` and `description` are optional human-readable labels stored in the
-  resolved configuration.
-- The callable must return a finite scalar. The dynamic preflight calls every metric
-  on inner-fold data (never outer test rows) and fails on an import error, a missing
-  prediction method, a non-scalar result, or a non-finite value.
-- If a standard scikit-learn metric does not match the estimator output, write a
-  small wrapper and reference it by dotted path. `mlproject.evaluation.binary_auroc`
-  and `mlproject.evaluation.auroc` are tested examples.
-
 ## Bringing them together in an experiment
 
 The minimal example above already wires the blocks together: it defines a tuning

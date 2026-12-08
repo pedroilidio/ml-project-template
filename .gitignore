@@ -19,7 +19,8 @@ mlflow.db-*
 mlartifacts/
 mlruns/
 runs/
-/data/
+/data/*
+!/data/iris.csv
 .openml_cache/
 notebooks/.ipynb_checkpoints/
 

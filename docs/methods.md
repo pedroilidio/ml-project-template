@@ -33,6 +33,21 @@
 - Feature selection:
 - Resampling or weighting:
 
+### Pipeline composition and nested tuning
+
+Models, preprocessors, and wrappers are defined recursively. For each component the
+builder constructs the base object, applies its `wrappers` in order, and puts its
+`preprocessors` in order before the result. For a model this yields
+`preprocessors -> wrappers -> estimator`. Preprocessors remain inside the
+scikit-learn `Pipeline`, so they are fitted on training rows only.
+
+Preprocessors and wrappers may declare fixed constructor arguments (`parameters`) and
+Optuna search spaces (`tuned_parameters`). Tuned parameter names are path-qualified,
+for example `standard_scaler__with_mean` or
+`one_vs_rest__standard_scaler__with_mean`. The same component plan maps names for
+sampling and construction. Unknown references and reference cycles are rejected when
+the configuration is loaded.
+
 ## 5. Model and training
 
 - Estimator or pipeline:

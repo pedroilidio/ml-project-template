@@ -81,36 +81,6 @@ class DatasetSpec:
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
-class PreprocessorSpec:
-    """A fixed transformer that is fitted inside each training fold."""
-
-    import_path: str
-    parameters: Mapping[str, Any] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        _validate_import_path(self.import_path, "preprocessor")
-
-
-@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
-class WrapperSpec:
-    """A fixed estimator meta-wrapper such as OneVsRestClassifier.
-
-    ``estimator_argument`` names the constructor argument that receives the base
-    estimator. Most sklearn single-estimator wrappers use ``estimator``; a few use a
-    different name (for example ``regressor``).
-    """
-
-    import_path: str
-    estimator_argument: str = "estimator"
-    parameters: Mapping[str, Any] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        _validate_import_path(self.import_path, "wrapper")
-        if not self.estimator_argument.strip():
-            raise ValueError("wrapper estimator_argument must not be empty")
-
-
-@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
 class ParameterSpec:
     """A fixed constructor argument or a sampled hyperparameter.
 
@@ -202,6 +172,83 @@ class ParameterSpec:
             raise ValueError(f"default {self.default!r} must lie within [{self.low}, {self.high}]")
         if self.log and float(self.default) <= 0:
             raise ValueError("log-scale default must be > 0")
+
+
+def _validate_component_parameters(
+    parameters: Mapping[str, Any],
+    tuned_parameters: Mapping[str, ParameterSpec],
+    kind: str,
+) -> None:
+    if any(not name.strip() for name in (*parameters, *tuned_parameters)):
+        raise ValueError(f"{kind} parameter names must not be empty")
+    overlap = set(parameters) & set(tuned_parameters)
+    if overlap:
+        raise ValueError(f"{kind} parameters cannot be both fixed and tuned: {sorted(overlap)}")
+
+
+def _validate_names(items: tuple[str, ...], kind: str) -> None:
+    _validate_unique(items, kind)
+    if any(not item.strip() for item in items):
+        raise ValueError(f"{kind} must not contain empty names")
+
+
+@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
+class PreprocessorSpec:
+    """A transformer, its parameters, and optional nested components.
+
+    ``parameters`` are fixed constructor arguments. ``tuned_parameters`` are sampled
+    by Optuna. Nested ``preprocessors`` and ``wrappers`` are resolved recursively by
+    the pipeline builder.
+    """
+
+    import_path: str
+    parameters: Mapping[str, Any] = field(default_factory=dict)
+    tuned_parameters: Mapping[str, ParameterSpec] = field(default_factory=dict)
+    preprocessors: tuple[str, ...] = field(default_factory=tuple)
+    wrappers: tuple[str, ...] = field(default_factory=tuple)
+
+    def __post_init__(self) -> None:
+        _validate_import_path(self.import_path, "preprocessor")
+        _validate_component_parameters(self.parameters, self.tuned_parameters, "preprocessor")
+        _validate_names(self.preprocessors, "preprocessor preprocessors")
+        _validate_names(self.wrappers, "preprocessor wrappers")
+
+
+@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
+class WrapperSpec:
+    """A meta-estimator, its parameters, and optional nested components.
+
+    ``estimator_argument`` names the constructor argument that receives the wrapped
+    object. Most sklearn single-estimator wrappers use ``estimator``; a few use a
+    different name (for example ``regressor``).
+
+    ``parameters`` are fixed constructor arguments and ``tuned_parameters`` are
+    sampled by Optuna. Neither may set ``estimator_argument``: the builder supplies
+    that argument with the wrapped object.
+    """
+
+    import_path: str
+    estimator_argument: str = "estimator"
+    parameters: Mapping[str, Any] = field(default_factory=dict)
+    tuned_parameters: Mapping[str, ParameterSpec] = field(default_factory=dict)
+    preprocessors: tuple[str, ...] = field(default_factory=tuple)
+    wrappers: tuple[str, ...] = field(default_factory=tuple)
+
+    def __post_init__(self) -> None:
+        _validate_import_path(self.import_path, "wrapper")
+        if not self.estimator_argument.strip():
+            raise ValueError("wrapper estimator_argument must not be empty")
+        _validate_component_parameters(self.parameters, self.tuned_parameters, "wrapper")
+        _validate_names(self.preprocessors, "wrapper preprocessors")
+        _validate_names(self.wrappers, "wrapper wrappers")
+        if (
+            self.estimator_argument in self.parameters
+            or self.estimator_argument in self.tuned_parameters
+        ):
+            raise ValueError(
+                "wrapper parameters must not set its estimator argument "
+                f"{self.estimator_argument!r}"
+            )
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)

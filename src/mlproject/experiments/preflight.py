@@ -49,13 +49,18 @@ class PreflightReport:
     checks: tuple[PreflightCheck, ...]
 
 
-def _sample_configuration(model, seed: int) -> dict[str, Any]:
+def _sample_configuration(
+    model,
+    seed: int,
+    preprocessors,
+    wrappers,
+) -> dict[str, Any]:
     study = optuna.create_study(
         direction="maximize",
         sampler=optuna.samplers.RandomSampler(seed=seed),
     )
     trial = study.ask()
-    return sample_parameters(trial, model)
+    return sample_parameters(trial, model, preprocessors, wrappers)
 
 
 def run_preflight(prepared: PreparedExperiment, *, dynamic: bool = True) -> PreflightReport:
@@ -79,6 +84,8 @@ def run_preflight(prepared: PreparedExperiment, *, dynamic: bool = True) -> Pref
             model_name: _sample_configuration(
                 config.models[model_name],
                 resolve_tuning(experiment.tuning, config.models[model_name].tuning).seed,
+                config.preprocessors,
+                config.wrappers,
             )
             for model_name in selection.models
         }

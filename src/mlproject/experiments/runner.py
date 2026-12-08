@@ -188,6 +188,8 @@ def run_experiment(
                     study_name=study_name,
                     direction=direction,
                     metadata=metadata,
+                    preprocessors=config.preprocessors,
+                    wrappers=config.wrappers,
                 )
 
                 pipeline = build_pipeline(

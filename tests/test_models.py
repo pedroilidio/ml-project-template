@@ -5,8 +5,11 @@ from typing import Any
 
 import numpy as np
 import pytest
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.multiclass import OneVsRestClassifier
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from mlproject.config import (
@@ -133,3 +136,126 @@ def test_repository_models_build_pipelines() -> None:
     for model in config.models.values():
         pipeline = build_pipeline(model, config.preprocessors, config.wrappers)
         assert pipeline.steps[-1][0] == "model"
+
+
+def test_nested_preprocessors_are_applied_in_order() -> None:
+    X, y = binary_data()
+    preprocessors = {
+        "imputer": PreprocessorSpec(
+            import_path="sklearn.impute.SimpleImputer",
+            parameters={"strategy": "mean"},
+        ),
+        "scaler": PreprocessorSpec(
+            import_path="sklearn.preprocessing.StandardScaler",
+            preprocessors=("imputer",),
+        ),
+    }
+
+    pipeline = build_pipeline(
+        logistic_model(preprocessors=("scaler",)),
+        preprocessors,
+        {},
+    )
+    pipeline.fit(X, y)
+
+    scaler_component = pipeline.named_steps["scaler"]
+    assert isinstance(scaler_component, Pipeline)
+    assert [name for name, _ in scaler_component.steps] == ["imputer", "model"]
+    assert isinstance(scaler_component.named_steps["imputer"], SimpleImputer)
+    assert isinstance(scaler_component.named_steps["model"], StandardScaler)
+    assert pipeline.predict(X).shape == (X.shape[0],)
+
+
+def test_wrapper_preprocessors_run_before_the_wrapper() -> None:
+    X, y = binary_data()
+    wrappers = {
+        "ovr": WrapperSpec(
+            import_path="sklearn.multiclass.OneVsRestClassifier",
+            preprocessors=("scaler",),
+        ),
+    }
+
+    pipeline = build_pipeline(
+        logistic_model(wrappers=("ovr",)),
+        PREPROCESSORS,
+        wrappers,
+    )
+
+    final = pipeline.named_steps["model"]
+    assert isinstance(final, Pipeline)
+    assert [name for name, _ in final.steps] == ["scaler", "model"]
+    assert isinstance(final.named_steps["scaler"], StandardScaler)
+    assert isinstance(final.named_steps["model"], OneVsRestClassifier)
+
+    pipeline.fit(X, y)
+    assert pipeline.predict(X).shape == (X.shape[0],)
+
+
+def test_nested_wrappers_wrap_the_base_in_order() -> None:
+    wrappers = {
+        "ovr": WrapperSpec(
+            import_path="sklearn.multiclass.OneVsRestClassifier",
+            wrappers=("calibrated",),
+        ),
+        "calibrated": WrapperSpec(import_path="sklearn.calibration.CalibratedClassifierCV"),
+    }
+
+    pipeline = build_pipeline(
+        logistic_model(wrappers=("ovr",)),
+        PREPROCESSORS,
+        wrappers,
+    )
+
+    final = pipeline.named_steps["model"]
+    assert isinstance(final, CalibratedClassifierCV)
+    assert isinstance(final.estimator, OneVsRestClassifier)
+    assert isinstance(final.estimator.estimator, LogisticRegression)
+
+
+def test_nested_tuned_parameters_reach_their_components() -> None:
+    preprocessors = {
+        "scaler": PreprocessorSpec(
+            import_path="sklearn.preprocessing.StandardScaler",
+            tuned_parameters={
+                "with_mean": ParameterSpec(
+                    default=True,
+                    distribution="categorical",
+                    choices=(True, False),
+                )
+            },
+        ),
+    }
+    wrappers = {
+        "ovr": WrapperSpec(
+            import_path="sklearn.multiclass.OneVsRestClassifier",
+            tuned_parameters={
+                "n_jobs": ParameterSpec(
+                    default=1,
+                    distribution="int",
+                    low=1,
+                    high=4,
+                    step=1,
+                )
+            },
+        ),
+    }
+
+    pipeline = build_pipeline(
+        logistic_model(preprocessors=("scaler",), wrappers=("ovr",)),
+        preprocessors,
+        wrappers,
+        parameters={"scaler__with_mean": False, "ovr__n_jobs": 3},
+    )
+
+    assert pipeline.named_steps["scaler"].with_mean is False
+    assert pipeline.named_steps["model"].n_jobs == 3
+
+
+def test_unknown_nested_parameter_override_is_rejected() -> None:
+    with pytest.raises(ModelError, match="unknown parameters"):
+        build_pipeline(
+            logistic_model(preprocessors=("scaler",)),
+            PREPROCESSORS,
+            {},
+            parameters={"scaler__missing": 1},
+        )
