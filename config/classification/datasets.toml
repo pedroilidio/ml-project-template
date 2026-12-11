@@ -1,0 +1,37 @@
+[datasets.iris]
+display_name = "Iris"
+path_csv = "data/examples/iris.csv"
+target_columns = ["species"]
+index_columns = ["row_id"]
+
+# Optional: You can provide a description for the dataset.
+description = """The Iris flower dataset is a classic dataset in machine learning and
+statistics. It contains measurements of sepal length, sepal width, petal length, and
+petal width for three species of iris flowers: Setosa, Versicolor, and Virginica. The
+dataset is often used for classification tasks and is widely used for educational
+purposes."""
+
+[datasets.wine]
+path_csv = "data/raw/benchmark/wine.csv"
+target_columns = ["target"]
+index_columns = ["row_id"]
+
+[datasets.diabetes]
+path_csv = "data/raw/benchmark/diabetes.csv"
+target_columns = ["target"]
+index_columns = ["row_id"]
+
+[datasets.ionosphere]
+path_csv = "data/raw/benchmark/ionosphere.csv"
+target_columns = ["target"]
+index_columns = ["row_id"]
+
+[datasets.vehicle]
+path_csv = "data/raw/benchmark/vehicle.csv"
+target_columns = ["target"]
+index_columns = ["row_id"]
+
+[datasets.segment]
+path_csv = "data/raw/benchmark/segment.csv"
+target_columns = ["target"]
+index_columns = ["row_id"]

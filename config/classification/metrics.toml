@@ -1,0 +1,115 @@
+# Scalar classification metrics exposed by scikit-learn. Non-scalar outputs
+# (confusion matrices, reports, curves) are intentionally excluded because the
+# template metric contract returns one finite float. Binary-only metrics such as
+# brier_score_loss and average_precision_score are omitted so the same metric set can
+# be evaluated on the multiclass datasets as well.
+
+[metrics.accuracy]
+import_path = "sklearn.metrics.accuracy_score"
+display_name = "Accuracy"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.balanced_accuracy]
+import_path = "sklearn.metrics.balanced_accuracy_score"
+display_name = "Balanced accuracy"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.f1_macro]
+import_path = "sklearn.metrics.f1_score"
+display_name = "Macro F1"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.f1_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.fbeta_macro]
+import_path = "sklearn.metrics.fbeta_score"
+display_name = "Macro F-beta (beta=2)"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.fbeta_macro.parameters]
+beta = 2.0
+average = "macro"
+zero_division = 0
+
+[metrics.precision_macro]
+import_path = "sklearn.metrics.precision_score"
+display_name = "Macro precision"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.precision_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.recall_macro]
+import_path = "sklearn.metrics.recall_score"
+display_name = "Macro recall"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.recall_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.jaccard_macro]
+import_path = "sklearn.metrics.jaccard_score"
+display_name = "Macro Jaccard"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.jaccard_macro.parameters]
+average = "macro"
+zero_division = 0
+
+[metrics.matthews]
+import_path = "sklearn.metrics.matthews_corrcoef"
+display_name = "Matthews correlation coefficient"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.cohen_kappa]
+import_path = "sklearn.metrics.cohen_kappa_score"
+display_name = "Cohen's kappa"
+higher_is_better = true
+prediction_methods = ["predict"]
+
+[metrics.hamming_loss]
+import_path = "sklearn.metrics.hamming_loss"
+display_name = "Hamming loss"
+higher_is_better = false
+prediction_methods = ["predict"]
+
+[metrics.zero_one_loss]
+import_path = "sklearn.metrics.zero_one_loss"
+display_name = "Zero-one loss"
+higher_is_better = false
+prediction_methods = ["predict"]
+
+[metrics.log_loss]
+import_path = "sklearn.metrics.log_loss"
+display_name = "Log loss"
+higher_is_better = false
+prediction_methods = ["predict_proba"]
+
+[metrics.d2_log_loss]
+import_path = "sklearn.metrics.d2_log_loss_score"
+display_name = "D2 log-loss score"
+higher_is_better = true
+prediction_methods = ["predict_proba"]
+
+[metrics.auroc]
+import_path = "mlproject.evaluation.auroc"
+display_name = "AUROC"
+description = "Binary or multiclass AUROC with a direct metric callable."
+higher_is_better = true
+prediction_methods = ["predict_proba", "decision_function"]
+
+[metrics.auroc.parameters]
+average = "macro"
+multi_class = "ovr"

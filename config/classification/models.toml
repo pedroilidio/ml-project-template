@@ -38,7 +38,7 @@ default = 100
 [models.random_forest.parameters.max_samples]
 default = 1.0
 distribution = "categorical"
-choices = ["sqrt", "log", 0.5, 1.0]
+choices = [0.5, 0.75, 1.0]
 
 [models.random_forest.parameters.max_depth]
 default = 15

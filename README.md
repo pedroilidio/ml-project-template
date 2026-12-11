@@ -15,6 +15,7 @@ graph LR
     R["Metrics"] --> E
 ```
 
+## Getting started
 The basic workflow becomes:
 
 1. Add the CSV files containing your datasets, and the python code for your models, and metrics.
@@ -25,39 +26,11 @@ If models and metrics are taken from existing libraries, it becomes even simpler
 
 The runner will load your defined objects and execute a nested cross-validation protocol. It will tune hyperparameters within each outer fold using Optuna, optimizing for the best average scores across the inner folds. The best hyperparameters are then used to retrain the model on the outer training partition. Outer fold scores are averaged for the final analyses, so that the final reported scores always consider a single data point per model-dataset pair.
 
-## Repository layout
+### Setup
 
-```text
-config/<root>/           # one recursively merged configuration per root
-src/mlproject/           # single namespace package
-  config/                # typed configuration specs and loader
-    specs/               # grouped configuration specs
-  pipeline/              # component plan and sklearn pipeline builder
-  models/                # project-specific model implementations
-  preprocessors/         # project-specific transformers
-  wrappers/              # project-specific meta-estimators
-  tracking/              # MLflow tracking and run metadata
-  data/                  # dataset loading, row identity, split planning
-  evaluation/            # metric evaluation and aggregation
-  plotting/              # FigureSpec/TableSpec base, styles, figures
-  tuning/                # Optuna sampling, study helpers, and plots
-  experiments/           # nested-CV preflight, runner, and orchestration
-tests/                   # fast unit tests
-  integration/           # MLflow integration tests, excluded by default
-scripts/                 # thin CLI entry points
-notebooks/               # exploration only
-docs/                    # methods notes, method changes, templates
-data/
-  examples/              # small tracked datasets used by the examples
-  raw/                   # gitignored original data
-  processed/             # gitignored generated data
-mlflow.db                # gitignored MLflow SQLite tracking store
-mlruns/                  # gitignored MLflow artifacts
-runs/                    # gitignored Optuna databases and scratch
-reports/                 # curated manuscript figures and tables
-```
+#### Cloning and branching
 
-## Setup
+#### Configuring MLFlow server on GitLab
 
 The recommended setup uses `uv`, which installs the exact versions recorded in
 `uv.lock`. Refer to the [uv documentation](https://docs.astral.sh/uv/getting-started/installation/)
@@ -85,7 +58,7 @@ install them separately:
 python -m pip install pytest ruff
 ```
 
-### Tracking setup
+#### Tracking setup
 
 Shared runs use the KU Leuven GitLab MLflow server. Copy the tracked environment
 template and fill in the project ID and access token:
@@ -217,6 +190,38 @@ You can then use the command below to run the experiment:
 ```bash
 uv sync
 uv run --env-file .env python scripts/run_experiment.py --config config/minimal
+```
+
+## Full repository layout
+
+```text
+config/<root>/           # one recursively merged configuration per root
+src/mlproject/           # single namespace package
+  config/                # typed configuration specs and loader
+    specs/               # grouped configuration specs
+  pipeline/              # component plan and sklearn pipeline builder
+  models/                # project-specific model implementations
+  preprocessors/         # project-specific transformers
+  wrappers/              # project-specific meta-estimators
+  tracking/              # MLflow tracking and run metadata
+  data/                  # dataset loading, row identity, split planning
+  evaluation/            # metric evaluation and aggregation
+  plotting/              # FigureSpec/TableSpec base, styles, figures
+  tuning/                # Optuna sampling, study helpers, and plots
+  experiments/           # nested-CV preflight, runner, and orchestration
+tests/                   # fast unit tests
+  integration/           # MLflow integration tests, excluded by default
+scripts/                 # thin CLI entry points
+notebooks/               # exploration only
+docs/                    # methods notes, method changes, templates
+data/
+  examples/              # small tracked datasets used by the examples
+  raw/                   # gitignored original data
+  processed/             # gitignored generated data
+mlflow.db                # gitignored MLflow SQLite tracking store
+mlruns/                  # gitignored MLflow artifacts
+runs/                    # gitignored Optuna databases and scratch
+reports/                 # curated manuscript figures and tables
 ```
 
 ## Detailed configuration instructions
@@ -576,7 +581,7 @@ geometry, pipelines, metrics, and a training-only smoke fit.
 ## Configuration
 
 Configurations in this repository live under `config/`. `config/main/`,
-`config/minimal/`, `config/benchmark/`, and `config/tabpfn/` are separate
+`config/classification/`, `config/minimal/`, `config/benchmark/`, and `config/tabpfn/` are separate
 configuration roots. A root may be a directory, which is searched recursively, or a
 single `.toml` file. Every file below the selected root is deep-merged into one
 namespace. Filenames are irrelevant; table headers define the schema. Duplicate keys
@@ -655,9 +660,9 @@ uv run pytest tests/integration
 
 [notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb) is an interactive
 single-model template. It references `PrototypeClassifier` from
-`src/mlproject/models/`, reuses the benchmark datasets and outer/inner CV objects
-from `config/benchmark/`, and writes scratch Optuna studies to
-`runs/quick_prototype/`.
+`src/mlproject/models/`, reuses the datasets, outer/inner CV objects, preprocessors,
+and all classification metrics from `config/classification/`, and uses temporary
+Optuna storage.
 
 ### TabPFN example
 
