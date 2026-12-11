@@ -219,7 +219,7 @@ def _validate_references(config: ProjectConfig) -> None:
         resolve_experiment_selection(config, experiment, experiment_name)
 
 
-def load_config(config_path: Path | str = "config/main") -> ProjectConfig:
+def load_config(config_path: Path | str = "config/classification") -> ProjectConfig:
     """Load, merge, validate, and cross-check the project configuration."""
 
     raw = load_toml_files(config_path)

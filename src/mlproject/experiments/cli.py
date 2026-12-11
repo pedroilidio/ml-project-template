@@ -17,8 +17,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run a configured ML experiment.")
     parser.add_argument(
         "--config",
-        default="config/main",
-        help="Configuration file or directory (default: config/main).",
+        default="config/classification",
+        help="Configuration file or directory (default: config/classification).",
     )
     parser.add_argument(
         "--experiment",

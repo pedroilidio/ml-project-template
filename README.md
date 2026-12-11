@@ -694,7 +694,7 @@ datasets with twelve metrics. Download the datasets to `data/raw/benchmark/` and
 the complete example:
 
 ```bash
-uv run python scripts/examples/download_benchmark_data.py
+uv run --extra examples python scripts/examples/download_benchmark_data.py
 uv run --env-file .env python scripts/examples/run_model_comparison.py
 ```
 
@@ -771,7 +771,7 @@ tracking URI in the job:
 
 ```yaml
 experiment:
-  image: python:3.12
+  image: python:3.15
   variables:
     MLFLOW_TRACKING_URI: "https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow"
   script:

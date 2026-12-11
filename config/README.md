@@ -7,11 +7,11 @@ README for setup and GitLab CI instructions.
 Select one configuration root at a time:
 
 ```bash
-uv run python -c 'from mlproject.config import load_config; print(load_config("config/main"))'
+uv run python -c 'from mlproject.config import load_config; print(load_config("config/classification"))'
 uv run python -c 'from mlproject.config import load_config; print(load_config("config/minimal"))'
 ```
 
-- `config/main/` is the full example.
+- `config/classification/` is the full example.
 - `config/minimal/` is a single-file smoke configuration.
 - `config/benchmark/` is the multi-dataset benchmark example.
 - `config/tabpfn/` is a TabPFN example; install `tabpfn` separately before running it.

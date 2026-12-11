@@ -131,7 +131,7 @@ def test_wrapper_receives_the_base_estimator() -> None:
 
 def test_repository_models_build_pipelines() -> None:
     repository_root = Path(__file__).resolve().parents[1]
-    config = load_config(repository_root / "config/main")
+    config = load_config(repository_root / "config/classification")
 
     for model in config.models.values():
         pipeline = build_pipeline(model, config.preprocessors, config.wrappers)

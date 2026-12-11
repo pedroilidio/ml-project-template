@@ -47,7 +47,7 @@ primary comparison metric is accuracy; the other configured metrics are descript
 ## Command
 
 ```bash
-uv run python scripts/examples/download_benchmark_data.py
+uv run --extra examples python scripts/examples/download_benchmark_data.py
 uv run python scripts/examples/run_model_comparison.py
 ```
 

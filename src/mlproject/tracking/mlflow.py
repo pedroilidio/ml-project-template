@@ -94,7 +94,7 @@ def git_metadata() -> dict[str, str]:
                 check=True,
             ).stdout.strip()
         )
-    except (OSError, subprocess.CalledProcessError):
+    except OSError, subprocess.CalledProcessError:
         return {"git_commit": "unknown", "git_dirty": "unknown"}
     return {"git_commit": commit, "git_dirty": str(dirty).lower()}
 

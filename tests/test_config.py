@@ -427,7 +427,7 @@ default = 1.0
 def test_repository_configuration_roots_load() -> None:
     repository_root = Path(__file__).resolve().parents[1]
 
-    main = load_config(repository_root / "config/main")
+    main = load_config(repository_root / "config/classification")
     minimal = load_config(repository_root / "config/minimal")
     tabpfn = load_config(repository_root / "config/tabpfn")
 
