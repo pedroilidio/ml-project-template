@@ -15,9 +15,9 @@ graph TD
     R["Metrics"] --> E
 ```
 > [!NOTE]
-> Read at least the [Getting started](#getting-started) section through
+> Please make sure to read at least the [Getting started](#getting-started) section until
 > [Detailed instructions](#detailed-instructions). The detailed instructions are
-> optional reference material.
+> optional reference material, if you'd like more information.
 
 ## Getting started
 The basic workflow becomes:
@@ -34,11 +34,11 @@ The runner will load your defined objects and execute a nested cross-validation 
 
 #### Cloning and branching
 
-Clone the repository, replacing `<group>/<project>` with the project's information:
+Clone this repository:
 
 ```bash
-git clone git@gitlab.kuleuven.be:<group>/<project>.git
-cd <project>
+git clone git@gitlab.kuleuven.be:kor-itec/ml/tfm-master-thesis.git
+cd tfm-master-thesis
 ```
 
 Create a branch to work on your changes:
@@ -49,7 +49,7 @@ git switch -c <your name or r/u number>
 
 > [!NOTE]
 > **Git conventions:** The main branch is protected and requires merge requests.
-> Work in your own branch, optionally creating further branches for specific changes.
+> Pleae work in your own branch, optionally creating further branches for specific changes.
 
 
 #### Configuring MLflow server on GitLab
@@ -58,21 +58,20 @@ We recommend using the GitLab-hosted MLflow server for tracking experiments. Thi
 
 To set up the tracking server, you need to:
 
-1. Find the numeric project ID on the GitLab project page.
-2. Create an access token with the `api` scope (in your [User Settings](https://gitlab.kuleuven.be/-/user_settings/personal_access_tokens)).
-3. Copy the environment template and restrict its permissions:
+1. Create an access token with the `api` scope (in your [User Settings](https://gitlab.kuleuven.be/-/user_settings/personal_access_tokens)).
+2. Copy the environment template and restrict its permissions:
    ```bash
    cp .env.example .env
    chmod 600 .env
    ```
 
-4. Set the project ID and token in `.env`:
+3. Set the token in `.env` (the project ID is `39363` for this repository):
    ```text
-   MLFLOW_TRACKING_URI=https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow
+   MLFLOW_TRACKING_URI=https://gitlab.kuleuven.be/api/v4/projects/39363/ml/mlflow
    MLFLOW_TRACKING_TOKEN=<access_token>
    ```
 
-5. Run commands with the environment file:
+4. Later, make sure to include the environment file in your `uv` commands:
    ```bash
    uv run --env-file .env python scripts/run_experiment.py --config config/classification
    ```
