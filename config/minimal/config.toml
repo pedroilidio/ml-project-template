@@ -7,7 +7,7 @@ index_columns = ["row_id"]
 [models.logreg]
 import_path = "sklearn.linear_model.LogisticRegression"
 
-[models.logreg.parameters.C]
+[models.logreg.parameters.alpha]
 default = 1.0
 distribution = "float"
 low = 1e-4

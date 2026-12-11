@@ -1,7 +1,7 @@
 [datasets.iris]
 display_name = "Iris"
 path_csv = "data/examples/iris.csv"
-target_columns = ["species"]
+target_columns = ["target"]
 index_columns = ["row_id"]
 
 # Optional: You can provide a description for the dataset.
@@ -12,26 +12,26 @@ dataset is often used for classification tasks and is widely used for educationa
 purposes."""
 
 [datasets.wine]
-path_csv = "data/raw/benchmark/wine.csv"
+path_csv = "data/examples/wine.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.diabetes]
-path_csv = "data/raw/benchmark/diabetes.csv"
+path_csv = "data/examples/diabetes.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.ionosphere]
-path_csv = "data/raw/benchmark/ionosphere.csv"
+path_csv = "data/examples/ionosphere.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.vehicle]
-path_csv = "data/raw/benchmark/vehicle.csv"
+path_csv = "data/examples/vehicle.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]
 
 [datasets.segment]
-path_csv = "data/raw/benchmark/segment.csv"
+path_csv = "data/examples/segment.csv"
 target_columns = ["target"]
 index_columns = ["row_id"]

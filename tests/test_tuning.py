@@ -98,11 +98,11 @@ def test_resolve_tuning_applies_model_overrides() -> None:
 
 
 def test_study_name_includes_model_repeat_and_fold() -> None:
-    assert format_study_name("main", "logreg", outer_fold=3, outer_repeat=1) == (
+    assert format_study_name("classification", "logreg", outer_fold=3, outer_repeat=1) == (
         "main__logreg__outer-r01_fold03"
     )
     assert (
-        format_study_name("main", "logreg", outer_fold=3, outer_repeat=1, dataset_name="iris")
+        format_study_name("classification", "logreg", outer_fold=3, outer_repeat=1, dataset_name="iris")
         == "main__iris__logreg__outer-r01_fold03"
     )
 

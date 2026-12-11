@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "A reproducible research template for machine learning experiments."
 requires-python = ">=3.15"
 dependencies = [
+    "ipykernel>=7.4.0",
     "matplotlib>=3.9",
     "mlflow>=2.20",
     "numpy>=1.26",

@@ -6,7 +6,7 @@
 | Author | Pedro Ilídio |
 | Status | approved |
 | Decision owner | Pedro Ilídio |
-| Related experiment or issue | `experiments.main` (iris smoke example); future project experiments |
+| Related experiment or issue | `experiments.classification` (iris smoke example); future project experiments |
 | Related proposal(s) | None |
 | Implementation target | `src/mlproject/data`, `src/mlproject/models`, `src/mlproject/evaluation`, `src/mlproject/experiments` |
 
@@ -292,4 +292,4 @@ If approved, implement the change and then add `report.md` to this folder using 
 
 ## Appendix
 
-No pilot outputs yet. The current `data/iris.csv` and `experiments.main` configuration are a smoke-test fixture, not a scientific result.
+No pilot outputs yet. The current `data/iris.csv` and `experiments.classification` configuration are a smoke-test fixture, not a scientific result.

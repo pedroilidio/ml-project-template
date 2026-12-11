@@ -408,7 +408,7 @@ project prefix in every import.
   dataclasses for validation. Do not hand-roll nested type checks.
 - Configuration files must be `.toml` files. The loader accepts one configuration
   root, either a single `.toml` file or a directory searched recursively, and
-  deep-merges every file below it into one namespace. `config/main` is the default
+  deep-merges every file below it into one namespace. `config/classification` is the default
   root. Each selected root is one coherent configuration; do not point the loader at
   a parent such as `config/` that contains several complete roots.
 - Therefore use TOML headers to specify functionality. Filenames are indifferent and

@@ -298,7 +298,7 @@ import_path = "sklearn.linear_model.LogisticRegression"
 [models.logreg.parameters.max_iter]
 default = 1000
 
-[models.logreg.parameters.C]
+[models.logreg.parameters.alpha]
 default = 1.0
 distribution = "float"
 low = 1e-4
@@ -324,7 +324,7 @@ For clarity, notice that the model's entry in the TOML configuration will be par
 ```
 For parameter `max_iter`, a single fixed value is specified to override the default in the estimator's constructor. Tuning is disabled for parameters with only a `default` value like `max_iter`.
 
-For the `C` parameter, besides the required `default` value, we also specify instructions for Optuna to tune it.  In this case, `C` is sampled from the range [1e-4, 1e2] on a log scale. The `default` value is still used if tuning is disabled. The available options are summarized in the table below:
+For the `alpha` parameter, besides the required `default` value, we also specify instructions for Optuna to tune it.  In this case, `alpha` is sampled from the range [1e-4, 1e2] on a log scale. The `default` value is still used if tuning is disabled. The available options are summarized in the table below:
 
 | `distribution` | Required fields | Optional fields |
 | --- | --- | --- |
@@ -553,7 +553,7 @@ configuration root and runs every combination. To restrict it, add exactly one o
 `only` or `exclude`; for example, in the fuller `config/classification` root:
 
 ```toml
-[experiments.main.only]
+[experiments.classification.only]
 models = ["logreg"]
 datasets = ["iris"]
 metrics = ["accuracy", "auroc"]
@@ -614,7 +614,7 @@ from mlproject.config import load_config
 
 config = load_config("config/classification")
 dataset = config.datasets["iris"]
-experiment = config.experiments["main"]
+experiment = config.experiments["classification"]
 ```
 
 The merged configuration is validated into frozen dataclasses. Cross-references are
@@ -642,7 +642,7 @@ known models, datasets, and metrics, and the tuning metric must be selected.
 runs preflight, then runs nested CV and logs to MLflow:
 
 ```bash
-uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment main
+uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment classification
 ```
 
 Use `--preflight-only` to run the checks without the experiment. `--no-preflight`
@@ -740,7 +740,7 @@ project ID and an access token with the `api` scope and at least the Developer r
 export MLFLOW_TRACKING_URI="https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow"
 export MLFLOW_TRACKING_TOKEN="<access_token>"
 
-uv run python scripts/run_experiment.py --config config/classification --experiment main
+uv run python scripts/run_experiment.py --config config/classification --experiment classification
 ```
 
 For KU Leuven GitLab, use `https://gitlab.kuleuven.be`; for GitLab.com, use
@@ -758,7 +758,7 @@ chmod 600 .env
 Then load it explicitly when running commands:
 
 ```bash
-uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment main
+uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment classification
 ```
 
 `uv run` does not read `.env` automatically. Use `--env-file .env` (or set
@@ -777,7 +777,7 @@ experiment:
   script:
     - pip install uv
     - uv sync --frozen
-    - uv run python scripts/run_experiment.py --config config/classification --experiment main
+    - uv run python scripts/run_experiment.py --config config/classification --experiment classification
 ```
 
 See [GitLab's MLflow client compatibility documentation](https://docs.gitlab.com/user/project/ml/experiment_tracking/mlflow_client/).
@@ -802,7 +802,7 @@ from mlproject.config import load_config
 from mlproject.tuning import run_study
 
 config = load_config("config/classification")
-spec = config.experiments["main"].tuning
+spec = config.experiments["classification"].tuning
 
 
 def objective(trial: optuna.Trial) -> float:

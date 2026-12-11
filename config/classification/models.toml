@@ -9,7 +9,7 @@ wrappers = []
 [models.logreg.tuning]
 n_trials = 100
 
-[models.logreg.parameters.C]
+[models.logreg.parameters.alpha]
 default = 1.0
 distribution = "float"
 low = 1e-4
