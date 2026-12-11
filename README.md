@@ -9,11 +9,15 @@ The main goal is to provide a simple way of adding models, datasets, and metrics
 The template is centered around these three reusable building blocks (datasets, models, and metrics), that are collected together in an experiment:
 
 ```mermaid
-graph LR
+graph TD
     D["Datasets"] --> E["Experiment"]
     M["Models"] --> E
     R["Metrics"] --> E
 ```
+> [!NOTE]
+> Read at least the [Getting started](#getting-started) section through
+> [Detailed instructions](#detailed-instructions). The detailed instructions are
+> optional reference material.
 
 ## Getting started
 The basic workflow becomes:
@@ -43,8 +47,9 @@ Create a branch to work on your changes:
 git switch -c <your name or r/u number>
 ```
 
->[!note] Git conventions:
->By convention, the main branch is protected and requires merge requests. Please work in your own branch with your name, optionally creating further branches from it to work on specific changes.
+> [!NOTE]
+> **Git conventions:** The main branch is protected and requires merge requests.
+> Work in your own branch, optionally creating further branches for specific changes.
 
 
 #### Configuring MLflow server on GitLab
@@ -87,8 +92,8 @@ uv sync
 
 We use [TOML](https://toml.io) for configuration files.
 
-> [!note] Why TOML?
-> TOML is a simple, human-readable format that avoids many of the [pitfalls of YAML](https://ruuda.nl/2023/the-yaml-document-from-hell). Python has been progressively adopting TOML for configuration, e.g., it is now the default format for `pyproject.toml` and `uv.lock`.
+> [!NOTE]
+> **Why TOML?** TOML is a simple, human-readable format that avoids many of the [pitfalls of YAML](https://ruuda.nl/2023/the-yaml-document-from-hell). Python has been progressively adopting TOML for configuration, e.g., it is now the default format for `pyproject.toml` and `uv.lock`.
 
 In TOML, key-value pairs are separated by an equals sign (`=`) and nested dictionaries can be defined with dotted names. For example, the following TOML snippet is parsed into a Python dictionary as shown:
 
@@ -196,6 +201,12 @@ You can then use the command below to run the experiment:
 uv sync
 uv run --env-file .env python scripts/run_experiment.py --config config/minimal
 ```
+
+### Quick prototyping
+
+[notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb) runs a single-model,
+nested-CV prototype using the classification configuration. Use it to try a model or
+parameter space quickly without running the full multi-model benchmark.
 
 ## Detailed instructions
 
@@ -661,14 +672,6 @@ uv run ruff format .
 ```bash
 uv run pytest tests/integration
 ```
-
-#### Quick prototyping
-
-[notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb) is an interactive
-single-model template. It references `PrototypeClassifier` from
-`src/mlproject/models/`, reuses the datasets, outer/inner CV objects, preprocessors,
-and all classification metrics from `config/classification/`, and uses temporary
-Optuna storage.
 
 #### TabPFN example
 
