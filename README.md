@@ -30,7 +30,63 @@ The runner will load your defined objects and execute a nested cross-validation 
 
 #### Cloning and branching
 
-#### Configuring MLFlow server on GitLab
+Clone the repository, replacing `<group>/<project>` with your GitLab path:
+
+```bash
+git clone git@gitlab.kuleuven.be:<group>/<project>.git
+cd <project>
+```
+
+Create a short-lived branch for each change:
+
+```bash
+git switch -c feature/short-description
+# edit files
+git add <files>
+git commit -m "short description"
+git push -u origin feature/short-description
+```
+
+Keep the branch current and open a merge request:
+
+```bash
+git fetch origin
+git rebase origin/main
+git push --force-with-lease
+```
+
+Use `--force-with-lease` only on your own branch. Do not commit `.env`, `data/`, `runs/`, `mlruns/`, or `mlflow.db`.
+
+#### Configuring MLflow server on GitLab
+
+GitLab exposes an MLflow-compatible endpoint for each project.
+
+1. Find the numeric project ID on the GitLab project page.
+2. Create a personal, project, or group access token with the `api` scope and at
+   least the Developer role.
+3. Copy the environment template and restrict its permissions:
+
+   ```bash
+   cp .env.example .env
+   chmod 600 .env
+   ```
+
+4. Set the project ID and token in `.env`:
+
+   ```text
+   MLFLOW_TRACKING_URI=https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow
+   MLFLOW_TRACKING_TOKEN=<access_token>
+   ```
+
+5. Run commands with the environment file:
+
+   ```bash
+   uv run --env-file .env python scripts/run_experiment.py --config config/classification
+   ```
+
+Never commit `.env` or the token. In GitLab CI, store `MLFLOW_TRACKING_TOKEN` as a
+masked CI/CD variable. See [GitLab-hosted MLflow](#gitlab-hosted-mlflow) for the full
+URI, CI, and artifact caveats.
 
 The recommended setup uses `uv`, which installs the exact versions recorded in
 `uv.lock`. Refer to the [uv documentation](https://docs.astral.sh/uv/getting-started/installation/)
@@ -79,8 +135,8 @@ MLflow.
 
 We use [TOML](https://toml.io) for configuration files.
 
-> [!note]
-> **Why TOML?** TOML is a simple, human-readable format that avoids many of the [pitfalls of YAML](https://ruuda.nl/2023/the-yaml-document-from-hell). Python has been progressively adopting TOML for configuration, e.g., it is now the default format for `pyproject.toml` and `uv.lock`.
+> [!note] Why TOML?
+> TOML is a simple, human-readable format that avoids many of the [pitfalls of YAML](https://ruuda.nl/2023/the-yaml-document-from-hell). Python has been progressively adopting TOML for configuration, e.g., it is now the default format for `pyproject.toml` and `uv.lock`.
 
 In TOML, key-value pairs are separated by an equals sign (`=`) and nested dictionaries can be defined with dotted names. For example, the following TOML snippet is parsed into a Python dictionary as shown:
 
