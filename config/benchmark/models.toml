@@ -4,7 +4,7 @@ import_path = "sklearn.linear_model.LogisticRegression"
 preprocessors = ["imputer", "standard_scaler"]
 style = { color = "C0", marker = "o" }
 
-[models.logreg.parameters.C]
+[models.logreg.parameters.alpha]
 default = 1.0
 distribution = "float"
 low = 1e-3
@@ -64,7 +64,7 @@ import_path = "sklearn.svm.SVC"
 preprocessors = ["imputer", "standard_scaler"]
 style = { color = "C3", marker = "D" }
 
-[models.svm.parameters.C]
+[models.svm.parameters.alpha]
 default = 1.0
 distribution = "float"
 low = 1e-2

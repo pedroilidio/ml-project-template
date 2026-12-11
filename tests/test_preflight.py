@@ -9,10 +9,10 @@ def test_preflight_static_checks_only(tmp_path: Path, project_factory) -> None:
     config_path = project_factory()
     config = load_config(config_path)
 
-    prepared = prepare_experiment(config, "main", root=tmp_path)
+    prepared = prepare_experiment(config, "classification", root=tmp_path)
     report = run_preflight(prepared, dynamic=False)
 
-    assert report.experiment_name == "main"
+    assert report.experiment_name == "classification"
     assert report.models == ("logreg",)
     assert report.datasets == ("example",)
     assert report.metrics == ("accuracy",)
@@ -23,7 +23,7 @@ def test_preflight_dynamic_check_scores_training_only_data(tmp_path: Path, proje
     config_path = project_factory()
     config = load_config(config_path)
 
-    prepared = prepare_experiment(config, "main", root=tmp_path)
+    prepared = prepare_experiment(config, "classification", root=tmp_path)
     report = run_preflight(prepared, dynamic=True)
 
     assert len(report.checks) == 1

@@ -43,7 +43,7 @@ def test_parameter_sampling_returns_defaults_and_tuned_values() -> None:
     assert captured["solver"] in {"lbfgs", "liblinear"}
 
     pipeline = build_pipeline(model, {}, {}, parameters=captured)
-    assert captured["C"] == pipeline.named_steps["model"].C
+    assert captured["C"] == pipeline.named_steps["model"].alpha
     assert captured["solver"] == pipeline.named_steps["model"].solver
 
 

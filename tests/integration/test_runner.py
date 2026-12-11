@@ -48,7 +48,7 @@ def test_run_and_log_creates_parent_and_nested_runs(
     tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     monkeypatch.chdir(tmp_path)
 
-    prepared = prepare_experiment(config, "main", root=tmp_path)
+    prepared = prepare_experiment(config, "classification", root=tmp_path)
     tracked = run_and_log(
         prepared,
         tracking_uri=tracking_uri,
@@ -56,7 +56,7 @@ def test_run_and_log_creates_parent_and_nested_runs(
     )
 
     client = mlflow.MlflowClient(tracking_uri=tracking_uri)
-    experiment = client.get_experiment_by_name("main")
+    experiment = client.get_experiment_by_name("classification")
     assert experiment is not None
     runs = client.search_runs(experiment_ids=[experiment.experiment_id])
     parents = [run for run in runs if "mlflow.parentRunId" not in run.data.tags]
@@ -102,11 +102,11 @@ def test_fold_artifacts_are_not_uploaded_by_default(
     tracking_uri = f"sqlite:///{tmp_path / 'mlflow-no-predictions.db'}"
     monkeypatch.chdir(tmp_path)
 
-    prepared = prepare_experiment(config, "main", root=tmp_path)
+    prepared = prepare_experiment(config, "classification", root=tmp_path)
     tracked = run_and_log(prepared, tracking_uri=tracking_uri)
 
     client = mlflow.MlflowClient(tracking_uri=tracking_uri)
-    experiment = client.get_experiment_by_name("main")
+    experiment = client.get_experiment_by_name("classification")
     assert experiment is not None
     runs = client.search_runs(experiment_ids=[experiment.experiment_id])
     nested = [run for run in runs if "mlflow.parentRunId" in run.data.tags]

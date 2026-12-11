@@ -57,11 +57,11 @@ index_columns = ["row_id"]
 import_path = "sklearn.linear_model.LogisticRegression"
 
 {"".join(metric_blocks)}
-[experiments.main]
+[experiments.classification]
 kind = "nested_cross_validation"
 task_type = "classification"
 
-[experiments.main.tuning]
+[experiments.classification.tuning]
 metric = "accuracy"
 n_trials = {n_trials}
 sampler = "random"
@@ -69,11 +69,11 @@ pruner = "none"
 seed = 0
 storage = "sqlite:///{tmp_path / "optuna.db"}"
 
-[experiments.main.cross_validation.outer]
+[experiments.classification.cross_validation.outer]
 import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = {{ n_splits = 2, shuffle = true, random_state = 0 }}
 
-[experiments.main.cross_validation.inner]
+[experiments.classification.cross_validation.inner]
 import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = {{ n_splits = 2, shuffle = true, random_state = 0 }}
 """

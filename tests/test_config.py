@@ -40,7 +40,7 @@ style = { color = "C0", marker = "o" }
 [models.logreg.tuning]
 n_trials = 3
 
-[models.logreg.parameters.C]
+[models.logreg.parameters.alpha]
 default = 1.0
 distribution = "float"
 low = 1e-4
@@ -64,20 +64,20 @@ prediction_methods = ["predict_proba", "decision_function"]
 average = "macro"
 multi_class = "ovr"
 
-[experiments.main]
+[experiments.classification]
 kind = "nested_cross_validation"
 task_type = "classification"
 
-[experiments.main.tuning]
+[experiments.classification.tuning]
 metric = "accuracy"
 n_trials = 3
 storage = "sqlite:///runs/optuna/main.db"
 
-[experiments.main.cross_validation.outer]
+[experiments.classification.cross_validation.outer]
 import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = { n_splits = 5, shuffle = true, random_state = 1729 }
 
-[experiments.main.cross_validation.inner]
+[experiments.classification.cross_validation.inner]
 import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = { n_splits = 5, shuffle = true, random_state = 1729 }
 
@@ -105,9 +105,9 @@ def test_load_and_merge_config(tmp_path: Path) -> None:
     assert config.models["logreg"].tuning is not None
     assert config.models["logreg"].tuning.n_trials == 3
     assert config.metrics["auroc"].parameters["multi_class"] == "ovr"
-    assert config.experiments["main"].tuning.metric == "accuracy"
-    assert config.experiments["main"].cross_validation.outer.import_path.endswith("StratifiedKFold")
-    selection = resolve_experiment_selection(config, config.experiments["main"], "main")
+    assert config.experiments["classification"].tuning.metric == "accuracy"
+    assert config.experiments["classification"].cross_validation.outer.import_path.endswith("StratifiedKFold")
+    selection = resolve_experiment_selection(config, config.experiments["classification"], "classification")
     assert selection.models == ("logreg",)
     assert selection.datasets == ("example",)
     assert selection.metrics == ("accuracy", "auroc")
@@ -157,7 +157,7 @@ import_path = "sklearn.linear_model.LogisticRegression"
 
 
 def test_sibling_config_roots_are_loaded_separately(tmp_path: Path) -> None:
-    main = tmp_path / "main"
+    main = tmp_path / "classification"
     minimal = tmp_path / "minimal"
     main.mkdir()
     minimal.mkdir()
@@ -179,7 +179,7 @@ import_path = "sklearn.linear_model.LogisticRegression"
 
 
 def test_parent_with_conflicting_roots_reports_duplicate_keys(tmp_path: Path) -> None:
-    main = tmp_path / "main"
+    main = tmp_path / "classification"
     minimal = tmp_path / "minimal"
     main.mkdir()
     minimal.mkdir()
@@ -229,7 +229,7 @@ def test_missing_directory_is_an_error(tmp_path: Path) -> None:
 def test_only_selection_rejects_unknown_model(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
-        BASE_CONFIG + '\n[experiments.main.only]\nmodels = ["missing"]\n',
+        BASE_CONFIG + '\n[experiments.classification.only]\nmodels = ["missing"]\n',
     )
 
     with pytest.raises(ConfigError, match="only selects unknown models"):
@@ -239,7 +239,7 @@ def test_only_selection_rejects_unknown_model(tmp_path: Path) -> None:
 def test_exclude_selection_rejects_unknown_metric(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
-        BASE_CONFIG + '\n[experiments.main.exclude]\nmetrics = ["missing"]\n',
+        BASE_CONFIG + '\n[experiments.classification.exclude]\nmetrics = ["missing"]\n',
     )
 
     with pytest.raises(ConfigError, match="excludes unknown metrics"):
@@ -249,7 +249,7 @@ def test_exclude_selection_rejects_unknown_metric(tmp_path: Path) -> None:
 def test_selection_names_must_be_unique(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
-        BASE_CONFIG + '\n[experiments.main.only]\nmetrics = ["accuracy", "accuracy"]\n',
+        BASE_CONFIG + '\n[experiments.classification.only]\nmetrics = ["accuracy", "accuracy"]\n',
     )
 
     with pytest.raises(ConfigError, match="validation failed"):
@@ -259,11 +259,11 @@ def test_selection_names_must_be_unique(tmp_path: Path) -> None:
 def test_only_selection_defaults_omitted_dimensions_to_all(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
-        BASE_CONFIG + '\n[experiments.main.only]\nmetrics = ["accuracy"]\n',
+        BASE_CONFIG + '\n[experiments.classification.only]\nmetrics = ["accuracy"]\n',
     )
 
     config = load_config(tmp_path)
-    selection = resolve_experiment_selection(config, config.experiments["main"], "main")
+    selection = resolve_experiment_selection(config, config.experiments["classification"], "classification")
 
     assert selection.models == ("logreg",)
     assert selection.datasets == ("example",)
@@ -273,11 +273,11 @@ def test_only_selection_defaults_omitted_dimensions_to_all(tmp_path: Path) -> No
 def test_exclude_selection_removes_names(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
-        BASE_CONFIG + '\n[experiments.main.exclude]\nmetrics = ["auroc"]\n',
+        BASE_CONFIG + '\n[experiments.classification.exclude]\nmetrics = ["auroc"]\n',
     )
 
     config = load_config(tmp_path)
-    selection = resolve_experiment_selection(config, config.experiments["main"], "main")
+    selection = resolve_experiment_selection(config, config.experiments["classification"], "classification")
 
     assert selection.metrics == ("accuracy",)
 
@@ -286,8 +286,8 @@ def test_only_and_exclude_are_mutually_exclusive(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
         BASE_CONFIG
-        + '\n[experiments.main.only]\nmodels = ["logreg"]\n'
-        + '\n[experiments.main.exclude]\nmetrics = ["auroc"]\n',
+        + '\n[experiments.classification.only]\nmodels = ["logreg"]\n'
+        + '\n[experiments.classification.exclude]\nmetrics = ["auroc"]\n',
     )
 
     with pytest.raises(ConfigError, match="cannot define both"):
@@ -297,7 +297,7 @@ def test_only_and_exclude_are_mutually_exclusive(tmp_path: Path) -> None:
 def test_excluding_the_only_dataset_is_rejected(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
-        BASE_CONFIG + '\n[experiments.main.exclude]\ndatasets = ["example"]\n',
+        BASE_CONFIG + '\n[experiments.classification.exclude]\ndatasets = ["example"]\n',
     )
 
     with pytest.raises(ConfigError, match="has no datasets"):
@@ -317,7 +317,7 @@ def test_unknown_model_preprocessor_is_rejected(tmp_path: Path) -> None:
 def test_tuning_metric_must_be_in_effective_metrics(tmp_path: Path) -> None:
     write(
         tmp_path / "main.toml",
-        BASE_CONFIG + '\n[experiments.main.only]\nmetrics = ["auroc"]\n',
+        BASE_CONFIG + '\n[experiments.classification.only]\nmetrics = ["auroc"]\n',
     )
 
     with pytest.raises(ConfigError, match="not in its effective metrics"):
@@ -413,7 +413,7 @@ def test_minimal_config_with_no_experiments_is_valid(tmp_path: Path) -> None:
 [models.example]
 import_path = "sklearn.linear_model.LogisticRegression"
 
-[models.example.parameters.C]
+[models.example.parameters.alpha]
 default = 1.0
 """,
     )
@@ -432,9 +432,9 @@ def test_repository_configuration_roots_load() -> None:
     tabpfn = load_config(repository_root / "config/tabpfn")
 
     assert "iris" in main.datasets
-    assert "main" in main.experiments
-    main_selection = resolve_experiment_selection(main, main.experiments["main"], "main")
-    assert main.experiments["main"].tuning.metric in main_selection.metrics
+    assert "classification" in main.experiments
+    main_selection = resolve_experiment_selection(main, main.experiments["classification"], "classification")
+    assert main.experiments["classification"].tuning.metric in main_selection.metrics
     assert "minimal" in minimal.experiments
     minimal_selection = resolve_experiment_selection(
         minimal, minimal.experiments["minimal"], "minimal"

@@ -62,7 +62,7 @@ def test_build_pipeline_orders_preprocessing_and_model() -> None:
     assert [name for name, _ in pipeline.steps] == ["scaler", "model"]
     assert isinstance(pipeline.named_steps["scaler"], StandardScaler)
     assert isinstance(pipeline.named_steps["model"], LogisticRegression)
-    assert pipeline.named_steps["model"].C == 1.0
+    assert pipeline.named_steps["model"].alpha == 1.0
     assert pipeline.named_steps["model"].max_iter == 1000
     assert "model__C" in pipeline.get_params()
 
@@ -79,7 +79,7 @@ def test_parameter_override_reaches_the_base_estimator() -> None:
         parameters={"C": 0.25},
     )
 
-    assert pipeline.named_steps["model"].C == 0.25
+    assert pipeline.named_steps["model"].alpha == 0.25
     assert pipeline.named_steps["model"].max_iter == 1000
 
 
@@ -123,7 +123,7 @@ def test_wrapper_receives_the_base_estimator() -> None:
 
     assert isinstance(final, OneVsRestClassifier)
     assert isinstance(final.estimator, LogisticRegression)
-    assert final.estimator.C == 0.25
+    assert final.estimator.alpha == 0.25
 
     pipeline.fit(X, y)
     assert pipeline.predict(X).shape == (X.shape[0],)
