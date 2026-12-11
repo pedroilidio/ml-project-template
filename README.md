@@ -654,9 +654,10 @@ uv run pytest tests/integration
 ### Quick prototyping
 
 [notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb) is an interactive
-template: define an estimator in the notebook, select a few benchmark datasets and a
-row limit, and run the same nested-CV runner. It reads the benchmark data from
-`data/raw/benchmark/` and writes scratch files to `runs/quick_prototype/`.
+single-model template. It references `PrototypeClassifier` from
+`src/mlproject/models/`, reuses the benchmark datasets and outer/inner CV objects
+from `config/benchmark/`, and writes scratch Optuna studies to
+`runs/quick_prototype/`.
 
 ### TabPFN example
 
@@ -688,10 +689,8 @@ The comparison script runs nested CV, creates MLflow runs, computes the Friedman
 Nemenyi tests with `scikit-posthocs`, and writes the critical-difference diagram and
 summary tables to `reports/benchmark/`. See
 [docs/experiments/benchmark.md](docs/experiments/benchmark.md) for the result and
-interpretation. A standalone, configuration-free walkthrough is in
-[notebooks/minimal_example.ipynb](notebooks/minimal_example.ipynb). A plain
-scikit-learn/Optuna version is in
-[notebooks/minimal_sklearn_optuna.ipynb](notebooks/minimal_sklearn_optuna.ipynb).
+interpretation. For a minimal single-model walkthrough, see
+[notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb).
 
 ## Tracking
 
