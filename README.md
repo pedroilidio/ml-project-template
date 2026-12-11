@@ -30,63 +30,49 @@ The runner will load your defined objects and execute a nested cross-validation 
 
 #### Cloning and branching
 
-Clone the repository, replacing `<group>/<project>` with your GitLab path:
+Clone the repository, replacing `<group>/<project>` with the project's information:
 
 ```bash
 git clone git@gitlab.kuleuven.be:<group>/<project>.git
 cd <project>
 ```
 
-Create a short-lived branch for each change:
+Create a branch to work on your changes:
 
 ```bash
-git switch -c feature/short-description
-# edit files
-git add <files>
-git commit -m "short description"
-git push -u origin feature/short-description
+git switch -c <your name or r/u number>
 ```
 
-Keep the branch current and open a merge request:
+>[!note] Git conventions:
+>By convention, the main branch is protected and requires merge requests. Please work in your own branch with your name, optionally creating further branches from it to work on specific changes.
 
-```bash
-git fetch origin
-git rebase origin/main
-git push --force-with-lease
-```
-
-Use `--force-with-lease` only on your own branch. Do not commit `.env`, `data/`, `runs/`, `mlruns/`, or `mlflow.db`.
 
 #### Configuring MLflow server on GitLab
 
-GitLab exposes an MLflow-compatible endpoint for each project.
+We recommend using the GitLab-hosted MLflow server for tracking experiments. This way all results are stored in a central location, avoiding the trouble of merging multiple databases (e.g. if running some jobs on the server and others in your local machine). It also makes results already available to all team members.
+
+To set up the tracking server, you need to:
 
 1. Find the numeric project ID on the GitLab project page.
-2. Create a personal, project, or group access token with the `api` scope and at
-   least the Developer role.
+2. Create an access token with the `api` scope (in your [User Settings](https://gitlab.kuleuven.be/-/user_settings/personal_access_tokens)).
 3. Copy the environment template and restrict its permissions:
-
    ```bash
    cp .env.example .env
    chmod 600 .env
    ```
 
 4. Set the project ID and token in `.env`:
-
    ```text
    MLFLOW_TRACKING_URI=https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow
    MLFLOW_TRACKING_TOKEN=<access_token>
    ```
 
 5. Run commands with the environment file:
-
    ```bash
    uv run --env-file .env python scripts/run_experiment.py --config config/classification
    ```
 
-Never commit `.env` or the token. In GitLab CI, store `MLFLOW_TRACKING_TOKEN` as a
-masked CI/CD variable. See [GitLab-hosted MLflow](#gitlab-hosted-mlflow) for the full
-URI, CI, and artifact caveats.
+#### Set up the Python environment
 
 The recommended setup uses `uv`, which installs the exact versions recorded in
 `uv.lock`. Refer to the [uv documentation](https://docs.astral.sh/uv/getting-started/installation/)
@@ -97,41 +83,7 @@ install the dependencies with:
 uv sync
 ```
 
-Alternatively, you can use `pip` with a virtual environment:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate  # or .venv\Scripts\activate on Windows
-python -m pip install --upgrade pip
-python -m pip install -e .
-```
-
-The pip route resolves dependencies from `pyproject.toml`; it is not lock-pinned, so
-`uv sync` is preferable for reproducibility. To run the development tools with pip,
-install them separately:
-
-```bash
-python -m pip install pytest ruff
-```
-
-#### Tracking setup
-
-Shared runs use the KU Leuven GitLab MLflow server. Copy the tracked environment
-template and fill in the project ID and access token:
-
-```bash
-cp .env.example .env
-chmod 600 .env
-```
-
-Run experiment commands with `uv run --env-file .env` (see
-[GitLab-hosted MLflow](#gitlab-hosted-mlflow)). If you only need an offline run,
-omit `--env-file` and MLflow falls back to the local `sqlite:///mlflow.db`.
-
-Do not put `MLFLOW_TRACKING_TOKEN` in TOML; the resolved configuration is logged to
-MLflow.
-
-## Basic configuration
+### Basic configuration
 
 We use [TOML](https://toml.io) for configuration files.
 
@@ -234,13 +186,10 @@ import_path = "sklearn.model_selection.StratifiedKFold"
 parameters = { n_splits = 2, shuffle = true, random_state = 0 }
 ```
 
-## Running the minimal example
+### Running the minimal example
 
-This minimal configuration and example data are shipped with this repository at [config/minimal/config.toml](config/minimal/config.toml) and [data/examples/iris.csv](data/examples/iris.csv), respectively. The data file can be regenerated with:
+This minimal configuration and example data are shipped with this repository at [config/minimal/config.toml](config/minimal/config.toml) and [data/examples/iris.csv](data/examples/iris.csv), respectively.
 
-```bash
-uv run python scripts/data/make_example_data.py
-```
 You can then use the command below to run the experiment:
 
 ```bash
@@ -248,7 +197,9 @@ uv sync
 uv run --env-file .env python scripts/run_experiment.py --config config/minimal
 ```
 
-## Full repository layout
+## Detailed instructions
+
+### Full repository layout
 
 ```text
 config/<root>/           # one recursively merged configuration per root
@@ -280,9 +231,9 @@ runs/                    # gitignored Optuna databases and scratch
 reports/                 # curated manuscript figures and tables
 ```
 
-## Detailed configuration instructions
+### Detailed configuration
 
-### Defining a dataset
+#### Defining a dataset
 
 In the minimal example above, the dataset is defined as:
 
@@ -306,7 +257,7 @@ Additionally, the following fields can be optionally specified:
 - `description`: A human-readable description of the dataset.
 
 
-### Defining a model
+#### Defining a model
 
 In the minimal example, the model was defined as:
 
@@ -327,7 +278,7 @@ The following fields can be optionally specified:
 - `tuning`: optional tuning overrides for the model. Refer to section [Per-model tuning overrides](#per-model-tuning-overrides) for details.
 
 
-#### Fixed and tuned parameters
+##### Fixed and tuned parameters
 
 Consider the following additional options in the configuration snippet:
 ```toml
@@ -371,7 +322,7 @@ For the `C` parameter, besides the required `default` value, we also specify ins
 | `"int"` | `low`, `high` (integral) | `step` (default 1, integral), `log` (requires `low >= 1`) |
 | `"categorical"` | `choices` (non-empty) | - |
 
-### Preprocessing and wrappers
+#### Preprocessing and wrappers
 
 In addition to the class specified in a model definition, we provide a shortcut for composing `scikit-learn` transformers (here called "preprocessors") and meta-estimators (here called "wrappers") into pipelines.
 
@@ -497,7 +448,7 @@ model = Pipeline(
 )
 ```
 
-#### Tuning preprocessor and wrapper parameters
+##### Tuning preprocessor and wrapper parameters
 
 Every parameter in a `parameters` table is a specification with a required
 `default`. Add `distribution` (and its fields) to tune it with Optuna:
@@ -525,7 +476,7 @@ preprocessor, `standard_scaler__with_mean`; for a preprocessor nested inside a
 wrapper, `one_vs_rest__standard_scaler__with_mean`. The pipeline plan uses the same
 mapping for sampling and construction, so the names always agree.
 
-### Per-model tuning overrides
+#### Per-model tuning overrides
 
 A model can override tuning options defined in the experiment. See the section [Defining an experiment](#defining-an-experiment) for details on the tuning options.
 
@@ -538,7 +489,7 @@ seed = 0
 storage = "sqlite:///runs/optuna/logreg.db"
 ```
 
-## Defining a metric
+#### Defining a metric
 
 Minimal:
 
@@ -582,14 +533,14 @@ prediction_methods = ["predict_proba", "decision_function"]
 average = "macro"
 multi_class = "ovr"
 ```
-## Bringing them together in an experiment
+#### Defining an experiment
 
 The minimal example above already wires the blocks together: it defines a tuning
 metric and budget, plus the outer and inner splitters.
 
 With no selection table, the experiment uses every model, dataset, and metric in the
 configuration root and runs every combination. To restrict it, add exactly one of
-`only` or `exclude`; for example, in the fuller `config/main` root:
+`only` or `exclude`; for example, in the fuller `config/classification` root:
 
 ```toml
 [experiments.main.only]
@@ -615,7 +566,7 @@ folds only, and outer test rows are never used for tuning. Configuration loading
 checks names and cross-references; the preflight additionally checks imports, split
 geometry, pipelines, metrics, and a training-only smoke fit.
 
-### Full options
+##### Full options
 
 - `kind` is currently `"nested_cross_validation"` (the default and only supported
   kind).
@@ -634,11 +585,10 @@ geometry, pipelines, metrics, and a training-only smoke fit.
 - `environment_variables` is accepted and recorded with the resolved configuration,
   but the runner does not apply it yet. Set thread limits in the shell or CI.
 
-## Configuration
+### Configuration roots
 
-Configurations in this repository live under `config/`. `config/main/`,
-`config/classification/`, `config/minimal/`, `config/benchmark/`, and `config/tabpfn/` are separate
-configuration roots. A root may be a directory, which is searched recursively, or a
+Configurations in this repository live under `config/`. `config/classification/`, `config/minimal/`, `config/benchmark/`, and
+`config/tabpfn/` are separate configuration roots. A root may be a directory, which is searched recursively, or a
 single `.toml` file. Every file below the selected root is deep-merged into one
 namespace. Filenames are irrelevant; table headers define the schema. Duplicate keys
 across files are errors, and unknown keys are rejected.
@@ -652,7 +602,7 @@ Load a root in Python:
 ```python
 from mlproject.config import load_config
 
-config = load_config("config/main")
+config = load_config("config/classification")
 dataset = config.datasets["iris"]
 experiment = config.experiments["main"]
 ```
@@ -661,7 +611,7 @@ The merged configuration is validated into frozen dataclasses. Cross-references 
 checked: model preprocessors and wrappers must exist, experiment selections must name
 known models, datasets, and metrics, and the tuning metric must be selected.
 
-## Adding project-specific code
+### Adding project-specific code
 
 - Put model classes in `src/mlproject/models/`, transform them with
   `import_path = "mlproject.models.my_model.MyModel"`.
@@ -676,13 +626,13 @@ known models, datasets, and metrics, and the tuning metric must be selected.
 - Do not put implementations in `config/`, `scripts/`, or `notebooks/`. Tests belong
   under `tests/`, mirroring the package that owns the code.
 
-## Running experiments
+### Running experiments
 
 `scripts/run_experiment.py` loads one configuration root, prepares one experiment,
 runs preflight, then runs nested CV and logs to MLflow:
 
 ```bash
-uv run --env-file .env python scripts/run_experiment.py --config config/main --experiment main
+uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment main
 ```
 
 Use `--preflight-only` to run the checks without the experiment. `--no-preflight`
@@ -712,7 +662,7 @@ uv run ruff format .
 uv run pytest tests/integration
 ```
 
-### Quick prototyping
+#### Quick prototyping
 
 [notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb) is an interactive
 single-model template. It references `PrototypeClassifier` from
@@ -720,7 +670,7 @@ single-model template. It references `PrototypeClassifier` from
 and all classification metrics from `config/classification/`, and uses temporary
 Optuna storage.
 
-### TabPFN example
+#### TabPFN example
 
 `config/tabpfn/` is a minimal TabPFN classifier configuration on the tracked Iris
 example, using a CPU backend. TabPFN is intentionally not a project dependency;
@@ -735,7 +685,7 @@ uv run --env-file .env python scripts/run_experiment.py --config config/tabpfn
 The first TabPFN run may download pretrained model weights. Remove this root or leave
 it unused if you do not use TabPFN.
 
-### Benchmark and critical-difference example
+#### Benchmark and critical-difference example
 
 `config/benchmark/` compares five scikit-learn classifiers over ten small OpenML
 datasets with twelve metrics. Download the datasets to `data/raw/benchmark/` and run
@@ -753,7 +703,7 @@ summary tables to `reports/benchmark/`. See
 interpretation. For a minimal single-model walkthrough, see
 [notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb).
 
-## Tracking
+### Tracking
 
 MLflow is the source of truth for runs. Log the resolved config, metrics, figures,
 tables, and dataset provenance explicitly:
@@ -762,7 +712,7 @@ tables, and dataset provenance explicitly:
 from mlproject.config import load_config
 from mlproject.tracking import log_config, log_environment, start_run
 
-config = load_config("config/main")
+config = load_config("config/classification")
 
 with start_run("my_experiment", run_name="baseline", tags={"kind": "model_comparison"}):
     log_environment()
@@ -779,7 +729,7 @@ Inspect runs with the local MLflow UI:
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-### GitLab-hosted MLflow
+#### GitLab-hosted MLflow
 
 GitLab projects expose an MLflow-compatible tracking endpoint. Set the numeric
 project ID and an access token with the `api` scope and at least the Developer role:
@@ -788,7 +738,7 @@ project ID and an access token with the `api` scope and at least the Developer r
 export MLFLOW_TRACKING_URI="https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow"
 export MLFLOW_TRACKING_TOKEN="<access_token>"
 
-uv run python scripts/run_experiment.py --config config/main --experiment main
+uv run python scripts/run_experiment.py --config config/classification --experiment main
 ```
 
 For KU Leuven GitLab, use `https://gitlab.kuleuven.be`; for GitLab.com, use
@@ -806,7 +756,7 @@ chmod 600 .env
 Then load it explicitly when running commands:
 
 ```bash
-uv run --env-file .env python scripts/run_experiment.py --config config/main --experiment main
+uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment main
 ```
 
 `uv run` does not read `.env` automatically. Use `--env-file .env` (or set
@@ -825,7 +775,7 @@ experiment:
   script:
     - pip install uv
     - uv sync --frozen
-    - uv run python scripts/run_experiment.py --config config/main --experiment main
+    - uv run python scripts/run_experiment.py --config config/classification --experiment main
 ```
 
 See [GitLab's MLflow client compatibility documentation](https://docs.gitlab.com/user/project/ml/experiment_tracking/mlflow_client/).
@@ -836,7 +786,7 @@ prediction uploads are opt-in with `--upload-artifacts`; when enabled on GitLab,
 predictions are packaged as a single `predictions.zip` per fold because nested
 artifact directories and `log_table` are not fully supported.
 
-## Tuning
+### Tuning
 
 The nested-CV runner already tunes every model on the inner folds. For custom
 objectives, use Optuna `Study` objects through `mlproject.tuning`; do not write custom
@@ -849,7 +799,7 @@ import optuna
 from mlproject.config import load_config
 from mlproject.tuning import run_study
 
-config = load_config("config/main")
+config = load_config("config/classification")
 spec = config.experiments["main"].tuning
 
 
@@ -861,7 +811,7 @@ def objective(trial: optuna.Trial) -> float:
 result = run_study(spec, objective, study_name="example", direction="maximize")
 ```
 
-## Plotting
+### Plotting
 
 Figures and tables are declarative frozen dataclasses. The base helpers handle facet
 iteration, stable filenames, and saving. Keep rendering separate from MLflow logging.
@@ -875,7 +825,7 @@ for subset, info in iter_subsets(results, spec.facet_by):
     save_figure(figure, spec, info, "reports/figures")
 ```
 
-## Documentation
+### Documentation
 
 - `docs/methods.md` is the canonical current methodology.
 - `docs/method_changes/` records proposals and post-implementation reports.
