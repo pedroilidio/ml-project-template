@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Method workflow tracker",
+    "description": "Shows method revisions and experiments from the configured repository or another DSH workspace in a read-only page.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -86,6 +86,9 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py packet <record-id> 
   --gate pre-approval|design|code|finalization --request "<user request>"
 python .agents/skills/method-docs/scripts/method_docs_cli.py bib --check
 python .agents/skills/method-docs/scripts/method_docs_cli.py schema method_revision
+python .agents/skills/method-docs/scripts/method_docs_cli.py workflow --json
+python .agents/skills/method-docs/scripts/method_docs_cli.py source \
+  --path docs/methods/<method-id>/description.md --json
 ```
 
 - `context` prints current state, structural notes, claims, and allowed next
@@ -95,6 +98,13 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py schema method_revis
 - `bib` checks duplicate/unknown citation keys and basic BibTeX fields; it does
   not verify bibliographic truth.
 - `schema` prints one type's exact fields from the Pydantic models.
+- `workflow` prints the read-only facts used by the DSH workflow tracker:
+  titles, status histories, review summaries, experiment briefs, record
+  relationships, paths, allowed transitions, and structural notes.
+- `source` reads one text file referenced by the validated workflow view, for
+  example a record, current-view file, implementation file, report, or report
+  manifest. It rejects paths outside that set, paths that leave the repository,
+  non-UTF-8 files, and files over the inspection limit.
 
 These commands report facts. They do not set statuses, approve gates, or replace
 the workflow skills.

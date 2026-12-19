@@ -1,0 +1,3 @@
+- insert:
+    - id: mlproject-workflow-tracker
+      name: '@local/mlproject-workflow-tracker'

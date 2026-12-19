@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from .loader import load_documentation
 from .packet import build_packet, packet_prompt, resolve_packet_target
 from .scaffold import create_experiment, create_revision
 from .schema import render_schema, render_schema_json
+from .workflow import build_workflow_view, read_workflow_source, render_workflow_view
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 
@@ -90,6 +92,36 @@ def _schema(args: argparse.Namespace) -> int:
         print(str(error), file=sys.stderr)
         return 1
     print(output, end="")
+    return 0
+
+
+def _workflow(args: argparse.Namespace) -> int:
+    try:
+        index = _load(args.repo_root)
+        view = build_workflow_view(index, args.repo_root)
+    except (DocumentationError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    print(render_workflow_view(view, json_output=args.json), end="")
+    return 0
+
+
+def _source(args: argparse.Namespace) -> int:
+    try:
+        index = _load(args.repo_root)
+    except DocumentationError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    try:
+        view = build_workflow_view(index, args.repo_root)
+        result = read_workflow_source(view, args.repo_root, args.path)
+    except (OSError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 3
+    if args.json:
+        print(json.dumps(result, indent=2, ensure_ascii=False) + "\n", end="")
+    else:
+        print(result["content"], end="")
     return 0
 
 
@@ -169,6 +201,21 @@ def build_parser() -> argparse.ArgumentParser:
     schema.add_argument("type_name", help="for example method_revision or method_unit")
     schema.add_argument("--json", action="store_true", help="emit JSON Schema")
     schema.set_defaults(handler=_schema)
+
+    workflow = subparsers.add_parser(
+        "workflow",
+        help="show method records for read-only workflow inspection",
+    )
+    workflow.add_argument("--json", action="store_true", help="emit JSON")
+    workflow.set_defaults(handler=_workflow)
+
+    source = subparsers.add_parser(
+        "source",
+        help="read a text file referenced by the workflow records",
+    )
+    source.add_argument("--path", required=True, help="repository-relative path")
+    source.add_argument("--json", action="store_true", help="emit JSON")
+    source.set_defaults(handler=_source)
 
     new = subparsers.add_parser("new", help="create an empty revision or experiment shell")
     new_sub = new.add_subparsers(dest="new_kind", required=True)
