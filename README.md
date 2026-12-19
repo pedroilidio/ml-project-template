@@ -231,7 +231,7 @@ tests/                   # fast unit tests
   integration/           # MLflow integration tests, excluded by default
 scripts/                 # thin CLI entry points
 notebooks/               # exploration only
-docs/                    # methods notes, method changes, templates
+docs/                    # project context, method views, revisions, experiments
 data/
   examples/              # small tracked datasets used by the examples
   raw/                   # gitignored original data
@@ -716,7 +716,7 @@ uv run --env-file .env python scripts/examples/run_model_comparison.py
 The comparison script runs nested CV, creates MLflow runs, computes the Friedman and
 Nemenyi tests with `scikit-posthocs`, and writes the critical-difference diagram and
 summary tables to `reports/benchmark/`. See
-[docs/experiments/benchmark.md](docs/experiments/benchmark.md) for the result and
+[docs/examples/benchmark.md](docs/examples/benchmark.md) for the result and
 interpretation. For a minimal single-model walkthrough, see
 [notebooks/quick_prototype.ipynb](notebooks/quick_prototype.ipynb).
 
@@ -844,7 +844,14 @@ for subset, info in iter_subsets(results, spec.facet_by):
 
 ### Documentation
 
-- `docs/methods.md` is the canonical current methodology.
-- `docs/method_changes/` records proposals and post-implementation reports.
-- `docs/experiments/` holds one note per experiment.
-- `docs/templates/` contains the proposal and report templates.
+- `docs/project_context.md` records the project-level scientific context.
+- `docs/methods/<method-id>/` holds each method's current view: description,
+  claims, literature positioning, and results.
+- `docs/revisions/<revision-id>/` holds a method revision and its living report.
+- `docs/experiments/<experiment-id>.md` holds a formal experiment record.
+- `docs/bibliography.bib` is the shared verified bibliography.
+- The project workflow skills in `.agents/skills/` define the proposal, review,
+  design, execution, and validation procedures. The `method-docs` skill owns the
+  record contract and starting templates.
+- For a visual overview of the workflow, record model, and skill ownership, see
+  [docs/method-system.md](docs/method-system.md).

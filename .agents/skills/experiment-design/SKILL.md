@@ -1,11 +1,62 @@
 ---
 name: experiment-design
-description: Use when designing, reviewing, or interpreting a machine-learning experiment, including estimands, baselines, leakage, data splits, model evaluation, uncertainty, statistical inference, and exploratory versus confirmatory analysis.
+description: Use when designing, reviewing, or interpreting a machine-learning experiment, including estimands, baselines, leakage, data splits, model evaluation, uncertainty, statistical inference, and exploratory versus confirmatory analysis, or when turning a method-revision brief into a detailed experiment design and independent design review for user approval.
 ---
 
 # Experiment design and evaluation
 
 Load this skill before designing, reviewing, or interpreting an experiment.
+
+## Record and templates
+
+Use the `method-docs` layout and
+`method-docs/assets/templates/experiment.md`. Create the experiment record
+at `docs/experiments/<experiment-id>.md` with the brief's id. Its initial
+status is `designing`.
+
+The record contains the Design, Design review, Code review, Execution, and Report
+sections. Put planned commands and planned curated outputs in the Design section.
+The command fields stay unset until the relevant command has actually been used.
+
+The design must make the scientific choices below explicit, connect them to the
+brief's claims, and state the planned run and analysis commands, primary outputs,
+report manifest, and main risks. Keep the record concise but complete enough for
+another researcher to reproduce and defend it.
+
+## Detailed design workflow
+
+Detailed experiment design starts only after the method revision is approved and
+its method change is implemented.
+
+- Take one experiment brief from the revision. Reuse its ID as the experiment ID.
+- Use `method-docs` to create the experiment record. Its initial status is
+  `designing`.
+- Write the detailed design in the record using the guidance below. Do not
+  implement or run it yet.
+- Include the planned run and analysis commands in the Design section. Do not
+  fill the experiment record's command fields until those commands have actually
+  been used.
+- Identify the planned curated outputs and their report manifest. The execution
+  record links the produced assets and manifest.
+- Iterate with the user. The experiment becomes `approved` only when the user
+  explicitly ends the design loop.
+- Before asking the user to end the design loop, start a fresh reviewer with the
+  `method-review` skill. Give it the experiment record, the implemented method
+  code, tests, planned commands, and relevant literature. Use the
+  `references/code-review.md` checklist for the method code. Use a fresh context,
+  not a forked conversation.
+- Record the reviewer's structured summary in `design_review`, and its findings
+  under `## Design review`; add an `### Author response` subsection, and resolve
+  or explicitly decline every blocking finding. Rerun the review after
+  substantial changes. Only then ask the user to end the design loop.
+- `experiment-execution` owns implementation, running, analysis, and the report in
+  the same record.
+- Do not create a new revision or change the method during the design loop; stop
+  and propose a revision if the design requires one.
+
+The pre-run code review happens only after experiment implementation. The design
+review at the end of this loop covers the design and the already implemented
+method code.
 
 ## Define the question before running code
 
@@ -18,7 +69,7 @@ Before implementing an experiment, make explicit:
 - the data split and evaluation protocol;
 - the statistical test, if any, and its assumptions.
 
-Write these down in `docs/experiments/` or the relevant methods note. Do not
+Write these down in the experiment record. Do not
 choose the metric, threshold, or test after seeing the test results.
 
 ## Prefer standard methods and baselines
@@ -91,3 +142,6 @@ choose the metric, threshold, or test after seeing the test results.
 - Keep an experiment log so that the distinction remains auditable.
 
 The starting methodological references are in `references/references.md`.
+
+For a visual overview of the six-skill workflow, record model, and ownership,
+see [docs/method-system.md](../../../docs/method-system.md).

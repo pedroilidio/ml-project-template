@@ -8,7 +8,8 @@ convenience, or cleverness.
 ## Prime directives
 
 1. **Never implement a methodological change without explicit approval.** Write a
-   short proposal first and let the user decide. See the `method-change` skill.
+   revision proposal first, pass the independent review, and let the user decide.
+   See the `method-revisions` and `method-review` skills.
 2. **Never fabricate results, citations, or test outcomes.** If something was not
    run or verified, say so.
 3. **Every methodological step must be explainable.** The user must be able to
@@ -27,7 +28,8 @@ convenience, or cleverness.
 
 ## Project context
 
-Fill this in for each project; agents should treat it as authoritative.
+Fill this in for each project; agents should treat it as authoritative. The
+structured version lives in `docs/project_context.md`.
 
 - Scientific question:
 - Unit of analysis and target population:
@@ -49,11 +51,22 @@ Fill this in for each project; agents should treat it as authoritative.
   jargon, and define notation when it is introduced.
 - Distinguish clearly between observation, interpretation, and recommendation.
   State uncertainty explicitly rather than hiding it in confident prose.
+- If a dependency or tool is missing, ask the user to install it. It may be
+  easier for the user, who is not sandboxed, to install it than for you. You may
+  offer to do it yourself if you are capable, but always ask first. Do not
+  implement a replacement tool yourself if doing so would complicate the
+  codebase.
 - Feel free to propose methodological changes that would make the work more
   aligned with standard statistical methods. Proposals for method changes and
   corrections are welcome, but never implement them without asking. First write a
   short report on why the proposal is valuable and let the user decide. Preferably
   cite real and well-cited research papers to fundament the proposal.
+- You can always suggest ideas when you think the user might have misunderstood
+  something or is asking for something suboptimal. Explain why, and ask whether
+  the user wants to adopt your suggestion.
+- Likewise, suggest modifications if a previous implementation or the current
+  code or method appears incorrect, or if you see a better way of doing it.
+  Always ask before implementing.
 - Do not silently "fix" a method because it looks unusual. It may be deliberate.
   Ask first.
 - When a result is surprising, investigate before changing code to make it look
@@ -67,17 +80,23 @@ agents can use the `skill` tool, and other agents can read the corresponding
 `SKILL.md` directly. Skills add detail to these instructions, but they do not replace
 the approval gates or safety rules in this file.
 
+For the cross-skill workflow, record model, and ownership overview, see
+`docs/method-system.md`.
+
 | Skill | Load when |
 |---|---|
-| `.agents/skills/method-change/SKILL.md` | Proposing, approving, implementing, reverting, or documenting a change to estimators, loss, preprocessing, feature selection, data splits, CV, metrics, thresholds, statistical tests, evaluation protocols, or data filtering. |
-| `.agents/skills/experiment-design/SKILL.md` | Designing, reviewing, or interpreting an experiment: estimand, baselines, leakage, splits, evaluation, uncertainty, or exploratory versus confirmatory analysis. |
+| `.agents/skills/method-revisions/SKILL.md` | Proposing, approving, implementing, finalizing, or reporting a method revision; writing experiment briefs; maintaining the revision report; synchronizing the current method view. |
+| `.agents/skills/method-review/SKILL.md` | Independent pre-approval, design, code, or finalization review before a user gate or execution. |
+| `.agents/skills/literature-review/SKILL.md` | Searching, verifying, citing, or summarizing prior work; maintaining the bibliography and literature positioning. |
+| `.agents/skills/experiment-design/SKILL.md` | Designing, reviewing, or interpreting an experiment, or turning a method-revision brief into a detailed design and independent design review. |
+| `.agents/skills/experiment-execution/SKILL.md` | Implementing, running, analysing, or reporting an approved experiment, including the pre-run code review. |
+| `.agents/skills/method-docs/SKILL.md` | Creating, reading, or validating method records, current views, revision and experiment files, claims, and the shared contract. |
 | `.agents/skills/scientific-python/SKILL.md` | Writing or reviewing scientific Python code: libraries, the approved stack, readability, typing, data models, errors, logging, or formatting. |
 | `.agents/skills/repo-configuration/SKILL.md` | Editing repository structure or TOML configuration: package layout, config roots, merge behavior, schema, or paths. |
 | `.agents/skills/testing/SKILL.md` | Adding, changing, or reviewing tests, fixtures, statistical checks, or integration tests. |
 | `.agents/skills/mlflow-tracking/SKILL.md` | Logging or auditing MLflow runs, metrics, artifacts, datasets, reports, or reproducibility metadata. |
 | `.agents/skills/optuna-tuning/SKILL.md` | Configuring or reviewing Optuna tuning, samplers, pruners, experiment-level study budgets, or model search spaces. |
 | `.agents/skills/plotting-artifacts/SKILL.md` | Creating or reviewing figures, tables, report artifacts, naming, or report manifests. |
-| `.agents/skills/documentation/SKILL.md` | Updating methods documentation, experiment notes, templates, or the README. |
 
 ## Agent workflow
 
@@ -89,7 +108,8 @@ the approval gates or safety rules in this file.
 3. For multi-step work, present a brief plan.
 4. Check whether the task involves a methodological change, a new dependency, a
    configuration schema change, or destructive data operations. If so, stop and ask;
-   the `method-change` skill owns the proposal workflow.
+   the `method-revisions` skill owns the proposal workflow, and `method-review`
+   defines the independent review gate.
 
 ### While changing code
 
@@ -106,10 +126,11 @@ the approval gates or safety rules in this file.
 - Before committing, run `uv run ruff check .`.
 - Formatting is optional; if you format, use `uv run ruff format .` and keep
   formatting-only changes separate where practical.
-- If the change is methodological, complete `report.md` from
-  `docs/templates/method-change-report.md` in the same
-  `docs/method_changes/YYYY-MM-DD-<slug>/` folder as the proposal, and update
-  `docs/methods.md`; see the `method-change` and `documentation` skills.
+- If the change is methodological, use the method revision and experiment records
+  under `docs/revisions/` and `docs/experiments/`, complete the required review
+  sections and revision report, and synchronize the current method view
+  (`docs/methods/<method-id>/`) at finalization. See `method-revisions`,
+  `method-review`, and `method-docs`.
 - Summarize what changed, why, and which files were touched.
 - List the exact commands run and their outcomes.
 - State limitations, unresolved questions, and anything not verified.
@@ -134,8 +155,10 @@ Ask for explicit approval before:
 A change is done when:
 
 - [ ] The methodological rationale is written in plain language and reflected in
-      `docs/methods.md` or the experiment note. Methodological changes have a
-      completed report in `docs/method_changes/`.
+      the revision record and the current method view (`description.md`,
+      `literature_positioning.md`, `results.md`) or the experiment note.
+      Methodological changes have a completed revision report and any required
+      review sections.
 - [ ] The data model is explicit, typed, and uses frozen dataclasses where possible.
 - [ ] Configuration is loaded through the typed loader; no experiment-critical values
       are hard-coded.

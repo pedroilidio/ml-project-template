@@ -1,33 +1,35 @@
-# Methods
+---
+id: nested-cv-optuna
+type: method_unit
+title: Nested cross-validation with per-fold Optuna tuning
+created: 2026-12-19T18:40:00+01:00
+aliases: [nested-cv-optuna, nested-cross-validation-optuna]
+kind: method
+implementation:
+  - path: src/mlproject/data/splits.py
+  - path: src/mlproject/pipeline/builder.py
+  - path: src/mlproject/tuning/study.py
+  - path: src/mlproject/evaluation/scoring.py
+  - path: src/mlproject/experiments/preflight.py
+  - path: src/mlproject/experiments/runner.py
+---
 
-> Canonical description of the current methodology. Update this file after every
-> approved methodological change. The history of changes lives in
-> `docs/method_changes/`.
+# Nested cross-validation with per-fold Optuna tuning
 
-## 1. Scientific question and estimand
+The method estimates the performance of a full model-building and
+hyperparameter-tuning procedure. Outer folds estimate performance; inner folds
+select hyperparameters. Each model and outer fold receives an independent Optuna
+study. The selected configuration is refit on the outer training set and evaluated
+once on the outer test fold.
 
-- Question:
-- Unit of analysis:
-- Target population:
-- Primary estimand:
-- Primary metric and decision:
-
-## 2. Data and provenance
-
-- Data sources:
-- Version or content digest:
-- Inclusion and exclusion criteria:
-- Missing-data handling:
-- Known limitations:
-
-## 3. Splitting and leakage controls
+## Splitting and leakage controls
 
 - Split strategy:
 - Grouping or temporal structure:
 - Preprocessing fit inside training folds:
 - Test-set policy:
 
-## 4. Preprocessing
+## Preprocessing
 
 - Transformations:
 - Feature selection:
@@ -48,14 +50,14 @@ path-qualified, for example `standard_scaler__with_mean` or
 sampling and construction. Unknown references and reference cycles are rejected when
 the configuration is loaded.
 
-## 5. Model and training
+## Model and training
 
 - Estimator or pipeline:
 - Hyperparameters and defaults:
 - Training procedure:
 - Random seeds:
 
-## 6. Hyperparameter tuning
+## Hyperparameter tuning
 
 - Search space:
 - Sampler and pruner:
@@ -63,7 +65,7 @@ the configuration is loaded.
 - Nested CV or separate validation set:
 - Selection criterion:
 
-## 7. Evaluation and metrics
+## Evaluation and metrics
 
 - Primary metric:
 - Secondary metrics:
@@ -92,7 +94,7 @@ non-finite value. A tested `binary_auroc` example lives in
 `src/mlproject/evaluation/metrics.py`; multi-output aggregation is
 project-specific.
 
-## 8. Statistical analysis
+## Statistical analysis
 
 - Hypothesis tests:
 - Paired comparisons:
@@ -100,18 +102,8 @@ project-specific.
 - Effect sizes and confidence intervals:
 - Assumptions and diagnostics:
 
-## 9. Assumptions and limitations
+## Assumptions and limitations
 
 - Assumptions:
 - Threats to validity:
 - What cannot be concluded:
-
-## 10. Software and reproducibility
-
-- Repository commit:
-- Environment and lock file:
-- MLflow experiment and run IDs:
-- Exact commands:
-- Determinism notes:
-
-## References

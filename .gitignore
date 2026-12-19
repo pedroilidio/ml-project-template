@@ -12,6 +12,7 @@ dist/
 .mypy_cache/
 .coverage
 htmlcov/
+.archify/
 
 # Generated and local data
 mlflow.db

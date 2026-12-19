@@ -39,10 +39,12 @@ project prefix in every import.
 ├── scripts/                # thin CLI entry points
 ├── notebooks/              # exploration only
 ├── docs/
-│   ├── methods.md
-│   ├── method_changes/     # one folder per change: proposal.md + report.md
-│   ├── experiments/
-│   └── templates/
+│   ├── project_context.md
+│   ├── bibliography.bib
+│   ├── methods/            # current method views
+│   ├── revisions/          # revision records and reports
+│   ├── experiments/        # formal experiment records
+│   └── examples/           # illustrative notes, not formal records
 ├── data/
 │   ├── examples/           # tracked example datasets
 │   ├── raw/                # gitignored original data
