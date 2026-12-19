@@ -5,6 +5,9 @@ A research template for reproducible machine learning experiments, with focus on
 For the method workflow and record model, start with the
 [documentation map](docs/README.md). This README covers installation,
 configuration, and the experiment runner.
+DSH users can also install the optional read-only **Method workflows** page; see
+[tools/dsh-workflow-tracker/README.md](tools/dsh-workflow-tracker/README.md) for
+installation and configuration.
 
 ## Motivation
 
