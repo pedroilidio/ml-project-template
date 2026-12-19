@@ -4,19 +4,31 @@ Use this as the default layout for a project using these skills:
 
 ```text
 docs/
+  README.md
+  guide/
+    workflow.md
+    reviews.md
+  reference/
+    records.md
+    record-fields.md
+    record-schema.json
+    skills.md
   project_context.md
   bibliography.bib
   methods/
+    README.md
     <method-id>/
       description.md
       motivation.md
       literature_positioning.md
       results.md
   revisions/
+    README.md
     <revision-id>/
       revision.md
       report.md
   experiments/
+    README.md
     <experiment-id>.md
   examples/
     *.md
@@ -26,6 +38,17 @@ reports/
     ...
 ```
 
+- `docs/README.md` is the human entry point. The pages under `guide/` and
+  `reference/` explain the workflow, review gates, record model, and skill
+  ownership. They have no frontmatter and are ignored by the loader.
+- `reference/record-fields.md` and `reference/record-schema.json` are generated
+  from the typed models by `scripts/generate_reference.py`. Regenerate them after
+  changing the models; the generator has a `--check` mode.
+- `reference/status-values.md` is generated from the model literal types by the
+  same script.
+- `methods/README.md`, `revisions/README.md`, and `experiments/README.md` are
+  generated from the records by `scripts/generate_indexes.py`; that script also
+  has a `--check` mode.
 - `description.md` is the method-unit record and the canonical description of
   the method. Its directory name matches the method id.
 - `motivation.md` holds the method's claims and their evidence status.

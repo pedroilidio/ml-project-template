@@ -2,6 +2,10 @@
 
 A research template for reproducible machine learning experiments, with focus on tabular data.
 
+For the method workflow and record model, start with the
+[documentation map](docs/README.md). This README covers installation,
+configuration, and the experiment runner.
+
 ## Motivation
 
 The main goal is to provide a simple way of adding models, datasets, and metrics to a project without requiring modifications of the experiment runner. You just define the objects you will use without needing to worry about the plumbing to make them work together.
@@ -231,7 +235,7 @@ tests/                   # fast unit tests
   integration/           # MLflow integration tests, excluded by default
 scripts/                 # thin CLI entry points
 notebooks/               # exploration only
-docs/                    # project context, method views, revisions, experiments
+docs/                    # guide, reference, method views, revisions, experiments
 data/
   examples/              # small tracked datasets used by the examples
   raw/                   # gitignored original data
@@ -844,14 +848,22 @@ for subset, info in iter_subsets(results, spec.facet_by):
 
 ### Documentation
 
-- `docs/project_context.md` records the project-level scientific context.
-- `docs/methods/<method-id>/` holds each method's current view: description,
-  claims, literature positioning, and results.
-- `docs/revisions/<revision-id>/` holds a method revision and its living report.
-- `docs/experiments/<experiment-id>.md` holds a formal experiment record.
-- `docs/bibliography.bib` is the shared verified bibliography.
-- The project workflow skills in `.agents/skills/` define the proposal, review,
-  design, execution, and validation procedures. The `method-docs` skill owns the
-  record contract and starting templates.
-- For a visual overview of the workflow, record model, and skill ownership, see
-  [docs/method-system.md](docs/method-system.md).
+Start with the [documentation map](docs/README.md). It separates the understanding
+path from the evidence:
+
+- [How a method change moves](docs/guide/workflow.md) and
+  [Reviews and gates](docs/guide/reviews.md) explain the workflow; the
+  [worked example](docs/guide/worked-example.md) shows it on one change.
+- [Records and data model](docs/reference/records.md) and
+  [Skills and ownership](docs/reference/skills.md) describe the artifacts.
+- [Record field reference](docs/reference/record-fields.md) is generated from the
+  Pydantic models; [record-schema.json](docs/reference/record-schema.json) is the
+  machine-readable form.
+- [Glossary and statuses](docs/reference/glossary.md) define the terms and
+  lifecycle rules; [status-values.md](docs/reference/status-values.md) lists the
+  exact constants.
+- [Project context](docs/project_context.md), the
+  [method index](docs/methods/README.md), [revision index](docs/revisions/README.md),
+  and [experiment index](docs/experiments/README.md) are the evidence.
+- The workflow skills in `.agents/skills/` define the procedures, and the
+  `method-docs` skill owns the exact contract and templates.

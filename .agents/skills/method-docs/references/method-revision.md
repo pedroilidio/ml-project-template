@@ -18,9 +18,20 @@ The status ladder for accepted work is:
 
 `proposed -> approved -> implemented -> finalized`
 
+A revision may also move to `rejected` or `deferred` from `proposed`, `approved`,
+or `implemented`; those states are terminal. A later attempt is a new revision.
+
 Each experiment brief has a stable id, title, non-empty claim list, question, and
 expected evidence. Brief ids are the future experiment ids. A brief is planning
 content; it has no separate status or record until detailed design starts.
+
+| Experiment brief field | Requirement |
+| --- | --- |
+| `id` | Stable experiment id; unique within the revision |
+| `title` | Human-readable brief title |
+| `claims` | Non-empty list of claim ids from the revision's methods |
+| `question` | The question the experiment asks |
+| `expected_evidence` | What would count as supporting or contradicting evidence |
 
 The body includes:
 
@@ -32,6 +43,9 @@ The body includes:
 
 The verdict, reviewer, and date are in the frontmatter summary; the findings and
 author response stay in the body.
+
+The matching `## Pre-approval review` body section and its `### Author response`
+are required when the review summary is present.
 
 Before user approval, the review must be complete and blocking findings resolved
 or explicitly declined. After approval, treat the proposal content and

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -73,10 +74,155 @@ def validate_documents(
         repo_root=repo_root,
         issues=issues,
     )
+    _validate_review_bodies(documents, issues)
+    _validate_status_transitions(documents, issues)
 
     for document in documents:
         issues.extend(validate_markdown_links(document))
     return tuple(issues)
+
+
+_REVISION_TRANSITIONS = {
+    "proposed": {"approved", "rejected", "deferred"},
+    "approved": {"implemented", "rejected", "deferred"},
+    "implemented": {"finalized", "rejected", "deferred"},
+}
+
+_EXPERIMENT_TRANSITIONS = {
+    "designing": {"approved", "failed", "abandoned"},
+    "approved": {"implemented", "designing", "failed", "abandoned"},
+    "implemented": {"executed", "designing", "failed", "abandoned"},
+    "executed": {"analysed"},
+}
+
+
+def _validate_review_bodies(
+    documents: Sequence[MarkdownDocument],
+    issues: list[DocumentationIssue],
+) -> None:
+    for document in documents:
+        metadata = document.metadata
+        if isinstance(metadata, MethodRevision) and metadata.pre_approval_review is not None:
+            _require_review_section(
+                document,
+                "Pre-approval review",
+                "pre-approval review",
+                "revision",
+                issues,
+            )
+        if isinstance(metadata, RevisionReport) and metadata.finalization_review is not None:
+            _require_review_section(
+                document,
+                "Finalization review",
+                "finalization review",
+                "revision report",
+                issues,
+            )
+        if isinstance(metadata, Experiment):
+            if metadata.design_review is not None:
+                _require_review_section(
+                    document,
+                    "Design review",
+                    "design review",
+                    "experiment",
+                    issues,
+                )
+            if metadata.code_review is not None:
+                _require_review_section(
+                    document,
+                    "Code review",
+                    "code review",
+                    "experiment",
+                    issues,
+                )
+
+
+def _require_review_section(
+    document: MarkdownDocument,
+    heading: str,
+    review_name: str,
+    record_name: str,
+    issues: list[DocumentationIssue],
+) -> None:
+    lines = document.body.splitlines()
+    start = next(
+        (index for index, line in enumerate(lines) if line.strip() == f"## {heading}"),
+        None,
+    )
+    if start is None:
+        issues.append(
+            DocumentationIssue(
+                message=(
+                    f"{record_name} {document.metadata.id!r} has a {review_name} "
+                    f"summary but no '## {heading}' section"
+                ),
+                path=document.path,
+            )
+        )
+        return
+    has_response = False
+    for line in lines[start + 1 :]:
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            break
+        if stripped == "### Author response":
+            has_response = True
+    if not has_response:
+        issues.append(
+            DocumentationIssue(
+                message=(
+                    f"{record_name} {document.metadata.id!r} has a {review_name} "
+                    f"summary but no '### Author response' under '## {heading}'"
+                ),
+                path=document.path,
+            )
+        )
+
+
+def _validate_status_transitions(
+    documents: Sequence[MarkdownDocument],
+    issues: list[DocumentationIssue],
+) -> None:
+    for document in documents:
+        metadata = document.metadata
+        if isinstance(metadata, MethodRevision):
+            _check_history(
+                document,
+                [event.status for event in metadata.status_history],
+                _REVISION_TRANSITIONS,
+                "revision",
+                issues,
+            )
+        elif isinstance(metadata, Experiment):
+            _check_history(
+                document,
+                [event.status for event in metadata.status_history],
+                _EXPERIMENT_TRANSITIONS,
+                "experiment",
+                issues,
+            )
+
+
+def _check_history(
+    document: MarkdownDocument,
+    states: Sequence[str],
+    transitions: Mapping[str, set[str]],
+    record_name: str,
+    issues: list[DocumentationIssue],
+) -> None:
+    for previous, current in itertools.pairwise(states):
+        if current == previous:
+            continue
+        if current not in transitions.get(previous, set()):
+            issues.append(
+                DocumentationIssue(
+                    message=(
+                        f"{record_name} {document.metadata.id!r} has an invalid "
+                        f"status transition {previous!r} -> {current!r}"
+                    ),
+                    path=document.path,
+                )
+            )
 
 
 def _validate_identity(

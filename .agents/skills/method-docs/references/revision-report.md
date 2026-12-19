@@ -23,5 +23,8 @@ report.
 The verdict, reviewer, and date are in the frontmatter summary; the findings and
 author response stay in the body.
 
+The matching `## Finalization review` body section and its `### Author response`
+are required when the review summary is present.
+
 The loader validates the revision reference, requires a report for every
 finalized revision, and rejects multiple reports for one revision.

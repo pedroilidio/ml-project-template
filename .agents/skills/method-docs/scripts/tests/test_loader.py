@@ -142,7 +142,11 @@ method: method-example
         docs,
         "methods/method-example/revisions/revision-example/revision.md",
         _finalized_revision(),
-        body="## Literature rationale\n\nText.\n",
+        body=(
+            "## Literature rationale\n\nText.\n\n"
+            "## Pre-approval review\n\n### Blocking findings\n\nNone.\n\n"
+            "### Author response\n\nResolved.\n"
+        ),
     )
     _write(
         docs,
@@ -159,7 +163,11 @@ finalization_review:
   verdict: ready
   reviewed_at: 2026-01-02T12:30:00+01:00
 """,
-        body="See the [experiment](../../../../experiments/exp-example.md).\n",
+        body=(
+            "See the [experiment](../../../../experiments/exp-example.md).\n\n"
+            "## Finalization review\n\n### Blocking findings\n\nNone.\n\n"
+            "### Author response\n\nResolved.\n"
+        ),
     )
     _write(
         docs,
@@ -198,7 +206,13 @@ code_review:
   verdict: ready
   reviewed_at: 2026-01-01T12:30:00+01:00
 """,
-        body="See the [table](../../reports/exp-example/table.csv).\n",
+        body=(
+            "See the [table](../../reports/exp-example/table.csv).\n\n"
+            "## Design review\n\n### Blocking findings\n\nNone.\n\n"
+            "### Author response\n\nResolved.\n\n"
+            "## Code review\n\n### Blocking findings\n\nNone.\n\n"
+            "### Author response\n\nResolved.\n"
+        ),
     )
     report_dir = tmp_path / "reports/exp-example"
     report_dir.mkdir(parents=True)
@@ -305,7 +319,11 @@ def test_current_revision_must_be_finalized(tmp_path: Path) -> None:
   - at: 2026-01-01T12:00:00+01:00
     status: implemented""",
             ),
-            body="## Literature rationale\n\nText.\n",
+            body=(
+                "## Literature rationale\n\nText.\n\n"
+                "## Pre-approval review\n\n### Blocking findings\n\nNone.\n\n"
+                "### Author response\n\nResolved.\n"
+            ),
         ),
         encoding="utf-8",
     )
@@ -478,6 +496,142 @@ composed_of: [method-example]
 
     with pytest.raises(DocumentationError, match="method composition cycle"):
         load_documentation(docs, repo_root=tmp_path)
+
+
+def test_review_body_section_is_required_with_summary(tmp_path: Path) -> None:
+    docs = _build_valid_tree(tmp_path)
+    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "## Pre-approval review\n\n### Blocking findings\n\nNone.\n\n"
+            "### Author response\n\nResolved.\n",
+            "",
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        DocumentationError,
+        match="no '## Pre-approval review' section",
+    ):
+        load_documentation(docs, repo_root=tmp_path)
+
+
+def test_author_response_is_required_with_review_summary(tmp_path: Path) -> None:
+    docs = _build_valid_tree(tmp_path)
+    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "### Author response\n\nResolved.\n",
+            "",
+            1,
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        DocumentationError,
+        match="no '### Author response' under '## Pre-approval review'",
+    ):
+        load_documentation(docs, repo_root=tmp_path)
+
+
+def test_experiment_review_body_section_is_required(tmp_path: Path) -> None:
+    docs = _build_valid_tree(tmp_path)
+    path = docs / "experiments/exp-example.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "## Code review\n\n### Blocking findings\n\nNone.\n\n"
+            "### Author response\n\nResolved.\n",
+            "",
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        DocumentationError,
+        match="no '## Code review' section",
+    ):
+        load_documentation(docs, repo_root=tmp_path)
+
+
+def test_revision_status_transition_is_enforced(tmp_path: Path) -> None:
+    docs = _build_valid_tree(tmp_path)
+    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path.write_text(
+        _document(
+            _revision(
+                "finalized",
+                """  - at: 2026-01-01T10:00:00+01:00
+    status: proposed
+  - at: 2026-01-01T11:00:00+01:00
+    status: implemented
+  - at: 2026-01-01T12:00:00+01:00
+    status: finalized""",
+            ),
+            body=(
+                "## Pre-approval review\n\n### Blocking findings\n\nNone.\n\n"
+                "### Author response\n\nResolved.\n"
+            ),
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        DocumentationError,
+        match="invalid status transition 'proposed' -> 'implemented'",
+    ):
+        load_documentation(docs, repo_root=tmp_path)
+
+
+def test_experiment_status_transition_is_enforced(tmp_path: Path) -> None:
+    docs = _build_valid_tree(tmp_path)
+    path = docs / "experiments/exp-example.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "  - at: 2026-01-01T11:00:00+01:00\n    status: approved\n",
+            "",
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        DocumentationError,
+        match="invalid status transition 'designing' -> 'implemented'",
+    ):
+        load_documentation(docs, repo_root=tmp_path)
+
+
+def test_experiment_design_reentry_is_allowed(tmp_path: Path) -> None:
+    docs = _build_valid_tree(tmp_path)
+    path = docs / "experiments/exp-example.md"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            """status: analysed
+status_history:
+  - at: 2026-01-01T10:00:00+01:00
+    status: designing
+  - at: 2026-01-01T11:00:00+01:00
+    status: approved
+  - at: 2026-01-01T12:00:00+01:00
+    status: implemented
+  - at: 2026-01-01T13:00:00+01:00
+    status: executed
+  - at: 2026-01-01T14:00:00+01:00
+    status: analysed""",
+            """status: designing
+status_history:
+  - at: 2026-01-01T10:00:00+01:00
+    status: designing
+  - at: 2026-01-01T11:00:00+01:00
+    status: approved
+  - at: 2026-01-01T12:00:00+01:00
+    status: designing""",
+        ),
+        encoding="utf-8",
+    )
+
+    load_documentation(docs, repo_root=tmp_path)
 
 
 def test_cli_reports_success(

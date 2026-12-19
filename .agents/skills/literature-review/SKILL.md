@@ -71,5 +71,8 @@ layout reference.
 4. At revision finalization, update the current literature positioning together
    with the current method view.
 
-For a visual overview of the six-skill workflow, record model, and ownership,
-see [docs/method-system.md](../../../docs/method-system.md).
+When a revision adds or retires claims in `motivation.md`, reflect that change in
+the revision's literature rationale so the user can see the prior work behind the
+new or retired claim.
+
+For the documentation map, see [docs/README.md](../../../docs/README.md).

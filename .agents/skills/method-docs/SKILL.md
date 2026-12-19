@@ -43,18 +43,36 @@ documentation validator.
 - Pre-approval, design, code, and finalization reviews have a structured
   frontmatter summary and a section inside the reviewed record; they are not
   separate document types.
+- Claims in `motivation.md` are a live register, not part of the finalization-only
+  current view. A revision may add or retire claims with a status-history event.
 
 ## Scripts and status
 
 The typed model, frontmatter parser, loader, and validator live in
-`scripts/method_docs/`. Install their dependencies with
-`python -m pip install -r scripts/requirements.txt`. Run their tests from
-`scripts/tests/` with `python -m pytest`.
+`scripts/method_docs/`. From the repository root, install their dependencies with
+`python -m pip install -r .agents/skills/method-docs/scripts/requirements.txt`
+and run their tests with
+`python -m pytest .agents/skills/method-docs/scripts/tests`.
+
+The field catalogue and JSON Schema under `docs/reference/` are generated from
+the typed models:
+
+```bash
+python .agents/skills/method-docs/scripts/generate_reference.py
+python .agents/skills/method-docs/scripts/generate_reference.py --check
+```
+
+The method, revision, and experiment indexes are generated from the records:
+
+```bash
+python .agents/skills/method-docs/scripts/generate_indexes.py
+python .agents/skills/method-docs/scripts/generate_indexes.py --check
+```
 
 Validate a documentation tree with:
 
 ```bash
-python scripts/validate_docs.py docs --repo-root .
+python .agents/skills/method-docs/scripts/validate_docs.py docs --repo-root .
 ```
 
 ## References
@@ -76,5 +94,6 @@ unit, motivation, literature positioning, results, revision, revision report, an
 experiment. Copy the relevant template, replace the placeholders, and validate
 the tree.
 
-For a visual overview of the six-skill workflow, record model, and ownership,
-see [docs/method-system.md](../../../docs/method-system.md).
+For the documentation map, see [docs/README.md](../../../docs/README.md); for
+exact fields, see
+[docs/reference/record-fields.md](../../../docs/reference/record-fields.md).

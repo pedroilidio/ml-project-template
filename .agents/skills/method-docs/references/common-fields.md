@@ -25,3 +25,8 @@ files, revision reports, experiment records, manifests, and curated assets.
 
 Review sections are body content rather than new record types. See
 `review-sections.md`.
+
+## Status-history events
+
+Every status-history event records `at`, an optional `note`, and the resulting
+`status`. A claim event also records `evidence` and may cite `experiments`.

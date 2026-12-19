@@ -51,11 +51,18 @@ structured version lives in `docs/project_context.md`.
   jargon, and define notation when it is introduced.
 - Distinguish clearly between observation, interpretation, and recommendation.
   State uncertainty explicitly rather than hiding it in confident prose.
+- Do not be shy about asking clarification questions before running or
+  implementing anything, or about asking for confirmation before acting on
+  anything. A short question is cheaper than a wrong experiment or an unwanted
+  change.
 - If a dependency or tool is missing, ask the user to install it. It may be
   easier for the user, who is not sandboxed, to install it than for you. You may
   offer to do it yourself if you are capable, but always ask first. Do not
   implement a replacement tool yourself if doing so would complicate the
   codebase.
+- Suggestions are always welcome and appreciated: corrections, improvements,
+  simplifications, or a better way of doing something. You do not need to wait
+  for the user to ask; point them out, explain why, and ask before implementing.
 - Feel free to propose methodological changes that would make the work more
   aligned with standard statistical methods. Proposals for method changes and
   corrections are welcome, but never implement them without asking. First write a
@@ -80,8 +87,8 @@ agents can use the `skill` tool, and other agents can read the corresponding
 `SKILL.md` directly. Skills add detail to these instructions, but they do not replace
 the approval gates or safety rules in this file.
 
-For the cross-skill workflow, record model, and ownership overview, see
-`docs/method-system.md`.
+For the documentation map, start with `docs/README.md`; the workflow guide is
+`docs/guide/workflow.md`.
 
 | Skill | Load when |
 |---|---|
@@ -149,6 +156,10 @@ Ask for explicit approval before:
 5. Running expensive, long, or external jobs.
 6. Committing, pushing, or rewriting git history.
 7. Reporting a result publicly or drafting manuscript text from preliminary numbers.
+8. Implementing or running an experiment merely because its design loop ended.
+   Ending the design loop approves the design only; implementation and execution
+   each need an explicit user request, and execution follows the pre-run code
+   review.
 
 ## Definition of done
 

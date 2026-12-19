@@ -1,0 +1,1078 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ClaimItem": {
+      "additionalProperties": false,
+      "description": "A gap, limitation, research question, or objective.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "gap",
+            "limitation",
+            "research_question",
+            "objective"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "statement": {
+          "title": "Statement",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "proposed",
+            "under_analysis",
+            "tested",
+            "retired"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "none",
+            "supports",
+            "partially_supports",
+            "contradicts",
+            "inconclusive"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "status_history": {
+          "items": {
+            "$ref": "#/$defs/ClaimStatusEvent"
+          },
+          "title": "Status History",
+          "type": "array"
+        },
+        "contribution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contribution"
+        },
+        "expected_solution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Solution"
+        },
+        "addressed_by": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Addressed By",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "statement",
+        "status",
+        "evidence",
+        "status_history"
+      ],
+      "title": "ClaimItem",
+      "type": "object"
+    },
+    "ClaimStatusEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "proposed",
+            "under_analysis",
+            "tested",
+            "retired"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "none",
+            "supports",
+            "partially_supports",
+            "contradicts",
+            "inconclusive"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "experiments": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Experiments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "status",
+        "evidence"
+      ],
+      "title": "ClaimStatusEvent",
+      "type": "object"
+    },
+    "CodeReference": {
+      "additionalProperties": false,
+      "description": "A code path, optionally narrowed to named symbols.",
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "symbols": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbols",
+          "type": "array"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "CodeReference",
+      "type": "object"
+    },
+    "Experiment": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "type": {
+          "const": "experiment",
+          "title": "Type",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "designing",
+            "approved",
+            "implemented",
+            "executed",
+            "analysed",
+            "failed",
+            "abandoned"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_history": {
+          "items": {
+            "$ref": "#/$defs/ExperimentStatusEvent"
+          },
+          "title": "Status History",
+          "type": "array"
+        },
+        "run_command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Command"
+        },
+        "analysis_command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Analysis Command"
+        },
+        "report_manifest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Report Manifest"
+        },
+        "config": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config"
+        },
+        "methods": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Methods",
+          "type": "array"
+        },
+        "claims": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Claims",
+          "type": "array"
+        },
+        "mlflow_runs": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Mlflow Runs",
+          "type": "array"
+        },
+        "design_review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "code_review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "type",
+        "revision",
+        "status",
+        "status_history"
+      ],
+      "title": "Experiment",
+      "type": "object"
+    },
+    "ExperimentBrief": {
+      "additionalProperties": false,
+      "description": "A short, stable experiment summary embedded in a method revision.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "claims": {
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Claims",
+          "type": "array"
+        },
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "expected_evidence": {
+          "title": "Expected Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "claims",
+        "question",
+        "expected_evidence"
+      ],
+      "title": "ExperimentBrief",
+      "type": "object"
+    },
+    "ExperimentStatusEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "status": {
+          "enum": [
+            "designing",
+            "approved",
+            "implemented",
+            "executed",
+            "analysed",
+            "failed",
+            "abandoned"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "status"
+      ],
+      "title": "ExperimentStatusEvent",
+      "type": "object"
+    },
+    "LiteraturePositioning": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "method": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Method",
+          "type": "string"
+        },
+        "type": {
+          "const": "literature_positioning",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "method",
+        "type"
+      ],
+      "title": "LiteraturePositioning",
+      "type": "object"
+    },
+    "MethodMotivation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "method": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Method",
+          "type": "string"
+        },
+        "type": {
+          "const": "method_motivation",
+          "title": "Type",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/ClaimItem"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "method",
+        "type",
+        "items"
+      ],
+      "title": "MethodMotivation",
+      "type": "object"
+    },
+    "MethodResults": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "method": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Method",
+          "type": "string"
+        },
+        "type": {
+          "const": "method_results",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "method",
+        "type"
+      ],
+      "title": "MethodResults",
+      "type": "object"
+    },
+    "MethodRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "type": {
+          "const": "method_revision",
+          "title": "Type",
+          "type": "string"
+        },
+        "methods": {
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Methods",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "approved",
+            "implemented",
+            "finalized",
+            "rejected",
+            "deferred"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_history": {
+          "items": {
+            "$ref": "#/$defs/RevisionStatusEvent"
+          },
+          "title": "Status History",
+          "type": "array"
+        },
+        "experiment_briefs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExperimentBrief"
+          },
+          "title": "Experiment Briefs",
+          "type": "array"
+        },
+        "pre_approval_review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "type",
+        "methods",
+        "status",
+        "status_history"
+      ],
+      "title": "MethodRevision",
+      "type": "object"
+    },
+    "MethodUnit": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "type": {
+          "const": "method_unit",
+          "title": "Type",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "method",
+            "component"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "current_revision": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Current Revision"
+        },
+        "composed_of": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Composed Of",
+          "type": "array"
+        },
+        "implementation": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CodeReference"
+          },
+          "title": "Implementation",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "type",
+        "kind"
+      ],
+      "title": "MethodUnit",
+      "type": "object"
+    },
+    "ProjectContext": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "type": {
+          "const": "project_context",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "type"
+      ],
+      "title": "ProjectContext",
+      "type": "object"
+    },
+    "ReviewSummary": {
+      "additionalProperties": false,
+      "description": "Structured header for a review whose findings live in the body.",
+      "properties": {
+        "reviewer": {
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "ready",
+            "revise"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "reviewed_at": {
+          "format": "date-time",
+          "title": "Reviewed At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reviewer",
+        "verdict",
+        "reviewed_at"
+      ],
+      "title": "ReviewSummary",
+      "type": "object"
+    },
+    "RevisionReport": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "type": {
+          "const": "revision_report",
+          "title": "Type",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "finalization_review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "type",
+        "revision"
+      ],
+      "title": "RevisionReport",
+      "type": "object"
+    },
+    "RevisionStatusEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "approved",
+            "implemented",
+            "finalized",
+            "rejected",
+            "deferred"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "status"
+      ],
+      "title": "RevisionStatusEvent",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "experiment": "#/$defs/Experiment",
+      "literature_positioning": "#/$defs/LiteraturePositioning",
+      "method_motivation": "#/$defs/MethodMotivation",
+      "method_results": "#/$defs/MethodResults",
+      "method_revision": "#/$defs/MethodRevision",
+      "method_unit": "#/$defs/MethodUnit",
+      "project_context": "#/$defs/ProjectContext",
+      "revision_report": "#/$defs/RevisionReport"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ProjectContext"
+    },
+    {
+      "$ref": "#/$defs/MethodUnit"
+    },
+    {
+      "$ref": "#/$defs/MethodMotivation"
+    },
+    {
+      "$ref": "#/$defs/LiteraturePositioning"
+    },
+    {
+      "$ref": "#/$defs/MethodResults"
+    },
+    {
+      "$ref": "#/$defs/Experiment"
+    },
+    {
+      "$ref": "#/$defs/MethodRevision"
+    },
+    {
+      "$ref": "#/$defs/RevisionReport"
+    }
+  ]
+}

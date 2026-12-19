@@ -1,0 +1,86 @@
+# Worked example
+
+This is an illustrative walk-through, not a project record and not evidence. It
+uses placeholder IDs and omits results. Its purpose is to show how the workflow,
+records, reviews, and user gates fit together.
+
+Suppose an existing method, `example-method`, uses random cross-validation
+splits. A revision proposes adding group-aware splits so that rows from the same
+group do not appear on both sides of a split.
+
+## 1. Triage and draft
+
+The change is a revision of an existing method, not a new method piece. The
+revision `example-revision` contains:
+
+- a contribution and novelty section;
+- a literature rationale with verified bibliography keys;
+- one experiment brief, `example-exp`, testing an existing claim, `example-claim`.
+
+The user has not approved anything yet.
+
+## 2. Pre-approval review
+
+A fresh reviewer checks the revision. Illustrative findings:
+
+- **Blocking:** the brief does not say how group leakage will be checked.
+- **Non-blocking:** the contribution statement should name the closest prior
+  work more directly.
+
+The author resolves both and records the changes under `### Author response`.
+The review summary in the revision frontmatter records the reviewer, verdict,
+and date. The user then approves the revision.
+
+## 3. Implement the method
+
+The method code is changed to support group-aware split construction. The
+approved revision and its experiment briefs remain frozen. If implementation
+showed that the method itself had to change, the workflow would stop and propose
+a new revision.
+
+## 4. Design and execute the experiment
+
+The experiment record `example-exp` starts at status `designing`. It reuses the
+brief's id and links back to `example-revision`. The design states the primary
+comparison, the group-aware split, the leakage checks, uncertainty, the planned
+run and analysis commands, and the confirmatory analysis.
+
+A fresh reviewer checks the design and method code. An illustrative blocking
+finding is that the primary comparison lacks an uncertainty statement; the author
+adds it and responds. The user ends the design loop, moving the experiment to
+`approved`.
+
+The user asks to implement. The experiment code and the confirmatory analysis
+code are implemented. The pre-run code review checks them; an illustrative
+finding is that the analysis treats folds as independent samples, and the author
+corrects it. After the review and response, the user asks to run.
+
+The run completes, the analysis runs, and the experiment moves through
+`executed` to `analysed`. The claim evidence and status history are updated. A
+result is not shown here; it would come from the actual run.
+
+## 5. Report and finalize
+
+The revision report links the experiment, its manifest, and curated assets. A
+fresh reviewer performs the finalization review. An illustrative finding is that
+a claim statement is stronger than the evidence supports; the author revises the
+wording and records the response. The user finalizes the revision.
+
+At finalization, the current method view is synchronized:
+`description.md`, `literature_positioning.md`, and `results.md` change together
+with `current_revision`. Claim evidence in `motivation.md` was already updating
+as experiments were analysed.
+
+## What to notice
+
+- Each review is independent and advisory; the user makes the gate decision.
+- The design gate approves the design; implementation and execution need
+  separate user requests.
+- The confirmatory analysis is reviewed before execution; later analysis is
+  exploratory unless it belongs to a new approved design.
+- The current method view is a finalization snapshot; claims are a live evidence
+  register.
+
+See the [workflow](workflow.md), [reviews](reviews.md),
+[glossary](../reference/glossary.md), and
+[record templates](../../.agents/skills/method-docs/assets/templates/).

@@ -38,6 +38,10 @@ to revise an existing one.
   an experiment record; detailed design creates the experiment record.
 - The revision report is a living attachment, updated after each experiment is
   analysed.
+- A revision may add new claims or retire existing ones in the method's
+  `motivation.md`. Record the change with a status-history event; the
+  pre-approval review checks it and the user approves the revision with that
+  claim change.
 
 ## Files and templates
 
@@ -48,8 +52,8 @@ records: the revision lives at `docs/revisions/<revision-id>/revision.md`, with
 
 Start from
 `method-docs/assets/templates/method-revision.md` and
-`method-docs/assets/templates/revision-report.md`. The current method view uses
-the method-unit, motivation, literature-positioning, and results templates.
+`method-docs/assets/templates/revision-report.md`. The method directory uses the
+method-unit, motivation, literature-positioning, and results templates.
 
 ## Experiment briefs
 
@@ -74,6 +78,8 @@ the method-unit, motivation, literature-positioning, and results templates.
   description or positioning during the active revision.
 - Claim status and evidence update when experiments are analysed; they are not
   frozen with the current view.
+- `current_revision` does not create a new claim register; the method motivation
+  remains the live claim record across revisions.
 - Add the finalization review to the revision report before asking the user to
   finalize. Resolve or explicitly decline every blocking finding first.
 
@@ -87,6 +93,9 @@ the method-unit, motivation, literature-positioning, and results templates.
 - The design review uses the code-review checklist for the implemented method
   code. If the revision has no experiments, the finalization review covers the
   final code state.
+- Ending an experiment's design loop approves the design only. Implementation and
+  execution of that experiment require explicit user requests under
+  `experiment-execution`.
 
 ## Contribution and novelty
 
@@ -105,7 +114,10 @@ benchmark/data, or application contribution.
 - The method change must be implemented before detailed experiment design begins.
 - Finalization is an explicit user decision. Only then update the current method
   view and set `current_revision`.
-- Rejected or deferred revisions remain in the history.
+- A revision may move to `rejected` or `deferred` from `proposed`, `approved`, or
+  `implemented`; those states are terminal. A later attempt is a new revision.
+- Rejected or deferred revisions remain in the history and never update the
+  current method view.
 - After approval, treat the revision proposal and experiment briefs as frozen.
   Only status and status history may change; any substantive change is a new
   revision.
@@ -122,14 +134,16 @@ benchmark/data, or application contribution.
 - Record the reviewer's structured summary in `pre_approval_review`, and its
   findings in the revision record under `## Pre-approval review`, then add an
   `### Author response` subsection. Resolve or explicitly decline every blocking
-  finding. Rerun the review if the changes are substantial.
+  finding. The review also checks new or retired claims. Rerun the review if the
+  changes are substantial.
 - Only after the review and responses are complete, ask the user to approve.
 - Before asking the user to finalize a revision, run a fresh review and record
   its summary in the revision report's `finalization_review`, with findings under
   `## Finalization review`. Check the report, claims, evidence, current method
   view, and contribution statement. Use the `references/code-review.md` checklist
-  for the final code state. Record the response and resolve blockers before the
-  finalization gate.
+  for the final code state. Confirm that the confirmatory analysis approved in
+  each executed experiment was covered by its pre-run code review. Record the
+  response and resolve blockers before the finalization gate.
 
 ## Boundaries
 
@@ -155,16 +169,20 @@ benchmark/data, or application contribution.
    response, and resolve or decline every blocking finding.
 4. Ask the user to approve the revision. Stop until approved.
 5. Implement the approved method change.
-6. Keep the living revision report current after each experiment analysis, using
-   the report produced by `experiment-execution`. Link experiment records, report
-   manifests, and relevant curated assets with Markdown instead of copying their
-   contents.
-7. Run the independent finalization review, record the findings and response, and
+6. Design and execute experiments through `experiment-design` and
+   `experiment-execution`. Ending the design loop approves the design only;
+   implementation and execution require separate user requests.
+7. Keep the living revision report current after each experiment analysis, using
+   the report produced by `experiment-execution`. The experiment skill updates
+   claim evidence; this skill updates the revision report. Link experiment
+   records, report manifests, and relevant curated assets with Markdown instead
+   of copying their contents.
+8. Run the independent finalization review, record the findings and response, and
    resolve or decline every blocking finding.
-8. On explicit user instruction, finalize the revision: set the status,
+9. On explicit user instruction, finalize the revision: set the status,
    synchronize the current method view, and set `current_revision`.
 
 Detailed schema and templates are owned by `method-docs`.
 
-For a visual overview of the six-skill workflow, record model, and ownership,
-see [docs/method-system.md](../../../docs/method-system.md).
+For the human workflow overview, see
+[docs/guide/workflow.md](../../../docs/guide/workflow.md).

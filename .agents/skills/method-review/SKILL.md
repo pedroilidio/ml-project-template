@@ -17,8 +17,9 @@ Review before each of these user gates:
 - ending an experiment design loop;
 - finalizing a method revision.
 
-Also review implemented experiment code before it is executed. This is a
-pre-execution checkpoint, not a user approval gate.
+Also review implemented experiment code and the confirmatory analysis before it is
+executed. This is a pre-execution checkpoint, not a user approval gate. The user
+separately authorizes execution after the review.
 
 The authoring skill (`method-revisions` or `experiment-design`) must invoke a
 fresh reviewer before asking the user for approval. Do not substitute a review by
@@ -35,6 +36,8 @@ Give the reviewer:
 - the revision record, experiment record, or revision report under review;
 - the relevant current method view and earlier accepted revisions;
 - code references, implementation diffs, tests, and relevant experiment assets;
+- the code or exact procedure for the confirmatory analysis, when reviewing a
+  pre-execution package;
 - the literature rationale, verified sources, and contribution statement;
 - the previous review and author response, if this is a further round;
 - known constraints on data, compute, ethics, and time.
@@ -92,6 +95,9 @@ approve a gate.
   confirmatory work.
 - Check that the experiment briefs and design actually test the stated claims and
   that the analysis plan can distinguish the proposed method from the baselines.
+- Check that the design identifies the confirmatory analysis that will inform the
+  primary decision; anything later is exploratory unless covered by a new
+  approved design.
 - Flag experiments that are too broad, too expensive, underpowered, or unlikely to
   change a decision.
 
@@ -109,16 +115,24 @@ approve a gate.
 - Check that the reported claims do not exceed the evidence, that failures and
   inconclusive results are reported, and that the contribution statement has not
   drifted.
+- Confirm that the confirmatory analysis approved in each executed experiment was
+  covered by its pre-run code review.
 - Confirm the required review sections and author responses exist.
 
 ### Pre-run code review
 
 - Review the actual implemented experiment code, tests, commands, and diff before
   execution. The design review cannot see code that was written afterward.
+- Include the implementation of the confirmatory analysis identified in the
+  approved design. Analysis written or changed after seeing results is
+  exploratory, not confirmatory evidence.
 - Use the code-review checklist. Pay particular attention to unapproved
   dependencies, reuse of existing utilities, vectorized numerical code, concise
   documentation, tests, and reproducibility.
 - Record the review as `## Code review` in the experiment record.
+- If the review finds that the approved design no longer fits, say so explicitly;
+  the experiment returns to `designing`, reruns design review, and repeats the
+  user design gate before execution.
 
 ## Output
 
@@ -194,5 +208,5 @@ The authoring agent starts a fresh subagent with this skill and a prompt like:
 The main agent then records the review, answers it, and only then asks the user for
 the relevant decision.
 
-For a visual overview of the six-skill workflow, record model, and ownership,
-see [docs/method-system.md](../../../docs/method-system.md).
+For the human guide to review gates, see
+[docs/guide/reviews.md](../../../docs/guide/reviews.md).

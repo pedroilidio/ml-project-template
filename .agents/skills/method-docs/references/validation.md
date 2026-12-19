@@ -3,7 +3,7 @@
 Install runtime dependencies from `scripts/requirements.txt` and run:
 
 ```bash
-python scripts/validate_docs.py docs --repo-root .
+python .agents/skills/method-docs/scripts/validate_docs.py docs --repo-root .
 ```
 
 The loader scans Markdown files with frontmatter below the supplied root. Plain
@@ -23,16 +23,17 @@ It checks:
 - review-summary shape and required presence for approved-or-later revisions,
   approved-or-later experiments, executed/analysed experiments, and finalized
   revisions;
+- matching review body sections and `### Author response` when a summary exists;
+- allowed revision and experiment lifecycle transitions, including design
+  re-entry;
 - local Markdown links.
 
 The loader validates review summaries but does not require `verdict: ready`; the
-user remains the final approver. It does not yet enforce full lifecycle
-transition rules, body-section presence, or citation-key resolution. Those
-remain workflow and future-validator work.
+user remains the final approver. It does not yet resolve citation keys against
+the bibliography.
 
 The tests are in `scripts/tests/`:
 
 ```bash
-cd scripts/tests
-python -m pytest
+python -m pytest .agents/skills/method-docs/scripts/tests
 ```

@@ -14,8 +14,9 @@ implement, run, or analyse an experiment before its design loop ends.
 - The linked method revision must be approved and implemented.
 - The experiment record has a completed `## Design review` with all blocking
   findings resolved or explicitly declined by the author.
-- An approved experiment is not automatically run. Wait for the user to ask you to
-  implement or run it.
+- Ending the design loop approves the design only. Wait for the user to ask before
+  implementing, and wait for a separate user request after the pre-run code
+  review before running.
 - Never fabricate runs, metrics, artifacts, or analysis.
 - Record the resolved configuration, data version, code revision, seeds, hardware,
   and output locations needed for reproducibility.
@@ -45,7 +46,7 @@ approved design, the required reviews, the execution record, and the report.
 
 ## Status transitions
 
-`approved -> implemented -> executed -> analysed`
+The normal path is `designing -> approved -> implemented -> executed -> analysed`.
 
 - Move to `implemented` only when the experiment code and run setup are ready.
 - Before moving to `executed`, run the pre-run code review below and resolve or
@@ -55,6 +56,9 @@ approved design, the required reviews, the execution record, and the report.
 - Move to `analysed` only after the report and evidence are complete; this requires
   the actual `analysis_command` and the report manifest when curated outputs
   exist.
+- If the approved design no longer fits before execution, return the experiment
+  to `designing`; revise the design, rerun design review, and repeat the user
+  design gate before implementation or execution.
 - On failure or abandonment, record what happened; do not mark the experiment
   executed or analysed.
 
@@ -64,16 +68,21 @@ After implementation and before execution, start a fresh reviewer with the
 `method-review` skill and the `references/code-review.md` checklist.
 
 - Give the reviewer the actual code diff, tests, commands, configuration, design,
-  and relevant method code. Use a fresh context, not a forked conversation.
+  relevant method code, and the code that implements the confirmatory analysis.
+  Use a fresh context, not a forked conversation.
 - Record the reviewer's structured summary in `code_review`, and its findings
   under `## Code review`; add an `### Author response`, and resolve or explicitly
   decline every blocking finding. Rerun the review after substantial changes.
 - Only then execute the experiment. If the review shows that the approved design
-  is wrong, stop and propose a design revision instead of changing it silently.
+  is wrong, return the experiment to `designing` and repeat the design review and
+  user design gate instead of changing it silently.
 
 ## After analysis
 
 - Update the claim evidence and relevant status history.
+- The analysis approved in the design is confirmatory. Analysis written or changed
+  after seeing results is exploratory; record it as such and do not use it as
+  confirmatory evidence without a new approved design or experiment.
 - Hand the experiment result to `method-revisions`; that skill updates the revision
   report after each analysed experiment.
 - Do not finalize the method revision from this skill. The finalization review is
@@ -83,15 +92,18 @@ After implementation and before execution, start a fresh reviewer with the
 
 1. Confirm the design is approved, the method revision is implemented, and the
    design review has no unresolved blockers.
-2. Implement the experiment code and record setup, then set status `implemented`.
-3. Run the pre-run code review. Resolve or explicitly decline all blocking
-   findings, or stop if the design must change.
+2. When the user asks to implement, implement the experiment code, the
+   confirmatory analysis, and the run setup, then set status `implemented`.
+3. Run the pre-run code review on the experiment and confirmatory analysis.
+   Resolve or explicitly decline all blocking findings, or return to `designing`
+   if the design must change.
 4. On the user's instruction to run, execute the approved commands. Record the
    resolved configuration, data and code versions, seeds, hardware, commands,
    outputs, and MLflow run ids. Set status `executed` only after the run and its
    outputs exist.
 5. Analyse the recorded outputs, write the Report section, link the manifest and
    curated assets, and set status `analysed` only after the analysis is complete.
+   Mark analysis outside the approved confirmatory analysis as exploratory.
 6. Update claim evidence and status histories, then hand the result to
    `method-revisions` for the revision report update.
 
@@ -101,5 +113,5 @@ After implementation and before execution, start a fresh reviewer with the
 - `mlflow-tracking`, `plotting-artifacts`, `testing`, and `scientific-python` for
   their areas.
 
-For a visual overview of the six-skill workflow, record model, and ownership,
-see [docs/method-system.md](../../../docs/method-system.md).
+For the human workflow overview, see
+[docs/guide/workflow.md](../../../docs/guide/workflow.md).

@@ -33,13 +33,17 @@ its method change is implemented.
   `designing`.
 - Write the detailed design in the record using the guidance below. Do not
   implement or run it yet.
-- Include the planned run and analysis commands in the Design section. Do not
-  fill the experiment record's command fields until those commands have actually
-  been used.
+- Include the planned run and analysis commands in the Design section. Identify
+  the **confirmatory** analysis: the primary comparison, metric, uncertainty, or
+  test that informs the claims and primary decision. Its implementation must
+  exist and pass the pre-run code review before execution. Analyses not in the
+  approved design are exploratory. Do not fill the experiment record's command
+  fields until those commands have actually been used.
 - Identify the planned curated outputs and their report manifest. The execution
   record links the produced assets and manifest.
 - Iterate with the user. The experiment becomes `approved` only when the user
-  explicitly ends the design loop.
+  explicitly ends the design loop. That decision approves the design only;
+  implementation and execution require separate user requests.
 - Before asking the user to end the design loop, start a fresh reviewer with the
   `method-review` skill. Give it the experiment record, the implemented method
   code, tests, planned commands, and relevant literature. Use the
@@ -53,6 +57,9 @@ its method change is implemented.
   the same record.
 - Do not create a new revision or change the method during the design loop; stop
   and propose a revision if the design requires one.
+- If a material design change is needed after the design gate, before execution,
+  return the experiment to `designing`: revise the design, rerun design review,
+  and repeat the user design gate before implementation or execution.
 
 The pre-run code review happens only after experiment implementation. The design
 review at the end of this loop covers the design and the already implemented
@@ -143,5 +150,5 @@ choose the metric, threshold, or test after seeing the test results.
 
 The starting methodological references are in `references/references.md`.
 
-For a visual overview of the six-skill workflow, record model, and ownership,
-see [docs/method-system.md](../../../docs/method-system.md).
+For the human workflow overview, see
+[docs/guide/workflow.md](../../../docs/guide/workflow.md).

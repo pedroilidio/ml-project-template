@@ -1,0 +1,87 @@
+# Project documentation
+
+This is the entry point for understanding the method workflow, the record model,
+and the project's current and historical knowledge. The repository
+[README](../README.md) covers installation, configuration, and the experiment
+runner.
+
+> [!NOTE]
+> This branch is a template. Empty project-context prompts and placeholder
+> research content are intentional; fill them when the project starts. The
+> documentation structure and record validation are already active.
+
+## Start here
+
+If you only read one page, read [How a method change moves](guide/workflow.md).
+It gives the end-to-end picture and the shortest path through the system.
+
+Recommended reading order:
+
+1. [How a method change moves](guide/workflow.md) — the workflow overview.
+2. [Reviews and gates](guide/reviews.md) — independent reviews and user approval.
+3. [Worked example](guide/worked-example.md) — the workflow on one illustrative
+   change.
+4. [Glossary and statuses](reference/glossary.md) — terms and lifecycle rules;
+   exact [status values](reference/status-values.md).
+5. [Records and data model](reference/records.md) — what the workflow writes.
+6. [Skills and ownership](reference/skills.md) — which skill owns which part.
+7. [Record field reference](reference/record-fields.md) — exact fields, generated
+   from the typed models. The machine-readable form is
+   [record-schema.json](reference/record-schema.json).
+8. The project records: [project context](project_context.md), the
+   [method index](methods/README.md), and the
+   [benchmark example](examples/benchmark.md).
+
+Stop at any level. The first two pages explain the workflow; the reference pages
+are for looking up details; the records are the evidence.
+
+## Documentation map
+
+| Layer | What it answers | Begin with |
+| --- | --- | --- |
+| Guide | Why the workflow exists and what happens at each stage. | [Workflow](guide/workflow.md) |
+| Guide | Who reviews, who approves, and how findings are recorded. | [Reviews and gates](guide/reviews.md) |
+| Guide | The workflow applied to one illustrative change. | [Worked example](guide/worked-example.md) |
+| Reference | Terms, statuses, and allowed transitions. | [Glossary](reference/glossary.md) |
+| Reference | Exact status constants. | [Status values](reference/status-values.md) |
+| Reference | Which records exist, how they relate, and where they live. | [Records](reference/records.md) |
+| Reference | Which skill owns which artifact and procedure. | [Skills](reference/skills.md) |
+| Reference | Exact field shapes, defaults, and allowed values. | [Field reference](reference/record-fields.md) |
+| Records | The project context, current method view, revisions, and experiments. | [Project context](project_context.md) |
+
+## The research records
+
+- [Project context](project_context.md) is the singleton scientific context.
+- `methods/<method-id>/` holds the current method view: description, literature
+  positioning, and results. It also holds `motivation.md`, the method's live
+  claim register. The generated [method index](methods/README.md) lists the
+  methods and their current revisions.
+- `revisions/<revision-id>/` holds global revision records and their living
+  reports. A method's history is the revisions whose `methods` list includes it.
+  See the generated [revision index](revisions/README.md).
+- `experiments/<experiment-id>.md` holds formal experiments. Their id is the
+  experiment-brief id from the revision. See the generated
+  [experiment index](experiments/README.md).
+- [Examples](examples/benchmark.md) are illustrative notes, not formal records.
+- [Bibliography](bibliography.bib) is the shared verified bibliography.
+
+The current method view changes only at revision finalization. Claim status and
+evidence in `motivation.md` update after an analysed experiment. Revision,
+report, and experiment records preserve the path that led there.
+
+## How to read the depth
+
+- **Guide pages** are hand-written and explain intent, sequence, and responsibility.
+  They link to the exact contract when a detail matters.
+- **Reference pages** describe the record model and ownership. The field page is
+  generated from the Pydantic models; the relationship diagram is preserved by
+  hand because it records meaning the field types do not.
+- **Record files** have frontmatter and are validated. Guide and reference pages
+  have no frontmatter, so the method-docs loader ignores them.
+
+The exact procedural contract lives in the
+[method-docs references](../.agents/skills/method-docs/references/layout.md) and
+the templates under
+[method-docs templates](../.agents/skills/method-docs/assets/templates/).
+
+For agent instructions, see [AGENTS.md](../AGENTS.md).

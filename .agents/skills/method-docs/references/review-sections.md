@@ -33,4 +33,6 @@ The reviewer is a fresh independent context. It does not edit the record or
 approve a gate. The user remains the approver. Blocking findings must be resolved
 or explicitly declined before the next gate or before execution.
 
-The loader does not require these sections; the workflow skills enforce them.
+The loader requires the matching body section and its `### Author response` when
+the structured summary is present. The workflow skills enforce the quality and
+resolution of the findings.

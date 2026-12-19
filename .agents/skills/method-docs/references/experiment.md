@@ -23,6 +23,14 @@ The experiment id is the experiment-brief id from its method revision.
 design loop and moves the record to `approved`. The method revision must already
 be implemented or finalized.
 
+Ending the design loop approves the design only. Implementation starts on a user
+request; execution starts on a separate user request after the pre-run code
+review. The normal status path is `designing -> approved -> implemented ->
+executed -> analysed`. If the approved design no longer fits before execution,
+the record may return to `designing`, then repeat design review and the user
+design gate. `failed` and `abandoned` are terminal; such experiments are not
+marked executed or analysed.
+
 The commands are not plans. Put planned commands in the Design section; set
 `run_command` only after it has actually been used and `analysis_command` only
 after analysis has run. `executed` requires the actual run command and at least
@@ -35,5 +43,11 @@ sections. The code review is required before moving from `implemented` to
 assets. The experiment's claims must be a subset of its brief's claims, and its
 methods a subset of the revision's methods.
 
+The design must identify the confirmatory analysis and its command or script.
+That implementation is included in the pre-run code review. Analysis written or
+changed after results are seen is exploratory.
+
 The review verdicts, reviewers, and dates are in the frontmatter summaries; the
-finding details stay in the body sections.
+finding details stay in the body sections. The matching `## Design review` or
+`## Code review` section and its `### Author response` are required when the
+summary is present.
