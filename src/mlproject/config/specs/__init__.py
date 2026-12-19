@@ -4,7 +4,6 @@ from .components import (
     ModelSpec,
     ModelStyle,
     PreprocessorSpec,
-    TuningOverrides,
     WrapperSpec,
 )
 from .core import DatasetSpec, DistributionName, MetricSpec, ParameterSpec, TaskType
@@ -34,7 +33,6 @@ __all__ = [
     "PreprocessorSpec",
     "SelectionSpec",
     "TaskType",
-    "TuningOverrides",
     "TuningSpec",
     "WrapperSpec",
 ]

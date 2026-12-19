@@ -212,6 +212,7 @@ parameter space quickly without running the full multi-model benchmark.
 ### Full repository layout
 
 ```text
+.agents/skills/          # project skills loaded on demand
 config/<root>/           # one recursively merged configuration per root
 src/mlproject/           # single namespace package
   config/                # typed configuration specs and loader
@@ -285,7 +286,6 @@ The following fields can be optionally specified:
 - `style = { color = "C0", marker = "o", linestyle = "-" }`: optional options to style the model in plots.
 - `preprocessors` and `wrappers`: lists of names of preprocessors and wrappers to apply to the estimator. Refer to section [Preprocessing and wrappers](#preprocessing-and-wrappers) for details.
 - `parameters`: optional dictionary of parameters to set in the estimator's constructor or to tune with Optuna. Refer to section [Fixed and tuned parameters](#fixed-and-tuned-parameters) for details.
-- `tuning`: optional tuning overrides for the model. Refer to section [Per-model tuning overrides](#per-model-tuning-overrides) for details.
 
 
 ##### Fixed and tuned parameters
@@ -336,7 +336,7 @@ For the `alpha` parameter, besides the required `default` value, we also specify
 
 In addition to the class specified in a model definition, we provide a shortcut for composing `scikit-learn` transformers (here called "preprocessors") and meta-estimators (here called "wrappers") into pipelines.
 
-Preprocessors and wrappers use the same `import_path` and `parameters` structure as models, but they live in their own sections of the configuration file: `[preprocessors]` and `[wrappers]`. Each model can then specify a list of preprocessor names and/or a list of wrapper names to apply to the estimator it loaded. Unlike models, preprocessors and wrappers do not have model-only fields such as `style` or per-model tuning overrides.
+Preprocessors and wrappers use the same `import_path` and `parameters` structure as models, but they live in their own sections of the configuration file: `[preprocessors]` and `[wrappers]`. Each model can then specify a list of preprocessor names and/or a list of wrapper names to apply to the estimator it loaded. Unlike models, preprocessors and wrappers do not have model-only fields such as `style`.
 
 Preprocessors must implement the scikit-learn transformer interface, i.e., they must have a `fit(X, y)` method and a `transform(X)` method. They are appended as steps in a `sklearn.pipeline.Pipeline` object, in the specified order, with the last step being the main model. For example, the following configuration snippet is equivalent to the following Python code:
 
@@ -486,18 +486,9 @@ preprocessor, `standard_scaler__with_mean`; for a preprocessor nested inside a
 wrapper, `one_vs_rest__standard_scaler__with_mean`. The pipeline plan uses the same
 mapping for sampling and construction, so the names always agree.
 
-#### Per-model tuning overrides
-
-A model can override tuning options defined in the experiment. See the section [Defining an experiment](#defining-an-experiment) for details on the tuning options.
-
-```toml
-[models.logreg.tuning]
-n_trials = 100
-sampler = "tpe"       # "tpe" | "random"
-pruner = "median"     # "median" | "hyperband" | "none"
-seed = 0
-storage = "sqlite:///runs/optuna/logreg.db"
-```
+Tuning is configured once per experiment: the metric, trial budget, sampler,
+pruner, seed, and storage are shared by every selected model. Models define their
+own parameter search spaces, but there are no model-level tuning overrides.
 
 #### Defining a metric
 

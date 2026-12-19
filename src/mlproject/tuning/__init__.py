@@ -2,7 +2,6 @@
 
 from .plots import optimization_history, parameter_importances
 from .sampling import sample_parameter, sample_parameters
-from .settings import resolve_tuning
 from .study import (
     Objective,
     StudyMetadata,
@@ -27,7 +26,6 @@ __all__ = [
     "log_study",
     "optimization_history",
     "parameter_importances",
-    "resolve_tuning",
     "run_study",
     "sample_parameter",
     "sample_parameters",

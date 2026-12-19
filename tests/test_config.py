@@ -37,9 +37,6 @@ preprocessors = ["scaler"]
 wrappers = []
 style = { color = "C0", marker = "o" }
 
-[models.logreg.tuning]
-n_trials = 3
-
 [models.logreg.parameters.alpha]
 default = 1.0
 distribution = "float"
@@ -102,8 +99,6 @@ def test_load_and_merge_config(tmp_path: Path) -> None:
     assert config.models["logreg"].preprocessors == ("scaler",)
     assert config.models["logreg"].parameters["alpha"].distribution == "float"
     assert config.models["logreg"].parameters["max_iter"].distribution is None
-    assert config.models["logreg"].tuning is not None
-    assert config.models["logreg"].tuning.n_trials == 3
     assert config.metrics["auroc"].parameters["multi_class"] == "ovr"
     assert config.experiments["classification"].tuning.metric == "accuracy"
     assert config.experiments["classification"].cross_validation.outer.import_path.endswith(
@@ -398,7 +393,7 @@ prediction_methods = []
         load_config(tmp_path)
 
 
-def test_model_tuning_cannot_override_metric(tmp_path: Path) -> None:
+def test_model_tuning_table_is_rejected(tmp_path: Path) -> None:
     write(
         tmp_path / "config.toml",
         """
@@ -406,7 +401,7 @@ def test_model_tuning_cannot_override_metric(tmp_path: Path) -> None:
 import_path = "sklearn.linear_model.LogisticRegression"
 
 [models.example.tuning]
-metric = "accuracy"
+n_trials = 3
 """,
     )
 

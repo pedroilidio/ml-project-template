@@ -16,7 +16,7 @@ import optuna
 
 from mlproject.evaluation import MetricSet
 from mlproject.pipeline import build_pipeline
-from mlproject.tuning import resolve_tuning, sample_parameters
+from mlproject.tuning import sample_parameters
 
 from .datasets import iter_datasets
 from .prepared import PreparedExperiment
@@ -82,7 +82,7 @@ def run_preflight(prepared: PreparedExperiment, *, dynamic: bool = True) -> Pref
         {
             model_name: _sample_configuration(
                 config.models[model_name],
-                resolve_tuning(experiment.tuning, config.models[model_name].tuning).seed,
+                experiment.tuning.seed,
                 config.preprocessors,
                 config.wrappers,
             )

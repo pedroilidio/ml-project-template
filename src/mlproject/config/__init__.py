@@ -25,7 +25,6 @@ from .specs import (
     PreprocessorSpec,
     SelectionSpec,
     TaskType,
-    TuningOverrides,
     TuningSpec,
     WrapperSpec,
 )
@@ -48,7 +47,6 @@ __all__ = [
     "ProjectConfig",
     "SelectionSpec",
     "TaskType",
-    "TuningOverrides",
     "TuningSpec",
     "WrapperSpec",
     "config_to_dict",

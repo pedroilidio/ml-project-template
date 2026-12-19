@@ -20,7 +20,6 @@ from mlproject.pipeline import build_pipeline
 from mlproject.tuning import (
     StudyMetadata,
     format_study_name,
-    resolve_tuning,
     tune_model,
 )
 
@@ -219,7 +218,7 @@ class NestedCVRunner:
         )
         outer = next(fold for fold in plan.folds if fold.fold == task.outer_fold)
         model_spec = self.config.models[task.model_name]
-        effective_tuning = resolve_tuning(self.experiment.tuning, model_spec.tuning)
+        effective_tuning = self.experiment.tuning
         result = self._run_outer_fold(
             task.model_name,
             model_spec,
@@ -271,7 +270,7 @@ class NestedCVRunner:
         dataset: LoadedDataset,
         plan: CVPlan,
     ) -> list[FoldResult]:
-        effective_tuning = resolve_tuning(self.experiment.tuning, model_spec.tuning)
+        effective_tuning = self.experiment.tuning
         return [
             self._run_outer_fold(
                 model_name,

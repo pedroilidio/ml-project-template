@@ -6,7 +6,7 @@ task_type = "classification"
 
 [experiments.classification.tuning]
 metric = "accuracy"
-n_trials = 50
+n_trials = 100
 sampler = "tpe"
 pruner = "median"
 seed = 0

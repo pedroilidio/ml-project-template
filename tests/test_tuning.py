@@ -7,7 +7,6 @@ from mlproject.config import (
     ModelSpec,
     ParameterSpec,
     PreprocessorSpec,
-    TuningOverrides,
     TuningSpec,
     WrapperSpec,
 )
@@ -16,7 +15,6 @@ from mlproject.tuning import (
     TuningError,
     create_study,
     format_study_name,
-    resolve_tuning,
     run_study,
     tune_model,
 )
@@ -73,28 +71,6 @@ def metadata(split_hash: str = "split-hash") -> StudyMetadata:
         outer_fold=2,
         outer_repeat=1,
     )
-
-
-def test_resolve_tuning_applies_model_overrides() -> None:
-    base = TuningSpec(
-        metric="accuracy",
-        storage="sqlite:///base.db",
-        n_trials=10,
-        sampler="tpe",
-        pruner="median",
-        seed=1,
-    )
-    override = TuningOverrides(n_trials=3, sampler="random", seed=7)
-
-    resolved = resolve_tuning(base, override)
-
-    assert resolved.metric == "accuracy"
-    assert resolved.storage == "sqlite:///base.db"
-    assert resolved.n_trials == 3
-    assert resolved.sampler == "random"
-    assert resolved.pruner == "median"
-    assert resolved.seed == 7
-    assert resolve_tuning(base, None) is base
 
 
 def test_study_name_includes_model_repeat_and_fold() -> None:

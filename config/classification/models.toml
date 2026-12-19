@@ -6,9 +6,6 @@ style = { color = "C0", marker = "o" }
 preprocessors = ["standard_scaler"]
 wrappers = []
 
-[models.logreg.tuning]
-n_trials = 100
-
 [models.logreg.parameters.alpha]
 default = 1.0
 distribution = "float"
@@ -25,9 +22,6 @@ display_name = "Random Forest"
 description = "Scikit-learn's Random Forest Classifier."
 import_path = "sklearn.ensemble.RandomForestClassifier"
 style = { color = "C1", marker = "s" }
-
-[models.random_forest.tuning]
-n_trials = 100
 
 [models.random_forest.parameters.random_state]
 default = 0
