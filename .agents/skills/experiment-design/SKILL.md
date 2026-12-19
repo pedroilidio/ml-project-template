@@ -31,6 +31,9 @@ its method change is implemented.
 - Take one experiment brief from the revision. Reuse its ID as the experiment ID.
 - Use `method-docs` to create the experiment record. Its initial status is
   `designing`.
+- After the revision is implemented, scaffold it with
+  `method-docs new experiment --from-brief <brief-id>`, which copies the brief's
+  id, title, claims, and method owners. It does not write the detailed design.
 - Write the detailed design in the record using the guidance below. Do not
   implement or run it yet.
 - Include the planned run and analysis commands in the Design section. Identify

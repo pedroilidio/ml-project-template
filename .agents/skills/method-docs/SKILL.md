@@ -99,6 +99,28 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py schema method_revis
 These commands report facts. They do not set statuses, approve gates, or replace
 the workflow skills.
 
+## Scaffolding
+
+Create empty shells without approving anything:
+
+```bash
+python .agents/skills/method-docs/scripts/method_docs_cli.py new revision \
+  --id <revision-id> --method <method-id> [--method <method-id> ...] \
+  --title "<title>"
+python .agents/skills/method-docs/scripts/method_docs_cli.py new experiment \
+  --from-brief <experiment-brief-id>
+```
+
+- `new revision` creates `revision.md` with status `proposed` and the paired
+  `report.md`.
+- `new experiment` copies the brief's stable id, title, claims, and method owners
+  into an experiment record with status `designing`. It requires the method
+  revision to be implemented or finalized.
+- Both commands validate the tree and roll back the new files if validation
+  fails. They never set a user-approved status.
+- After scaffolding, fill the record and refresh generated indexes with
+  `generate_indexes.py`.
+
 ## References
 
 - `references/layout.md`: default file layout and relationships.

@@ -13,6 +13,7 @@ from .context import build_context, render_context
 from .errors import DocumentationError
 from .loader import load_documentation
 from .packet import build_packet, packet_prompt, resolve_packet_target
+from .scaffold import create_experiment, create_revision
 from .schema import render_schema, render_schema_json
 
 _REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -92,6 +93,37 @@ def _schema(args: argparse.Namespace) -> int:
     return 0
 
 
+def _new(args: argparse.Namespace) -> int:
+    try:
+        index = _load(args.repo_root)
+        if args.new_kind == "revision":
+            revision_path, report_path = create_revision(
+                index,
+                args.repo_root,
+                revision_id=args.revision_id,
+                method_ids=args.method,
+                title=args.title,
+            )
+            print(f"Created revision: {revision_path}")
+            print(f"Created report: {report_path}")
+        else:
+            experiment_path = create_experiment(
+                index,
+                args.repo_root,
+                brief_id=args.brief,
+            )
+            print(f"Created experiment: {experiment_path}")
+    except (DocumentationError, ValueError, OSError) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    print("Created with proposed/designing status only; no gate is approved.")
+    print(
+        "Refresh generated indexes with "
+        "`python .agents/skills/method-docs/scripts/generate_indexes.py`."
+    )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -137,6 +169,27 @@ def build_parser() -> argparse.ArgumentParser:
     schema.add_argument("type_name", help="for example method_revision or method_unit")
     schema.add_argument("--json", action="store_true", help="emit JSON Schema")
     schema.set_defaults(handler=_schema)
+
+    new = subparsers.add_parser("new", help="create an empty revision or experiment shell")
+    new_sub = new.add_subparsers(dest="new_kind", required=True)
+
+    revision = new_sub.add_parser("revision", help="create a proposed revision and report")
+    revision.add_argument("--id", dest="revision_id", required=True)
+    revision.add_argument(
+        "--method",
+        action="append",
+        required=True,
+        help="method id; repeat for multiple methods",
+    )
+    revision.add_argument("--title", required=True)
+    revision.set_defaults(handler=_new)
+
+    experiment = new_sub.add_parser(
+        "experiment",
+        help="create a designing experiment from an experiment brief",
+    )
+    experiment.add_argument("--from-brief", dest="brief", required=True)
+    experiment.set_defaults(handler=_new)
     return parser
 
 

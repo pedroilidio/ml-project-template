@@ -158,6 +158,9 @@ benchmark/data, or application contribution.
 - Use `method-docs` for the record contract, templates, references, and validation.
 - Use the read-only `method-docs` views before editing: `context` for current
   state, `schema` for one record's exact fields, and `packet` before a review.
+- Create a new revision shell with `method-docs new revision --id ... --method
+  ... --title "..."`; it creates `revision.md` and its `report.md` at status
+  `proposed` only.
 - Do not create experiment records or run experiments from this skill.
 - Do not update the current method view before finalization.
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from test_loader import _build_valid_tree
 
 from method_docs.cli import main
+from method_docs.loader import load_documentation
 
 
 def _run(repo: Path, *args: str) -> int:
@@ -210,3 +211,89 @@ def test_schema_query(capsys) -> None:
 def test_schema_unknown_type(capsys) -> None:
     assert main(["schema", "missing_type"]) == 1
     assert "unknown schema type" in capsys.readouterr().err
+
+
+def test_new_revision_creates_revision_and_report(tmp_path: Path) -> None:
+    docs = _build_valid_tree(tmp_path)
+
+    assert (
+        _run(
+            tmp_path,
+            "new",
+            "revision",
+            "--id",
+            "revision-second",
+            "--method",
+            "method-example",
+            "--title",
+            "Second revision",
+        )
+        == 0
+    )
+    revision = docs / "revisions/revision-second/revision.md"
+    report = docs / "revisions/revision-second/report.md"
+    assert revision.is_file()
+    assert report.is_file()
+    index = load_documentation(docs, repo_root=tmp_path)
+    loaded = index.by_id["revision-second"]
+    assert loaded.metadata.status == "proposed"
+    assert loaded.metadata.methods == ("method-example",)
+    assert index.by_id["revision-report-revision-second"].metadata.revision == "revision-second"
+
+
+def test_new_revision_rejects_unknown_method(tmp_path: Path, capsys) -> None:
+    _build_valid_tree(tmp_path)
+
+    assert (
+        _run(
+            tmp_path,
+            "new",
+            "revision",
+            "--id",
+            "revision-second",
+            "--method",
+            "missing",
+            "--title",
+            "Second revision",
+        )
+        == 1
+    )
+    assert "unknown method 'missing'" in capsys.readouterr().err
+
+
+def test_new_experiment_from_brief(tmp_path: Path, capsys) -> None:
+    docs = _build_valid_tree(tmp_path)
+    experiment = docs / "experiments/exp-example.md"
+    experiment.unlink()
+    report = docs / "methods/method-example/revisions/revision-example/report.md"
+    report.write_text(
+        report.read_text(encoding="utf-8").replace(
+            "See the [experiment](../../../../experiments/exp-example.md).",
+            "See the experiment record.",
+        ),
+        encoding="utf-8",
+    )
+    motivation = docs / "methods/method-example/motivation.md"
+    motivation.write_text(
+        motivation.read_text(encoding="utf-8").replace(
+            "        experiments: [exp-example]\n",
+            "",
+        ),
+        encoding="utf-8",
+    )
+
+    assert _run(tmp_path, "new", "experiment", "--from-brief", "exp-example") == 0
+    assert experiment.is_file()
+    index = load_documentation(docs, repo_root=tmp_path)
+    loaded = index.by_id["exp-example"]
+    assert loaded.metadata.status == "designing"
+    assert loaded.metadata.methods == ("method-example",)
+    assert loaded.metadata.claims == ("rq-example",)
+    assert "Created experiment:" in capsys.readouterr().out
+
+
+def test_new_experiment_rejects_existing_record(tmp_path: Path, capsys) -> None:
+    _build_valid_tree(tmp_path)
+
+    assert _run(tmp_path, "new", "experiment", "--from-brief", "exp-example") == 1
+    assert "record id or alias already exists" in capsys.readouterr().err

@@ -101,6 +101,9 @@ current state, `packet` for a fresh-reviewer packet, `bib` for citation checks,
 and `schema` for one record type. They report facts and do not replace the
 skills or approval gates.
 
+`new revision` and `new experiment --from-brief` create empty shells at
+`proposed` or `designing` status; they never record an approval.
+
 | Skill | Load when |
 |---|---|
 | `.agents/skills/method-revisions/SKILL.md` | Proposing, approving, implementing, finalizing, or reporting a method revision; writing experiment briefs; maintaining the revision report; synchronizing the current method view. |
