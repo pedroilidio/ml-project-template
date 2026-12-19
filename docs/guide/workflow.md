@@ -4,6 +4,11 @@ This is the shortest end-to-end description of the method workflow. The diagram
 is enough to orient. The sections below say what each stage produces and where
 to go next.
 
+This workflow is infrastructure for a researcher managing an agent coder, not a
+research-automation system. The researcher remains the manager and approver, and
+the records and reviews exist so the researcher can inspect, audit, and
+understand the work. See [Positioning and borrowed practices](positioning.md).
+
 ## The short version
 
 1. **Triage.** Decide whether the request is a new method piece or a revision of
@@ -129,6 +134,8 @@ run authorizations. The following outcomes complete the picture:
 - [Glossary and statuses](../reference/glossary.md) defines the terms and allowed
   transitions.
 - [Worked example](worked-example.md) shows the stages on an illustrative change.
+- [Positioning and borrowed practices](positioning.md) explains the design
+  stance, related work, and what the workflow borrows.
 - [Benchmark example](../examples/benchmark.md) is an illustrative project note.
 - The [method index](../methods/README.md) lists the current method and its
   current revision.

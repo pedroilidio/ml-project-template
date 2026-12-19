@@ -43,6 +43,11 @@ structured version lives in `docs/project_context.md`.
 
 - The user is a machine learning researcher. Rigorous statistics and standard
   methods are appreciated.
+- This repository's method workflow is infrastructure for a human researcher
+  managing an agent coder, not an autonomous research system. The researcher
+  remains the manager and final approver; records, reviews, and gates exist so
+  the researcher can inspect, audit, and understand the work. See
+  `docs/guide/positioning.md`.
 - It is fundamental that the user understands each methodological step taken,
   because a manuscript will be written based on the implemented methods and
   explorations. The methodology must be as clear as possible.

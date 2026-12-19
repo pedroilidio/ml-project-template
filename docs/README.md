@@ -21,14 +21,16 @@ Recommended reading order:
 2. [Reviews and gates](guide/reviews.md) — independent reviews and user approval.
 3. [Worked example](guide/worked-example.md) — the workflow on one illustrative
    change.
-4. [Glossary and statuses](reference/glossary.md) — terms and lifecycle rules;
+4. [Positioning and borrowed practices](guide/positioning.md) — why the workflow
+   looks as it does, what it borrows, and what it deliberately does not do.
+5. [Glossary and statuses](reference/glossary.md) — terms and lifecycle rules;
    exact [status values](reference/status-values.md).
-5. [Records and data model](reference/records.md) — what the workflow writes.
-6. [Skills and ownership](reference/skills.md) — which skill owns which part.
-7. [Record field reference](reference/record-fields.md) — exact fields, generated
+6. [Records and data model](reference/records.md) — what the workflow writes.
+7. [Skills and ownership](reference/skills.md) — which skill owns which part.
+8. [Record field reference](reference/record-fields.md) — exact fields, generated
    from the typed models. The machine-readable form is
    [record-schema.json](reference/record-schema.json).
-8. The project records: [project context](project_context.md), the
+9. The project records: [project context](project_context.md), the
    [method index](methods/README.md), and the
    [benchmark example](examples/benchmark.md).
 
@@ -42,6 +44,7 @@ are for looking up details; the records are the evidence.
 | Guide | Why the workflow exists and what happens at each stage. | [Workflow](guide/workflow.md) |
 | Guide | Who reviews, who approves, and how findings are recorded. | [Reviews and gates](guide/reviews.md) |
 | Guide | The workflow applied to one illustrative change. | [Worked example](guide/worked-example.md) |
+| Guide | Why the workflow looks as it does, what it borrows, and what it does not do. | [Positioning and borrowed practices](guide/positioning.md) |
 | Reference | Terms, statuses, and allowed transitions. | [Glossary](reference/glossary.md) |
 | Reference | Exact status constants. | [Status values](reference/status-values.md) |
 | Reference | Which records exist, how they relate, and where they live. | [Records](reference/records.md) |

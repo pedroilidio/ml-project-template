@@ -33,6 +33,7 @@ separate session.
 Give the reviewer:
 
 - the user's original request and the current scope;
+- the project context and the reporting guideline recorded there;
 - the revision record, experiment record, or revision report under review;
 - the relevant current method view and earlier accepted revisions;
 - code references, implementation diffs, tests, and relevant experiment assets;
@@ -58,6 +59,19 @@ approve a gate.
 - Distinguish observation, inference, and speculation. Do not invent results,
   citations, or tests.
 - State what was checked and found sound; silence is not evidence of review.
+
+## External guidance
+
+Use the applicable external reporting guideline as a reference; this skill and
+the repository criteria do not replace it. Use the guideline named in
+[project_context.md](../../../docs/project_context.md) when one applies. For
+ML-based empirical work, the [REFORMS
+checklist](https://reforms.cs.princeton.edu/) is the default reference. For
+clinical prediction models, use
+[TRIPOD+AI](https://doi.org/10.1136/bmj-2023-078378). When preparing a
+submission, use the venue's checklist. State in the review section which
+guideline you used and which items did not apply; if no guideline applies, say
+so. Do not claim compliance with a guideline you did not check.
 
 ## Review criteria
 

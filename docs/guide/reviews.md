@@ -18,6 +18,11 @@ The pre-run code review is an execution checkpoint, not a user approval gate. It
 audits the existing repository standards in `AGENTS.md` and the relevant project
 skills.
 
+Reviewers use the applicable external reporting guideline as a reference when
+one applies. The `method-review` skill identifies the default references for
+ML-based empirical work and clinical prediction models; the repository criteria
+below remain necessary, and the user remains the approver.
+
 ## The user gates
 
 The user decides at three lifecycle points:
@@ -60,6 +65,8 @@ matching review body section, and the author response; it does not require a
 - [How a method change moves](workflow.md) shows where each checkpoint sits.
 - [Records and data model](../reference/records.md) shows the record field
   locations.
+- [Positioning and borrowed practices](positioning.md) explains the design
+  stance, related work, and what the review design borrows.
 - [Skills and ownership](../reference/skills.md) identifies the review and
   supporting skills.
 - [Glossary and statuses](../reference/glossary.md) defines the allowed lifecycle
