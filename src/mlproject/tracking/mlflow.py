@@ -47,13 +47,22 @@ def start_run(
     run_name: str | None = None,
     tags: Mapping[str, str] | None = None,
     tracking_uri: str | None = None,
+    run_id: str | None = None,
 ) -> Iterator[Any]:
-    """Open an MLflow run and yield the active run object."""
+    """Open or resume an MLflow run and yield the active run object.
+
+    When ``run_id`` is supplied, MLflow resumes that run instead of creating a
+    new one; ``run_name`` is only used for new runs.
+    """
 
     configure_tracking(tracking_uri)
     mlflow.set_experiment(experiment)
-    with mlflow.start_run(run_name=run_name, tags=dict(tags or {})) as run:
-        yield run
+    if run_id is not None:
+        with mlflow.start_run(run_id=run_id, tags=dict(tags or {})) as run:
+            yield run
+    else:
+        with mlflow.start_run(run_name=run_name, tags=dict(tags or {})) as run:
+            yield run
 
 
 def log_config(config: ProjectConfig, artifact_file: str = "config.json") -> None:

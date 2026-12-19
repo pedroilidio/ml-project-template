@@ -1,4 +1,5 @@
 import matplotlib
+import pytest
 
 matplotlib.use("Agg")
 
@@ -51,3 +52,14 @@ def test_critical_difference_diagram_returns_figure() -> None:
     assert figure.axes
     assert figure.axes[0].get_title() == "Synthetic comparison"
     plt.close(figure)
+
+
+def test_compare_models_requires_three_models() -> None:
+    scores = pd.DataFrame(
+        [[0.9, 0.8], [0.8, 0.7], [0.7, 0.8]],
+        index=["a", "b", "c"],
+        columns=["m1", "m2"],
+    )
+
+    with pytest.raises(ValueError, match="at least three models"):
+        compare_models(scores)

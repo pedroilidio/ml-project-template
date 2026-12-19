@@ -32,8 +32,8 @@ def compare_models(scores: pd.DataFrame, *, higher_is_better: bool = True) -> Mo
     dataset/model, typically the mean outer-fold value.
     """
 
-    if scores.empty or scores.shape[1] < 2:
-        raise ComparisonError("comparison needs at least two models and one dataset")
+    if scores.empty or scores.shape[1] < 3:
+        raise ComparisonError("comparison needs at least three models and one dataset")
     if scores.isna().any().any():
         raise ComparisonError("comparison scores contain missing values")
 

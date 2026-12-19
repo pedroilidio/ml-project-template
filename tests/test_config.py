@@ -100,14 +100,18 @@ def test_load_and_merge_config(tmp_path: Path) -> None:
     assert config.datasets["example"].target_columns == ("target",)
     assert config.datasets["example"].index_columns == ("row_id",)
     assert config.models["logreg"].preprocessors == ("scaler",)
-    assert config.models["logreg"].parameters["C"].distribution == "float"
+    assert config.models["logreg"].parameters["alpha"].distribution == "float"
     assert config.models["logreg"].parameters["max_iter"].distribution is None
     assert config.models["logreg"].tuning is not None
     assert config.models["logreg"].tuning.n_trials == 3
     assert config.metrics["auroc"].parameters["multi_class"] == "ovr"
     assert config.experiments["classification"].tuning.metric == "accuracy"
-    assert config.experiments["classification"].cross_validation.outer.import_path.endswith("StratifiedKFold")
-    selection = resolve_experiment_selection(config, config.experiments["classification"], "classification")
+    assert config.experiments["classification"].cross_validation.outer.import_path.endswith(
+        "StratifiedKFold"
+    )
+    selection = resolve_experiment_selection(
+        config, config.experiments["classification"], "classification"
+    )
     assert selection.models == ("logreg",)
     assert selection.datasets == ("example",)
     assert selection.metrics == ("accuracy", "auroc")
@@ -263,7 +267,9 @@ def test_only_selection_defaults_omitted_dimensions_to_all(tmp_path: Path) -> No
     )
 
     config = load_config(tmp_path)
-    selection = resolve_experiment_selection(config, config.experiments["classification"], "classification")
+    selection = resolve_experiment_selection(
+        config, config.experiments["classification"], "classification"
+    )
 
     assert selection.models == ("logreg",)
     assert selection.datasets == ("example",)
@@ -277,7 +283,9 @@ def test_exclude_selection_removes_names(tmp_path: Path) -> None:
     )
 
     config = load_config(tmp_path)
-    selection = resolve_experiment_selection(config, config.experiments["classification"], "classification")
+    selection = resolve_experiment_selection(
+        config, config.experiments["classification"], "classification"
+    )
 
     assert selection.metrics == ("accuracy",)
 
@@ -420,7 +428,7 @@ default = 1.0
 
     config = load_config(tmp_path)
 
-    assert config.models["example"].parameters["C"].default == 1.0
+    assert config.models["example"].parameters["alpha"].default == 1.0
     assert config.experiments == {}
 
 
@@ -433,7 +441,9 @@ def test_repository_configuration_roots_load() -> None:
 
     assert "iris" in main.datasets
     assert "classification" in main.experiments
-    main_selection = resolve_experiment_selection(main, main.experiments["classification"], "classification")
+    main_selection = resolve_experiment_selection(
+        main, main.experiments["classification"], "classification"
+    )
     assert main.experiments["classification"].tuning.metric in main_selection.metrics
     assert "minimal" in minimal.experiments
     minimal_selection = resolve_experiment_selection(

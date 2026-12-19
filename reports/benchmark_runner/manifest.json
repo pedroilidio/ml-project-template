@@ -1,0 +1,16 @@
+{
+  "experiment": "benchmark",
+  "run_id": "bf2f9a668665401186083dd64e7e5ebf",
+  "config_hash": "35650adb19f6f4e2c5f0dac4dac24cc8f2195270bf00e122266e875bd600199e",
+  "generated_at_utc": "2026-12-11T21:52:52Z",
+  "files": [
+    "results.csv",
+    "folds.csv",
+    "critical_difference_scores.csv",
+    "average_ranks.csv",
+    "nemenyi_pvalues.csv",
+    "friedman_test.txt",
+    "critical_difference.pdf",
+    "critical_difference.png"
+  ]
+}

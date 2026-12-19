@@ -14,7 +14,7 @@ def test_parameter_sampling_returns_defaults_and_tuned_values() -> None:
     model = ModelSpec(
         import_path="sklearn.linear_model.LogisticRegression",
         parameters={
-            "C": ParameterSpec(
+            "alpha": ParameterSpec(
                 default=1.0,
                 distribution="float",
                 low=1e-3,
@@ -38,12 +38,12 @@ def test_parameter_sampling_returns_defaults_and_tuned_values() -> None:
 
     study.optimize(objective, n_trials=1)
 
-    assert 1e-3 <= captured["C"] <= 10.0
+    assert 1e-3 <= captured["alpha"] <= 10.0
     assert captured["max_iter"] == 1000
     assert captured["solver"] in {"lbfgs", "liblinear"}
 
     pipeline = build_pipeline(model, {}, {}, parameters=captured)
-    assert captured["C"] == pipeline.named_steps["model"].alpha
+    assert captured["alpha"] == pipeline.named_steps["model"].alpha
     assert captured["solver"] == pipeline.named_steps["model"].solver
 
 
@@ -104,7 +104,7 @@ def test_nested_parameters_are_sampled_with_path_qualified_names() -> None:
     model = ModelSpec(
         import_path="sklearn.linear_model.LogisticRegression",
         parameters={
-            "C": ParameterSpec(
+            "alpha": ParameterSpec(
                 default=1.0,
                 distribution="float",
                 low=0.1,
@@ -123,7 +123,7 @@ def test_nested_parameters_are_sampled_with_path_qualified_names() -> None:
 
     study.optimize(objective, n_trials=1)
 
-    assert {"C", "scaler__with_mean", "ovr__n_jobs"} <= set(captured)
+    assert {"alpha", "scaler__with_mean", "ovr__n_jobs"} <= set(captured)
     pipeline = build_pipeline(model, preprocessors, wrappers, parameters=captured)
     assert pipeline.named_steps["scaler"].with_mean == captured["scaler__with_mean"]
     assert pipeline.named_steps["model"].n_jobs == captured["ovr__n_jobs"]

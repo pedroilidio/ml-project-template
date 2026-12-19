@@ -1,5 +1,6 @@
 """Experiment preparation, preflight, nested-CV orchestration, and tracking."""
 
+from .outputs import OutputError, OutputPaths, write_experiment_outputs
 from .preflight import PreflightCheck, PreflightError, PreflightReport, run_preflight
 from .prepared import (
     DatasetInfo,
@@ -23,6 +24,8 @@ __all__ = [
     "ExperimentResult",
     "FoldResult",
     "NestedCVRunner",
+    "OutputError",
+    "OutputPaths",
     "PreflightCheck",
     "PreflightError",
     "PreflightReport",
@@ -32,4 +35,5 @@ __all__ = [
     "run_and_log",
     "run_experiment",
     "run_preflight",
+    "write_experiment_outputs",
 ]

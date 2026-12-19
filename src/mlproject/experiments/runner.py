@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass, field, replace
 from functools import partial
 from itertools import product
 from types import MappingProxyType
@@ -13,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from mlproject.config import ModelSpec, ProjectConfig, TuningSpec
-from mlproject.data import CVPlan, Fold, LoadedDataset, OuterFold
+from mlproject.data import CVPlan, Fold, LoadedDataset, OuterFold, load_dataset, make_cv_plan
 from mlproject.evaluation import Metric, MetricSet, ScoringResult
 from mlproject.pipeline import build_pipeline
 from mlproject.tuning import (
@@ -25,6 +26,26 @@ from mlproject.tuning import (
 
 from .datasets import iter_datasets
 from .prepared import DatasetInfo, ExperimentError, PreparedExperiment
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class FoldKey:
+    """Identity of one model/dataset/outer-fold unit."""
+
+    model_name: str
+    dataset_name: str
+    outer_fold: int
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class FoldTask:
+    """One independently executable fold task for a worker process."""
+
+    prepared: PreparedExperiment
+    dataset_name: str
+    model_name: str
+    outer_fold: int
+    ordinal: int
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -42,6 +63,8 @@ class FoldResult:
     scores: Mapping[str, ScoringResult]
     test_row_ids: pd.DataFrame = field(compare=False, repr=False)
     trials: pd.DataFrame = field(compare=False, repr=False)
+    dataset_digest: str = ""
+    split_hash: str = ""
 
 
 @dataclass(frozen=True, kw_only=True, slots=True)
@@ -75,9 +98,17 @@ class NestedCVRunner:
         prepared: PreparedExperiment,
         *,
         on_dataset: Callable[[LoadedDataset, CVPlan], None] | None = None,
+        lookup_fold: Callable[[FoldKey, str, str], FoldResult | None] | None = None,
+        on_fold: Callable[[FoldResult], None] | None = None,
+        jobs: int = 1,
     ) -> None:
         self.prepared = prepared
         self.on_dataset = on_dataset
+        self.lookup_fold = lookup_fold
+        self.on_fold = on_fold
+        if jobs < 1:
+            raise ValueError(f"jobs must be at least 1, got {jobs!r}")
+        self.jobs = jobs
         self.config: ProjectConfig = prepared.config
         self.experiment = prepared.experiment
         self.selection = prepared.selection
@@ -94,6 +125,9 @@ class NestedCVRunner:
     def run(self) -> ExperimentResult:
         """Run every selected model/dataset/outer-fold combination."""
 
+        if self.jobs > 1:
+            return self._run_parallel()
+
         folds: list[FoldResult] = []
         dataset_infos: list[DatasetInfo] = []
         for dataset_name, dataset, plan in iter_datasets(self.prepared):
@@ -108,6 +142,100 @@ class NestedCVRunner:
             datasets=tuple(dataset_infos),
             folds=tuple(folds),
             aggregates=self._aggregate(tuple(folds)),
+        )
+
+    def _run_parallel(self) -> ExperimentResult:
+        """Run independent folds in worker processes."""
+
+        entries: list[FoldResult | None] = []
+        tasks: list[FoldTask] = []
+        dataset_infos: list[DatasetInfo] = []
+        for dataset_name, dataset, plan in iter_datasets(self.prepared):
+            dataset_infos.append(self._dataset_info(dataset_name, dataset, plan))
+            if self.on_dataset is not None:
+                self.on_dataset(dataset, plan)
+            for model_name in self.selection.models:
+                for outer in plan.folds:
+                    key = FoldKey(
+                        model_name=model_name,
+                        dataset_name=dataset_name,
+                        outer_fold=outer.fold,
+                    )
+                    cached = (
+                        self.lookup_fold(key, dataset.digest, plan.split_hash)
+                        if self.lookup_fold is not None
+                        else None
+                    )
+                    ordinal = len(entries)
+                    entries.append(cached)
+                    if cached is None:
+                        tasks.append(
+                            FoldTask(
+                                prepared=self.prepared,
+                                dataset_name=dataset_name,
+                                model_name=model_name,
+                                outer_fold=outer.fold,
+                                ordinal=ordinal,
+                            )
+                        )
+
+        if tasks:
+            with ProcessPoolExecutor(max_workers=min(self.jobs, len(tasks))) as executor:
+                futures = {executor.submit(_run_fold_task, task): task.ordinal for task in tasks}
+                try:
+                    for future in as_completed(futures):
+                        ordinal = futures[future]
+                        result = future.result()
+                        if self.on_fold is not None:
+                            self.on_fold(result)
+                        entries[ordinal] = result
+                except Exception:
+                    executor.shutdown(wait=True, cancel_futures=True)
+                    raise
+
+        if any(fold is None for fold in entries):
+            raise ExperimentError("parallel fold execution did not produce every fold")
+        folds = tuple(fold for fold in entries if fold is not None)
+        return ExperimentResult(
+            experiment_name=self.experiment_name,
+            config_hash=self.config_hash,
+            datasets=tuple(dataset_infos),
+            folds=folds,
+            aggregates=self._aggregate(folds),
+        )
+
+    def run_task(self, task: FoldTask) -> FoldResult:
+        """Execute one fold task in the current process."""
+
+        dataset = load_dataset(
+            task.dataset_name,
+            self.config.datasets[task.dataset_name],
+            self.prepared.root,
+        )
+        plan = make_cv_plan(
+            dataset,
+            self.experiment.cross_validation.outer,
+            self.experiment.cross_validation.inner,
+        )
+        outer = next(fold for fold in plan.folds if fold.fold == task.outer_fold)
+        model_spec = self.config.models[task.model_name]
+        effective_tuning = resolve_tuning(self.experiment.tuning, model_spec.tuning)
+        result = self._run_outer_fold(
+            task.model_name,
+            model_spec,
+            effective_tuning,
+            task.dataset_name,
+            dataset,
+            plan,
+            outer,
+        )
+        # A worker result crosses a process boundary. MappingProxyType is not
+        # picklable; plain dictionaries preserve the same read-only contract for
+        # the main process, which stores the result and logs it immediately.
+        return replace(
+            result,
+            best_params=dict(result.best_params),
+            scores=dict(result.scores),
         )
 
     def _dataset_info(
@@ -167,6 +295,15 @@ class NestedCVRunner:
         plan: CVPlan,
         outer: OuterFold,
     ) -> FoldResult:
+        key = FoldKey(
+            model_name=model_name,
+            dataset_name=dataset_name,
+            outer_fold=outer.fold,
+        )
+        if self.lookup_fold is not None:
+            cached = self.lookup_fold(key, dataset.digest, plan.split_hash)
+            if cached is not None:
+                return cached
         study_name = format_study_name(
             self.experiment_name,
             model_name,
@@ -213,7 +350,7 @@ class NestedCVRunner:
             dataset.targets.iloc[outer.test_idx],
         )
 
-        return FoldResult(
+        result = FoldResult(
             experiment_name=self.experiment_name,
             model_name=model_name,
             dataset_name=dataset_name,
@@ -225,7 +362,12 @@ class NestedCVRunner:
             scores=MappingProxyType(scores),
             test_row_ids=dataset.row_ids.iloc[outer.test_idx].reset_index(drop=True),
             trials=tuned.study.trials,
+            dataset_digest=dataset.digest,
+            split_hash=plan.split_hash,
         )
+        if self.on_fold is not None:
+            self.on_fold(result)
+        return result
 
     def _evaluate_inner(
         self,
@@ -282,10 +424,20 @@ class NestedCVRunner:
         return tuple(aggregates)
 
 
+def _run_fold_task(task: FoldTask) -> FoldResult:
+    """Process-pool entry point for one fold task."""
+
+    runner = NestedCVRunner(task.prepared)
+    return runner.run_task(task)
+
+
 def run_experiment(
     prepared: PreparedExperiment,
     *,
     on_dataset: Callable[[LoadedDataset, CVPlan], None] | None = None,
+    lookup_fold: Callable[[FoldKey, str, str], FoldResult | None] | None = None,
+    on_fold: Callable[[FoldResult], None] | None = None,
+    jobs: int = 1,
 ) -> ExperimentResult:
     """Run nested CV for every selected model, dataset, and outer fold.
 
@@ -294,4 +446,10 @@ def run_experiment(
     every dataset in memory.
     """
 
-    return NestedCVRunner(prepared, on_dataset=on_dataset).run()
+    return NestedCVRunner(
+        prepared,
+        on_dataset=on_dataset,
+        lookup_fold=lookup_fold,
+        on_fold=on_fold,
+        jobs=jobs,
+    ).run()

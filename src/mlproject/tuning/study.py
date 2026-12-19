@@ -22,6 +22,10 @@ class TuningError(ValueError):
     """Raised when a study cannot be created, resumed, or summarized."""
 
 
+class StudyMetadataMismatch(TuningError):
+    """Raised when an existing study belongs to another config/data version."""
+
+
 @dataclass(frozen=True, kw_only=True, slots=True)
 class StudyMetadata:
     """Immutable study identity recorded in Optuna user attributes."""
@@ -84,7 +88,9 @@ def format_study_name(
     return "__".join(parts)
 
 
-def _prepare_storage(storage: str | None) -> str | None:
+def _prepare_storage(
+    storage: str | None,
+) -> str | optuna.storages.BaseStorage | None:
     if storage is None:
         return None
     prefix = "sqlite:///"
@@ -93,6 +99,12 @@ def _prepare_storage(storage: str | None) -> str | None:
         if not path.is_absolute():
             path = Path.cwd() / path
         path.parent.mkdir(parents=True, exist_ok=True)
+        # Parallel folds write to the same Optuna storage. A generous SQLite
+        # busy timeout avoids transient "database is locked" failures.
+        return optuna.storages.RDBStorage(
+            storage,
+            engine_kwargs={"connect_args": {"timeout": 60}},
+        )
     return storage
 
 
@@ -119,7 +131,7 @@ def _apply_metadata(study: optuna.Study, metadata: StudyMetadata) -> None:
     for key, value in attributes.items():
         existing = study.user_attrs.get(key)
         if existing is not None and existing != value:
-            raise TuningError(
+            raise StudyMetadataMismatch(
                 f"study {study.study_name!r} metadata mismatch for {key!r}: "
                 f"existing {existing!r}, requested {value!r}"
             )
@@ -134,6 +146,7 @@ def create_study(
     study_name: str | None = None,
     direction: Literal["minimize", "maximize"] = "maximize",
     metadata: StudyMetadata | None = None,
+    version_on_mismatch: bool = False,
 ) -> optuna.Study:
     """Create or load the persistent study described by ``spec``.
 
@@ -141,16 +154,35 @@ def create_study(
     metadata is provided, an existing study must match it before resuming.
     """
 
+    storage_obj = _prepare_storage(storage or spec.storage)
     study = optuna.create_study(
         study_name=study_name,
-        storage=_prepare_storage(storage or spec.storage),
+        storage=storage_obj,
         direction=direction,
         sampler=_sampler(spec),
         pruner=_pruner(spec),
         load_if_exists=True,
     )
     if metadata is not None:
-        _apply_metadata(study, metadata)
+        try:
+            _apply_metadata(study, metadata)
+        except StudyMetadataMismatch:
+            if not version_on_mismatch or study_name is None:
+                raise
+            versioned_name = (
+                f"{study_name}__cfg{metadata.config_hash[:8]}"
+                f"__split{metadata.split_hash[:8]}"
+                f"__data{metadata.dataset_digest[:8]}"
+            )
+            study = optuna.create_study(
+                study_name=versioned_name,
+                storage=storage_obj,
+                direction=direction,
+                sampler=_sampler(spec),
+                pruner=_pruner(spec),
+                load_if_exists=True,
+            )
+            _apply_metadata(study, metadata)
     return study
 
 
@@ -191,6 +223,7 @@ def run_study(
         study_name=study_name,
         direction=direction,
         metadata=metadata,
+        version_on_mismatch=True,
     )
     _optimize(study, objective, spec.n_trials)
     return _study_result(study)
@@ -228,6 +261,7 @@ def tune_model(
         study_name=study_name,
         direction=direction,
         metadata=metadata,
+        version_on_mismatch=True,
     )
 
     def objective(trial: optuna.Trial) -> float:
@@ -238,6 +272,7 @@ def tune_model(
             if not np.isfinite(score):
                 raise TuningError(f"inner-fold score is not finite: {score!r}")
             scores.append(score)
+            trial.set_user_attr(f"inner_fold_{step}", score)
             trial.report(score, step)
             if trial.should_prune():
                 raise optuna.TrialPruned()

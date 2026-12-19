@@ -652,6 +652,30 @@ runner at the GitLab server; `--tracking-uri` overrides the URI for a one-off ru
 Per-fold trials and prediction artifacts are not uploaded unless
 `--upload-artifacts` is passed.
 
+After a successful run, the runner writes result files to
+`reports/<experiment>/` by default:
+
+- `manifest.json` — MLflow run ID, config hash, UTC timestamp, and written files;
+- `results.csv` — mean and standard deviation per model/dataset/metric;
+- `folds.csv` — per-fold scores, selected parameters, and inner-fold values;
+- `critical_difference.{pdf,png,...}` — Friedman/Nemenyi diagram for the tuning
+  metric;
+- `average_ranks.csv`, `nemenyi_pvalues.csv`, and `friedman_test.txt` when a
+  comparison is produced.
+
+The output directory is stable across runs; use the manifest to identify the
+source run. The critical-difference output requires at least three models and two
+datasets. Use `--output-dir PATH` to override the destination.
+
+Interrupted runs resume automatically from per-fold checkpoints under
+`runs/checkpoints/`. A second process for the same experiment/config waits for the
+run lock; `--no-wait` makes it fail instead. Use `--no-resume` to ignore an existing
+checkpoint and start a fresh run; a checkpoint from an already-finished run also
+requires `--no-resume` to run again. `--checkpoint-dir` overrides the checkpoint
+location. Use `--jobs N` to run independent folds in worker processes; the default is
+one. The parent MLflow run records the command and the full inner-CV trial and
+selected-parameter tables.
+
 Development commands:
 
 ```bash

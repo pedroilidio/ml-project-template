@@ -99,11 +99,13 @@ def test_resolve_tuning_applies_model_overrides() -> None:
 
 def test_study_name_includes_model_repeat_and_fold() -> None:
     assert format_study_name("classification", "logreg", outer_fold=3, outer_repeat=1) == (
-        "main__logreg__outer-r01_fold03"
+        "classification__logreg__outer-r01_fold03"
     )
     assert (
-        format_study_name("classification", "logreg", outer_fold=3, outer_repeat=1, dataset_name="iris")
-        == "main__iris__logreg__outer-r01_fold03"
+        format_study_name(
+            "classification", "logreg", outer_fold=3, outer_repeat=1, dataset_name="iris"
+        )
+        == "classification__iris__logreg__outer-r01_fold03"
     )
 
 
@@ -137,6 +139,29 @@ def test_create_study_rejects_metadata_mismatch(tmp_path: Path) -> None:
 
     with pytest.raises(TuningError, match="metadata mismatch"):
         create_study(spec, study_name="metadata", metadata=changed)
+
+
+def test_create_study_versions_when_metadata_changes(tmp_path: Path) -> None:
+    spec = TuningSpec(
+        metric="accuracy",
+        storage=f"sqlite:///{tmp_path / 'study.db'}",
+        n_trials=1,
+        sampler="random",
+        pruner="none",
+        seed=0,
+    )
+    create_study(spec, study_name="metadata", metadata=metadata())
+    changed = metadata(split_hash="different-split")
+
+    study = create_study(
+        spec,
+        study_name="metadata",
+        metadata=changed,
+        version_on_mismatch=True,
+    )
+
+    assert study.study_name.startswith("metadata__cfgconfig-h__splitdifferen")
+    assert study.user_attrs == changed.to_user_attrs()
 
 
 def test_run_study_resumes_only_remaining_trials(tmp_path: Path) -> None:
@@ -179,7 +204,7 @@ def test_tune_model_evaluates_every_inner_fold(tmp_path: Path) -> None:
     model = ModelSpec(
         import_path="sklearn.linear_model.LogisticRegression",
         parameters={
-            "C": ParameterSpec(
+            "alpha": ParameterSpec(
                 default=1.0,
                 distribution="float",
                 low=0.1,
@@ -198,7 +223,7 @@ def test_tune_model_evaluates_every_inner_fold(tmp_path: Path) -> None:
     calls: list[tuple[float, int]] = []
 
     def evaluate(parameters: dict[str, object], fold: int) -> float:
-        calls.append((parameters["C"], fold))
+        calls.append((parameters["alpha"], fold))
         return float(fold)
 
     result = tune_model(
@@ -212,7 +237,7 @@ def test_tune_model_evaluates_every_inner_fold(tmp_path: Path) -> None:
 
     assert len(calls) == 4
     assert result.study.n_trials == 2
-    assert 0.1 <= float(result.study.best_params["C"]) <= 1.0
+    assert 0.1 <= float(result.study.best_params["alpha"]) <= 1.0
     assert len(result.inner_scores) == 2
 
 

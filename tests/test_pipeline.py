@@ -36,7 +36,7 @@ def logistic_model(**overrides: Any) -> ModelSpec:
     values: dict[str, Any] = {
         "import_path": "sklearn.linear_model.LogisticRegression",
         "parameters": {
-            "C": ParameterSpec(default=1.0),
+            "alpha": ParameterSpec(default=1.0),
             "max_iter": ParameterSpec(default=1000),
         },
     }
@@ -64,7 +64,7 @@ def test_build_pipeline_orders_preprocessing_and_model() -> None:
     assert isinstance(pipeline.named_steps["model"], LogisticRegression)
     assert pipeline.named_steps["model"].alpha == 1.0
     assert pipeline.named_steps["model"].max_iter == 1000
-    assert "model__C" in pipeline.get_params()
+    assert "model__alpha" in pipeline.get_params()
 
     pipeline.fit(X, y)
     predictions = pipeline.predict(X)
@@ -76,7 +76,7 @@ def test_parameter_override_reaches_the_base_estimator() -> None:
         logistic_model(),
         PREPROCESSORS,
         {},
-        parameters={"C": 0.25},
+        parameters={"alpha": 0.25},
     )
 
     assert pipeline.named_steps["model"].alpha == 0.25
@@ -118,7 +118,7 @@ def test_wrapper_receives_the_base_estimator() -> None:
     X, y = binary_data()
     model = logistic_model(wrappers=("ovr",))
 
-    pipeline = build_pipeline(model, PREPROCESSORS, WRAPPERS, parameters={"C": 0.25})
+    pipeline = build_pipeline(model, PREPROCESSORS, WRAPPERS, parameters={"alpha": 0.25})
     final = pipeline.named_steps["model"]
 
     assert isinstance(final, OneVsRestClassifier)
