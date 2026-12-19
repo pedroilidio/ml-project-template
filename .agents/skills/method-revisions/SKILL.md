@@ -156,6 +156,8 @@ benchmark/data, or application contribution.
 - Use `experiment-execution` for implementation, running, analysis, and the
   experiment report.
 - Use `method-docs` for the record contract, templates, references, and validation.
+- Use the read-only `method-docs` views before editing: `context` for current
+  state, `schema` for one record's exact fields, and `packet` before a review.
 - Do not create experiment records or run experiments from this skill.
 - Do not update the current method view before finalization.
 

@@ -53,6 +53,10 @@ its method change is implemented.
   under `## Design review`; add an `### Author response` subsection, and resolve
   or explicitly decline every blocking finding. Rerun the review after
   substantial changes. Only then ask the user to end the design loop.
+- Use the read-only `method-docs context` and `schema` views for state and field
+  lookups. Build the design-review input with
+  `method-docs packet <experiment-id> --gate design --request "..."`; pass the
+  printed packet path and prompt to the reviewer.
 - `experiment-execution` owns implementation, running, analysis, and the report in
   the same record.
 - Do not create a new revision or change the method during the design loop; stop

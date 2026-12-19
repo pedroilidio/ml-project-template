@@ -70,6 +70,10 @@ layout reference.
 3. Write the revision's `Literature rationale` section.
 4. At revision finalization, update the current literature positioning together
    with the current method view.
+5. After changing citations, run
+   `python .agents/skills/method-docs/scripts/method_docs_cli.py bib --check`
+   and resolve unknown or duplicate keys. The checker does not verify
+   bibliographic truth; verification remains your responsibility.
 
 When a revision adds or retires claims in `motivation.md`, reflect that change in
 the revision's literature rationale so the user can see the prior work behind the

@@ -95,6 +95,12 @@ the approval gates or safety rules in this file.
 For the documentation map, start with `docs/README.md`; the workflow guide is
 `docs/guide/workflow.md`.
 
+The `method-docs` skill also provides read-only agent views through
+`python .agents/skills/method-docs/scripts/method_docs_cli.py`: `context` for
+current state, `packet` for a fresh-reviewer packet, `bib` for citation checks,
+and `schema` for one record type. They report facts and do not replace the
+skills or approval gates.
+
 | Skill | Load when |
 |---|---|
 | `.agents/skills/method-revisions/SKILL.md` | Proposing, approving, implementing, finalizing, or reporting a method revision; writing experiment briefs; maintaining the revision report; synchronizing the current method view. |

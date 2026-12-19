@@ -67,6 +67,11 @@ The normal path is `designing -> approved -> implemented -> executed -> analysed
 After implementation and before execution, start a fresh reviewer with the
 `method-review` skill and the `references/code-review.md` checklist.
 
+Use `method-docs context` and `schema` for current state and fields, and
+`method-docs packet <experiment-id> --gate code --request "..." --diff-file <diff>`
+to prepare the review input. Pass the printed packet path and prompt to the fresh
+reviewer.
+
 - Give the reviewer the actual code diff, tests, commands, configuration, design,
   relevant method code, and the code that implements the confirmatory analysis.
   Use a fresh context, not a forked conversation.

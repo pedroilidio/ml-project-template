@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Any, get_args
+from typing import get_args
 
 from pydantic import TypeAdapter
 
@@ -21,6 +21,7 @@ from method_docs.models import (
     ReviewVerdict,
     RevisionStatus,
 )
+from method_docs.schema import embedded_names, field_table, record_types, section
 
 DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[4]
 FIELD_REFERENCE = "docs/reference/record-fields.md"
@@ -28,94 +29,11 @@ JSON_SCHEMA = "docs/reference/record-schema.json"
 STATUS_VALUES = "docs/reference/status-values.md"
 
 
-def _record_types() -> list[type[Any]]:
-    union = get_args(DocumentMetadata)[0]
-    return [arg for arg in get_args(union) if isinstance(arg, type)]
-
-
-def _embedded_names() -> list[str]:
-    schema = TypeAdapter(DocumentMetadata).json_schema()
-    records = {item.__name__ for item in _record_types()}
-    return sorted(name for name in schema.get("$defs", {}) if name not in records)
-
-
-def _type_text(schema: dict[str, Any]) -> str:
-    if "$ref" in schema:
-        return schema["$ref"].rsplit("/", 1)[-1]
-    if "const" in schema:
-        return f"literal `{schema['const']}`"
-    if "enum" in schema:
-        return "enum"
-    if "anyOf" in schema:
-        return " \\| ".join(_type_text(item) for item in schema["anyOf"])
-    if schema.get("type") == "array":
-        items = schema.get("items", {})
-        return f"{_type_text(items)}[]"
-    if schema.get("type") == "string" and schema.get("format") == "date-time":
-        return "datetime"
-    return schema.get("type", "object")
-
-
-def _notes(schema: dict[str, Any]) -> str:
-    notes: list[str] = []
-    if "enum" in schema:
-        notes.append("Enum: " + ", ".join(f"`{value}`" for value in schema["enum"]))
-    if "const" in schema:
-        notes.append(f"Literal: `{schema['const']}`")
-    if "pattern" in schema:
-        notes.append(f"Pattern: `{schema['pattern']}`")
-    if "default" in schema:
-        notes.append("Default: `" + json.dumps(schema["default"]) + "`")
-    if "format" in schema and schema.get("type") == "string":
-        notes.append(f"Format: `{schema['format']}`")
-    if "description" in schema:
-        notes.append(schema["description"])
-    if "anyOf" in schema:
-        for item in schema["anyOf"]:
-            if item.get("type") != "null":
-                notes.extend(part for part in _notes(item).split("; ") if part)
-    return "; ".join(dict.fromkeys(part for part in notes if part))
-
-
-def _field_table(
-    schema: dict[str, Any],
-    *,
-    exclude: set[str] = frozenset(),
-) -> str:
-    required = set(schema.get("required", []))
-    rows: list[str] = []
-    for name, field in schema.get("properties", {}).items():
-        if name in exclude:
-            continue
-        requirement = "yes" if name in required else "no"
-        rows.append(
-            f"| `{name}` | {_type_text(field)} | {requirement} | {_notes(field)} |"
-        )
-    if not rows:
-        return "_No additional fields._"
-    return "\n".join(
-        [
-            "| Field | Type | Required | Notes |",
-            "| --- | --- | --- | --- |",
-            *rows,
-        ]
-    )
-
-
-def _section(name: str, schema: dict[str, Any], *, exclude: set[str] = frozenset()) -> str:
-    parts = [f"### {name}"]
-    description = schema.get("description")
-    if description:
-        parts.append(description.strip())
-    parts.append(_field_table(schema, exclude=exclude))
-    return "\n\n".join(parts)
-
-
 def _render_markdown() -> str:
     common_schema = TypeAdapter(DocumentHeader).json_schema()
     common_fields = set(common_schema["properties"])
-    record_names = _record_types()
-    embedded_names = _embedded_names()
+    record_names = record_types()
+    embedded = embedded_names()
 
     parts = [
         "# Record field reference",
@@ -140,18 +58,18 @@ def _render_markdown() -> str:
         "## Shared document header",
         "Every Markdown-backed record also has these fields. The individual record "
         "tables below list only the additional fields.",
-        _field_table(common_schema),
+        field_table(common_schema),
         "## Record types",
     ]
 
     record_schemas = {cls.__name__: TypeAdapter(cls).json_schema() for cls in record_names}
     for cls in record_names:
-        parts.append(_section(cls.__name__, record_schemas[cls.__name__], exclude=common_fields))
+        parts.append(section(cls.__name__, record_schemas[cls.__name__], exclude=common_fields))
 
     parts.append("## Embedded object types")
     union_schema = TypeAdapter(DocumentMetadata).json_schema()
-    for name in embedded_names:
-        parts.append(_section(name, union_schema["$defs"][name]))
+    for name in embedded:
+        parts.append(section(name, union_schema["$defs"][name]))
 
     return "\n\n".join(parts).rstrip() + "\n"
 

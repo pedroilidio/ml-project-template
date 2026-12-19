@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .errors import DocumentationIssue
 from .frontmatter import MarkdownDocument
+from .lifecycle import EXPERIMENT_TRANSITIONS, REVISION_TRANSITIONS
 from .links import validate_markdown_links
 from .models import (
     Experiment,
@@ -80,20 +81,6 @@ def validate_documents(
     for document in documents:
         issues.extend(validate_markdown_links(document))
     return tuple(issues)
-
-
-_REVISION_TRANSITIONS = {
-    "proposed": {"approved", "rejected", "deferred"},
-    "approved": {"implemented", "rejected", "deferred"},
-    "implemented": {"finalized", "rejected", "deferred"},
-}
-
-_EXPERIMENT_TRANSITIONS = {
-    "designing": {"approved", "failed", "abandoned"},
-    "approved": {"implemented", "designing", "failed", "abandoned"},
-    "implemented": {"executed", "designing", "failed", "abandoned"},
-    "executed": {"analysed"},
-}
 
 
 def _validate_review_bodies(
@@ -189,7 +176,7 @@ def _validate_status_transitions(
             _check_history(
                 document,
                 [event.status for event in metadata.status_history],
-                _REVISION_TRANSITIONS,
+                REVISION_TRANSITIONS,
                 "revision",
                 issues,
             )
@@ -197,7 +184,7 @@ def _validate_status_transitions(
             _check_history(
                 document,
                 [event.status for event in metadata.status_history],
-                _EXPERIMENT_TRANSITIONS,
+                EXPERIMENT_TRANSITIONS,
                 "experiment",
                 issues,
             )

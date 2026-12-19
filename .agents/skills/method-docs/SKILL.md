@@ -75,6 +75,30 @@ Validate a documentation tree with:
 python .agents/skills/method-docs/scripts/validate_docs.py docs --repo-root .
 ```
 
+## Agent views
+
+Read-only views reduce the need to load many records and reference pages:
+
+```bash
+python .agents/skills/method-docs/scripts/method_docs_cli.py context --method <method-id>
+python .agents/skills/method-docs/scripts/method_docs_cli.py context --revision <revision-id> --json
+python .agents/skills/method-docs/scripts/method_docs_cli.py packet <record-id> \
+  --gate pre-approval|design|code|finalization --request "<user request>"
+python .agents/skills/method-docs/scripts/method_docs_cli.py bib --check
+python .agents/skills/method-docs/scripts/method_docs_cli.py schema method_revision
+```
+
+- `context` prints current state, structural notes, claims, and allowed next
+  statuses without dumping record bodies.
+- `packet` writes an ephemeral review packet and prompt for a fresh reviewer. It
+  is not a record and must not be committed.
+- `bib` checks duplicate/unknown citation keys and basic BibTeX fields; it does
+  not verify bibliographic truth.
+- `schema` prints one type's exact fields from the Pydantic models.
+
+These commands report facts. They do not set statuses, approve gates, or replace
+the workflow skills.
+
 ## References
 
 - `references/layout.md`: default file layout and relationships.

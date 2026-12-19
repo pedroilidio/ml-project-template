@@ -210,6 +210,19 @@ verdict is `ready` or `revise`.
 
 ## Invocation
 
+Before invoking, build the reviewer packet from the record under review:
+
+```bash
+python .agents/skills/method-docs/scripts/method_docs_cli.py packet <record-id> \
+  --gate pre-approval|design|code|finalization --request "<user request and scope>"
+```
+
+The command prints a packet path and a short invocation prompt. Pass both to the
+fresh reviewer instead of reading and copying all linked records yourself. The
+packet contains records and the explicit user request; it is ephemeral and must
+not be committed. The reviewer still loads this skill and may inspect repository
+code and linked paths.
+
 The authoring agent starts a fresh subagent with this skill and a prompt like:
 
 > Review the attached proposal as an independent reviewer. Load the `method-review`
