@@ -2,13 +2,30 @@
 
 This is the entry point for understanding the method workflow, the record model,
 and the project's current and historical knowledge. The repository
-[README](../README.md) covers installation, configuration, and the experiment
-runner.
+[README](../README.md) is the quick start; the
+[usage guides](usage/README.md) cover detailed configuration and operation.
 
 > [!NOTE]
 > This branch is a template. Empty project-context prompts and placeholder
 > research content are intentional; fill them when the project starts. The
 > documentation structure and record validation are already active.
+
+## Using the template
+
+The repository [README](../README.md) is the quick start. These guides cover the
+operating details of the template:
+
+- [Using the template](usage/README.md) — index and full repository layout.
+- [Configuration](usage/configuration.md) — TOML model, component options,
+  configuration roots, and project-specific code.
+- [Running experiments](usage/running.md) — runner flags, outputs, examples, and
+  development commands.
+- [Tracking](usage/tracking.md) — MLflow logging, local UI, GitLab-hosted tracking,
+  and CI.
+- [Tuning and plotting](usage/tuning-and-plotting.md) — custom tuning objectives and
+  declarative figures and tables.
+
+The rest of this page maps the method workflow and its records.
 
 ## Start here
 
@@ -74,6 +91,8 @@ report, and experiment records preserve the path that led there.
 
 ## How to read the depth
 
+- **Usage pages** in [usage/](usage/README.md) explain how to configure and run the
+  template; they are not research records.
 - **Guide pages** are hand-written and explain intent, sequence, and responsibility.
   They link to the exact contract when a detail matters.
 - **Reference pages** describe the record model and ownership. The field page is
