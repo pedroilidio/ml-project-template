@@ -10,8 +10,8 @@ workflow and research records, see the [documentation map](../README.md).
    roots, and adding project-specific code.
 2. [Running experiments](running.md) — runner flags, outputs, examples, and
    development commands.
-3. [Tracking](tracking.md) — MLflow logging, the local UI, GitLab-hosted tracking,
-   and CI.
+3. [Tracking](tracking.md) — MLflow logging, local and shared tracking, CI, and
+   hosted-server compatibility notes.
 4. [Tuning and plotting](tuning-and-plotting.md) — custom tuning objectives and
    declarative figures and tables.
 

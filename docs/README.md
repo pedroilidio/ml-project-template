@@ -20,8 +20,8 @@ operating details of the template:
   configuration roots, and project-specific code.
 - [Running experiments](usage/running.md) — runner flags, outputs, examples, and
   development commands.
-- [Tracking](usage/tracking.md) — MLflow logging, local UI, GitLab-hosted tracking,
-  and CI.
+- [Tracking](usage/tracking.md) — MLflow logging, local and shared tracking, CI, and
+  hosted-server compatibility notes.
 - [Tuning and plotting](usage/tuning-and-plotting.md) — custom tuning objectives and
   declarative figures and tables.
 

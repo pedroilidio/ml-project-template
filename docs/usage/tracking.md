@@ -2,14 +2,13 @@
 
 [Back to using the template](README.md)
 
-This page covers MLflow logging, the local UI, and the GitLab-hosted tracking
-server. For the one-time token and `.env` setup, see
-[Configuring MLflow server on GitLab](../../README.md#configuring-mlflow-server-on-gitlab).
+MLflow is the source of truth for runs. This page covers logging, the default local
+tracking store, shared tracking configuration, CI, and a compatibility note for
+GitLab-hosted endpoints.
 
 ## Logging runs
 
-MLflow is the source of truth for runs. Log the resolved config, metrics, figures,
-tables, and dataset provenance explicitly:
+Log the resolved config, metrics, figures, tables, and dataset provenance explicitly:
 
 ```python
 from mlproject.config import load_config
@@ -26,57 +25,61 @@ The nested-CV runner creates one parent run and one nested run per model/dataset
 fold. It logs the resolved config, environment, dataset provenance, aggregate results
 table, per-fold metrics, Optuna trials, and prediction arrays.
 
-Inspect runs with the local MLflow UI:
+## Local store
+
+By default, runs use the local MLflow SQLite store at `mlflow.db` when
+`MLFLOW_TRACKING_URI` is unset. No additional tracking setup is required. Inspect
+local runs with:
 
 ```bash
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-## GitLab-hosted MLflow
+## Shared MLflow server
 
-GitLab projects expose an MLflow-compatible tracking endpoint. The token needs the
-`api` scope and at least the Developer role.
+To log to a shared MLflow server, set `MLFLOW_TRACKING_URI` and the credentials the
+server expects. MLflow reads credentials such as `MLFLOW_TRACKING_USERNAME` and
+`MLFLOW_TRACKING_PASSWORD`, or a token variable such as `MLFLOW_TRACKING_TOKEN`,
+depending on the server. The `--tracking-uri` option overrides the URI for a one-off
+run.
 
-To use a one-off shell environment instead of the repository `.env` file, set:
+Keep the values in a local `.env` file and load it explicitly:
 
 ```bash
-export MLFLOW_TRACKING_URI="https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow"
-export MLFLOW_TRACKING_TOKEN="<access_token>"
-
-uv run python scripts/run_experiment.py --config config/classification --experiment classification
+cp .env.example .env
+chmod 600 .env
+uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment classification
 ```
-
-For KU Leuven GitLab, use `https://gitlab.kuleuven.be`; for GitLab.com, use
-`https://gitlab.com`; for another self-managed instance, use its URL.
-`mlproject.tracking.start_run()` and the experiment runner both honor
-`MLFLOW_TRACKING_URI`; do not hard-code a different tracking URI.
-
-The recommended persistent setup is the repository `.env` file described in the
-[GitLab setup](../../README.md#configuring-mlflow-server-on-gitlab).
 
 `uv run` does not read `.env` automatically. Use `--env-file .env` (or set
 `UV_ENV_FILE=.env` for the shell session where you run this project) rather than
-exporting the variables each time. `.env` is gitignored; never put the token in TOML
-because the resolved configuration is logged to MLflow.
+exporting the variables each time. `.env` is gitignored; never put credentials in
+TOML because the resolved configuration is logged to MLflow.
 
-In GitLab CI, store `MLFLOW_TRACKING_TOKEN` as a masked CI/CD variable and set the
-tracking URI in the job:
+In CI, inject `MLFLOW_TRACKING_URI` and any credentials as secret environment
+variables, then run the same command:
 
-```yaml
-experiment:
-  image: python:3.15
-  variables:
-    MLFLOW_TRACKING_URI: "https://gitlab.kuleuven.be/api/v4/projects/<project_id>/ml/mlflow"
-  script:
-    - pip install uv
-    - uv sync --frozen
-    - uv run python scripts/run_experiment.py --config config/classification --experiment classification
+```bash
+uv sync --frozen
+uv run python scripts/run_experiment.py --config config/classification --experiment classification
 ```
 
-See [GitLab's MLflow client compatibility documentation](https://docs.gitlab.com/user/project/ml/experiment_tracking/mlflow_client/).
+## GitLab-hosted MLflow (optional)
 
-GitLab's endpoint does not support `mlflow.log_input`; the runner records dataset
-digest and split tags plus a `datasets.json` artifact instead. Per-fold trials and
-prediction uploads are opt-in with `--upload-artifacts`; when enabled on GitLab,
-predictions are packaged as a single `predictions.zip` per fold because nested
-artifact directories and `log_table` are not fully supported.
+Some hosted services expose an MLflow-compatible API. If you use GitLab's, set
+`MLFLOW_TRACKING_URI` to the project endpoint and provide a token with the `api`
+scope and at least the Developer role:
+
+```bash
+export MLFLOW_TRACKING_URI="https://gitlab.example.com/api/v4/projects/<project_id>/ml/mlflow"
+export MLFLOW_TRACKING_TOKEN="<access_token>"
+```
+
+The runner detects endpoints whose path contains `/ml/mlflow` and adjusts uploads for
+that API. GitLab's endpoint does not support `mlflow.log_input`; the runner records
+dataset digest and split tags plus a `datasets.json` artifact instead. Per-fold trials
+and prediction uploads are opt-in with `--upload-artifacts`; when enabled, predictions
+are packaged as a single `predictions.zip` per fold because nested artifact directories
+and `log_table` are not fully supported.
+
+See [GitLab's MLflow client compatibility documentation](https://docs.gitlab.com/user/project/ml/experiment_tracking/mlflow_client/).

@@ -44,8 +44,8 @@ The runner will load your defined objects and execute a nested cross-validation 
 Clone this repository:
 
 ```bash
-git clone git@gitlab.kuleuven.be:kor-itec/ml/tfm-master-thesis.git
-cd tfm-master-thesis
+git clone <repository-url>
+cd <repository-directory>
 ```
 
 Create a branch to work on your changes:
@@ -55,33 +55,8 @@ git switch -c <your name or r/u number>
 ```
 
 > [!NOTE]
-> **Git conventions:** The main branch is protected and requires merge requests.
-> Please work in your own branch, optionally creating further branches for specific changes.
-
-
-#### Configuring MLflow server on GitLab
-
-We recommend using the GitLab-hosted MLflow server for tracking experiments. This way all results are stored in a central location, avoiding the trouble of merging multiple databases (e.g. if running some jobs on the server and others in your local machine). It also makes results already available to all team members.
-
-To set up the tracking server, you need to:
-
-1. Create an access token with the `api` scope (in your [User Settings](https://gitlab.kuleuven.be/-/user_settings/personal_access_tokens)).
-2. Copy the environment template and restrict its permissions:
-   ```bash
-   cp .env.example .env
-   chmod 600 .env
-   ```
-
-3. Set the token in `.env` (the project ID is `39363` for this repository):
-   ```text
-   MLFLOW_TRACKING_URI=https://gitlab.kuleuven.be/api/v4/projects/39363/ml/mlflow
-   MLFLOW_TRACKING_TOKEN=<access_token>
-   ```
-
-4. Later, make sure to include the environment file in your `uv` commands:
-   ```bash
-   uv run --env-file .env python scripts/run_experiment.py --config config/classification
-   ```
+> **Git conventions:** The main branch is protected. Work in your own branch,
+> optionally creating further branches for specific changes.
 
 #### Set up the Python environment
 
@@ -93,6 +68,14 @@ install the dependencies with:
 ```bash
 uv sync
 ```
+
+#### Tracking (optional)
+
+Runs log to a local MLflow SQLite store (`mlflow.db`) by default, so no tracking
+setup is required. To use a shared MLflow server, copy `.env.example` to `.env`, set
+`MLFLOW_TRACKING_URI` and any credentials your server requires, then run commands
+with `uv run --env-file .env`. See [Tracking and MLflow](docs/usage/tracking.md) for
+local and remote setups, CI, and hosted-server compatibility notes.
 
 ### Minimal working example
 
@@ -151,7 +134,7 @@ You can then use the command below to run the experiment:
 
 ```bash
 uv sync
-uv run --env-file .env python scripts/run_experiment.py --config config/minimal
+uv run python scripts/run_experiment.py --config config/minimal
 ```
 
 ### Quick prototyping

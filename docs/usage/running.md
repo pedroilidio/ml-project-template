@@ -4,23 +4,22 @@
 
 This page covers the experiment runner, bundled examples, and development commands.
 Configure experiments first with the [configuration reference](configuration.md);
-tracking setup is in the repository
-[README](../../README.md#configuring-mlflow-server-on-gitlab) and
-[Tracking](tracking.md).
+tracking is described in [Tracking](tracking.md).
 
 `scripts/run_experiment.py` loads one configuration root, prepares one experiment,
 runs preflight, then runs nested CV and logs to MLflow:
 
 ```bash
-uv run --env-file .env python scripts/run_experiment.py --config config/classification --experiment classification
+uv run python scripts/run_experiment.py --config config/classification --experiment classification
 ```
 
 Use `--preflight-only` to run the checks without the experiment. `--no-preflight`
 limits the same command to static checks and can be combined with
-`--preflight-only` for a fast configuration check. `--env-file .env` points the
-runner at the GitLab server; `--tracking-uri` overrides the URI for a one-off run.
-Per-fold trials and prediction artifacts are not uploaded unless
-`--upload-artifacts` is passed.
+`--preflight-only` for a fast configuration check. Commands use the local MLflow
+store by default; to log to a shared server, pass `--env-file .env` (see
+[Tracking](tracking.md)). `--tracking-uri` overrides the URI for a one-off run.
+Per-fold trials and prediction artifacts are not uploaded unless `--upload-artifacts`
+is passed.
 
 After a successful run, the runner writes result files to
 `reports/<experiment>/` by default:
@@ -54,8 +53,8 @@ install it in the active environment first:
 
 ```bash
 uv pip install tabpfn
-uv run --env-file .env python scripts/run_experiment.py --config config/tabpfn --preflight-only
-uv run --env-file .env python scripts/run_experiment.py --config config/tabpfn
+uv run python scripts/run_experiment.py --config config/tabpfn --preflight-only
+uv run python scripts/run_experiment.py --config config/tabpfn
 ```
 
 The first TabPFN run may download pretrained model weights. Remove this root or leave
@@ -69,7 +68,7 @@ the complete example:
 
 ```bash
 uv run --extra examples python scripts/examples/download_benchmark_data.py
-uv run --env-file .env python scripts/examples/run_model_comparison.py
+uv run python scripts/examples/run_model_comparison.py
 ```
 
 The comparison script runs nested CV, creates MLflow runs, computes the Friedman and

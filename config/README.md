@@ -1,8 +1,9 @@
 # Configuration roots
 
-Shared runs use the KU Leuven GitLab MLflow server. Create `.env` from
-`.env.example` and run commands with `uv run --env-file .env`; see the main
-README for setup and GitLab CI instructions.
+Runs log to the local MLflow SQLite store by default. To log to a shared MLflow
+server, copy `.env.example` to `.env`, set `MLFLOW_TRACKING_URI` and any required
+credentials, and run commands with `uv run --env-file .env`. See
+[Tracking and MLflow](../docs/usage/tracking.md) for details.
 
 Select one configuration root at a time:
 
