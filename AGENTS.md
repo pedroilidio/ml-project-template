@@ -8,8 +8,8 @@ convenience, or cleverness.
 ## Prime directives
 
 1. **Never implement a methodological change without explicit approval.** Write a
-   revision proposal first, pass the independent review, and let the user decide.
-   See the `method-revisions` and `method-review` skills.
+   change proposal first, pass the independent review, and let the user decide.
+   See the `method-changes` and `method-review` skills.
 2. **Never fabricate results, citations, or test outcomes.** If something was not
    run or verified, say so.
 3. **Every methodological step must be explainable.** The user must be able to
@@ -95,23 +95,43 @@ the approval gates or safety rules in this file.
 For the documentation map, start with `docs/README.md`; the workflow guide is
 `docs/guide/workflow.md`.
 
-The `method-docs` skill also provides read-only agent views through
-`python .agents/skills/method-docs/scripts/method_docs_cli.py`: `context` for
-current state, `packet` for a fresh-reviewer packet, `bib` for citation checks,
-and `schema` for one record type. They report facts and do not replace the
-skills or approval gates.
+The `method-docs` skill also provides agent views through
+`python .agents/skills/method-docs/scripts/method_docs_cli.py`: `context`,
+`packet`, `bib`, `schema`, `outline`, `show`, `recent`, and version list/show/diff.
+They report facts and do not replace the skills or approval gates. `new change`
+and `new experiment --from-brief` create empty shells at `proposed` or
+`designing` status; they never record an approval. `version record` and
+`edit append` write only after their explicit safety checks.
 
-`new revision` and `new experiment --from-brief` create empty shells at
-`proposed` or `designing` status; they never record an approval.
+## Change, version, and review vocabulary
+
+- A **change** is a stable intended contribution to one or more methods. It has
+  one primary claim or primary decision; secondary claims are linked explicitly.
+- A **version** is a formal snapshot of a change at a Git commit. Draft
+  iterations are unnumbered. A version is numbered only when it becomes a
+  candidate for independent review or a user gate.
+- A **review** is an independent gate assessment. A **peer check** is a cheap,
+  non-independent advisory check; it is never a gate or official review.
+- The method's `current_change` and `current_version` point to a finalized
+  version. A new candidate does not move the current view.
+- Keep one active change per affected method. Use one coordinator session per
+  change; delegate bounded parallel work to subagents. Do not use separate
+  sessions to represent versions of one change. Use worktrees for competing
+  implementations.
+- Formally review a committed candidate. Record the version commit and review
+  events in `versions.yaml`; do not put full review bodies in the manifest.
+- Use `outline`/`show` to read sections lazily and keep section summaries short.
+  The first paragraph of a section is its summary; the reader caps loaded
+  summaries at 200 characters.
 
 | Skill | Load when |
 |---|---|
-| `.agents/skills/method-revisions/SKILL.md` | Proposing, approving, implementing, finalizing, or reporting a method revision; writing experiment briefs; maintaining the revision report; synchronizing the current method view. |
+| `.agents/skills/method-changes/SKILL.md` | Proposing, approving, implementing, finalizing, or reporting a method change; writing experiment briefs; maintaining the change report; synchronizing the current method view. |
 | `.agents/skills/method-review/SKILL.md` | Independent pre-approval, design, code, or finalization review before a user gate or execution. |
 | `.agents/skills/literature-review/SKILL.md` | Searching, verifying, citing, or summarizing prior work; maintaining the bibliography and literature positioning. |
-| `.agents/skills/experiment-design/SKILL.md` | Designing, reviewing, or interpreting an experiment, or turning a method-revision brief into a detailed design and independent design review. |
+| `.agents/skills/experiment-design/SKILL.md` | Designing, reviewing, or interpreting an experiment, or turning a method-change brief into a detailed design and independent design review. |
 | `.agents/skills/experiment-execution/SKILL.md` | Implementing, running, analysing, or reporting an approved experiment, including the pre-run code review. |
-| `.agents/skills/method-docs/SKILL.md` | Creating, reading, or validating method records, current views, revision and experiment files, claims, and the shared contract. |
+| `.agents/skills/method-docs/SKILL.md` | Creating, reading, or validating method records, current views, change and experiment files, claims, and the shared contract. |
 | `.agents/skills/scientific-python/SKILL.md` | Writing or reviewing scientific Python code: libraries, the approved stack, readability, typing, data models, errors, logging, or formatting. |
 | `.agents/skills/repo-configuration/SKILL.md` | Editing repository structure or TOML configuration: package layout, config roots, merge behavior, schema, or paths. |
 | `.agents/skills/testing/SKILL.md` | Adding, changing, or reviewing tests, fixtures, statistical checks, or integration tests. |
@@ -129,7 +149,7 @@ skills or approval gates.
 3. For multi-step work, present a brief plan.
 4. Check whether the task involves a methodological change, a new dependency, a
    configuration schema change, or destructive data operations. If so, stop and ask;
-   the `method-revisions` skill owns the proposal workflow, and `method-review`
+   the `method-changes` skill owns the proposal workflow, and `method-review`
    defines the independent review gate.
 
 ### While changing code
@@ -147,10 +167,10 @@ skills or approval gates.
 - Before committing, run `uv run ruff check .`.
 - Formatting is optional; if you format, use `uv run ruff format .` and keep
   formatting-only changes separate where practical.
-- If the change is methodological, use the method revision and experiment records
-  under `docs/revisions/` and `docs/experiments/`, complete the required review
-  sections and revision report, and synchronize the current method view
-  (`docs/methods/<method-id>/`) at finalization. See `method-revisions`,
+- If the change is methodological, use the method change and experiment records
+  under `docs/changes/` and `docs/experiments/`, complete the required review
+  sections and change report, and synchronize the current method view
+  (`docs/methods/<method-id>/`) at finalization. See `method-changes`,
   `method-review`, and `method-docs`.
 - Summarize what changed, why, and which files were touched.
 - List the exact commands run and their outcomes.
@@ -180,9 +200,9 @@ Ask for explicit approval before:
 A change is done when:
 
 - [ ] The methodological rationale is written in plain language and reflected in
-      the revision record and the current method view (`description.md`,
+      the change record and the current method view (`description.md`,
       `literature_positioning.md`, `results.md`) or the experiment note.
-      Methodological changes have a completed revision report and any required
+      Methodological changes have a completed change report and any required
       review sections.
 - [ ] The data model is explicit, typed, and uses frozen dataclasses where possible.
 - [ ] Configuration is loaded through the typed loader; no experiment-critical values

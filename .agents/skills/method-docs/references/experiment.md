@@ -2,12 +2,13 @@
 
 File: `docs/experiments/<experiment-id>.md`
 
-The experiment id is the experiment-brief id from its method revision.
+The experiment id is the experiment-brief id from its method change.
 
 | Field | Requirement |
 | --- | --- |
 | `type` | `experiment` |
-| `revision` | Method-revision id |
+| `change` | Method-change id |
+| `change_version` | Version id of the change; required for a versioned change |
 | `status` | `designing`, `approved`, `implemented`, `executed`, `analysed`, `failed`, or `abandoned` |
 | `status_history` | Time-ordered events; the last status matches `status` |
 | `run_command` | Optional; exact command actually used |
@@ -20,7 +21,7 @@ The experiment id is the experiment-brief id from its method revision.
 | `code_review` | Optional structured review summary; required once the experiment is executed |
 
 `designing` starts the detailed design. Only an explicit user decision ends the
-design loop and moves the record to `approved`. The method revision must already
+design loop and moves the record to `approved`. The method change must already
 be implemented or finalized.
 
 Ending the design loop approves the design only. Implementation starts on a user
@@ -41,7 +42,7 @@ The record contains Design, Design review, Code review, Execution, and Report
 sections. The code review is required before moving from `implemented` to
 `executed`. The Report section may link the manifest and individual curated
 assets. The experiment's claims must be a subset of its brief's claims, and its
-methods a subset of the revision's methods.
+methods a subset of the change's methods.
 
 The design must identify the confirmatory analysis and its command or script.
 That implementation is included in the pre-run code review. Analysis written or

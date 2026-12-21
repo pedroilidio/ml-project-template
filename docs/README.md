@@ -67,7 +67,7 @@ are for looking up details; the records are the evidence.
 | Reference | Which records exist, how they relate, and where they live. | [Records](reference/records.md) |
 | Reference | Which skill owns which artifact and procedure. | [Skills](reference/skills.md) |
 | Reference | Exact field shapes, defaults, and allowed values. | [Field reference](reference/record-fields.md) |
-| Records | The project context, current method view, revisions, and experiments. | [Project context](project_context.md) |
+| Records | The project context, current method view, changes, and experiments. | [Project context](project_context.md) |
 
 ## The research records
 
@@ -75,18 +75,19 @@ are for looking up details; the records are the evidence.
 - `methods/<method-id>/` holds the current method view: description, literature
   positioning, and results. It also holds `motivation.md`, the method's live
   claim register. The generated [method index](methods/README.md) lists the
-  methods and their current revisions.
-- `revisions/<revision-id>/` holds global revision records and their living
-  reports. A method's history is the revisions whose `methods` list includes it.
-  See the generated [revision index](revisions/README.md).
+  methods and their current changes.
+- `changes/<change-id>/` holds global change records and their living
+  reports, plus `versions.yaml` for formal version snapshots. A method's history
+  is the changes whose `methods` list includes it. See the generated
+  [change index](changes/README.md).
 - `experiments/<experiment-id>.md` holds formal experiments. Their id is the
-  experiment-brief id from the revision. See the generated
+  experiment-brief id from the change. See the generated
   [experiment index](experiments/README.md).
 - [Examples](examples/benchmark.md) are illustrative notes, not formal records.
 - [Bibliography](bibliography.bib) is the shared verified bibliography.
 
-The current method view changes only at revision finalization. Claim status and
-evidence in `motivation.md` update after an analysed experiment. Revision,
+The current method view changes only at change finalization. Claim status and
+evidence in `motivation.md` update after an analysed experiment. Change,
 report, and experiment records preserve the path that led there.
 
 ## How to read the depth

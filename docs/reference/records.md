@@ -15,13 +15,17 @@ erDiagram
   METHOD_UNIT ||--o{ LITERATURE_POSITIONING : positions
   METHOD_UNIT ||--o{ METHOD_RESULTS : reports
   METHOD_MOTIVATION ||--o{ CLAIM : contains
-  METHOD_REVISION }o--o{ METHOD_UNIT : affects
-  METHOD_UNIT }o--o| METHOD_REVISION : current_revision
-  METHOD_REVISION ||--o{ EXPERIMENT_BRIEF : contains
-  METHOD_REVISION ||--o| REVIEW_SUMMARY : pre_approval
-  METHOD_REVISION ||--o| REVISION_REPORT : reports
-  REVISION_REPORT ||--o| REVIEW_SUMMARY : finalization
-  EXPERIMENT }o--|| METHOD_REVISION : belongs_to
+  METHOD_CHANGE }o--o{ METHOD_UNIT : affects
+  METHOD_UNIT }o--o| METHOD_CHANGE : current_change
+  METHOD_CHANGE ||--o{ EXPERIMENT_BRIEF : contains
+  METHOD_CHANGE ||--|| VERSION_MANIFEST : versions
+  VERSION_MANIFEST ||--o{ VERSION_ENTRY : records
+  METHOD_UNIT }o--o| VERSION_ENTRY : current_version
+  METHOD_CHANGE ||--o| REVIEW_SUMMARY : pre_approval
+  METHOD_CHANGE ||--o| CHANGE_REPORT : reports
+  CHANGE_REPORT ||--o| REVIEW_SUMMARY : finalization
+  EXPERIMENT }o--|| METHOD_CHANGE : belongs_to
+  EXPERIMENT }o--o| VERSION_ENTRY : tests_version
   EXPERIMENT }o--|| EXPERIMENT_BRIEF : reuses_id
   EXPERIMENT ||--o| REVIEW_SUMMARY : design
   EXPERIMENT ||--o| REVIEW_SUMMARY : code
@@ -31,9 +35,11 @@ erDiagram
 
 The diagram shows relationships, not every field. Claims, experiment briefs, code
 references, and review summaries are embedded in their parent records. The
-Experiment id is the id of its revision brief. A finalized method unit points at a
-finalized revision through `current_revision`. A finalized revision must have a
-report, and the report must carry a finalization review.
+Experiment id is the id of its change brief. A finalized method unit points at a
+finalized change version through `current_change` and `current_version`. A
+change has one primary claim or primary decision; versions carry method, design,
+code, evidence, and reviews. A finalized change must have a report, and the
+report must carry a finalization review.
 
 ## Where records live
 
@@ -42,15 +48,21 @@ report, and the report must carry a finalization review.
 | Project context | `docs/project_context.md` |
 | Current method view | `docs/methods/<method-id>/description.md`, `literature_positioning.md`, `results.md` |
 | Method claims | `docs/methods/<method-id>/motivation.md` |
-| Method revision | `docs/revisions/<revision-id>/revision.md` |
-| Revision report | `docs/revisions/<revision-id>/report.md` |
+| Method change | `docs/changes/<change-id>/change.md` |
+| Change report | `docs/changes/<change-id>/report.md` |
+| Version manifest | `docs/changes/<change-id>/versions.yaml` |
 | Experiment | `docs/experiments/<experiment-id>.md` |
 | Global bibliography | `docs/bibliography.bib` |
 | Curated report manifest | `reports/<experiment-id>/manifest.json` |
 | Illustrative notes | `docs/examples/*.md` |
 
-The current method view changes only at revision finalization. Claim status and
-evidence update after each analysed experiment. Revision and experiment records
+The version manifest is a YAML sidecar, not a Markdown record. It lists formal
+versions and their commits, states, change classes, peer checks, reviews, and
+evidence. The Git commit is the immutable content; the manifest entry is added
+after the content commit.
+
+The current method view changes only at change finalization. Claim status and
+evidence update after each analysed experiment. Change and experiment records
 preserve the path that led there.
 
 ## External references

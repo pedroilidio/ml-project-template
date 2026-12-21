@@ -11,14 +11,15 @@ implement, run, or analyse an experiment before its design loop ends.
 ## Preconditions and gates
 
 - The experiment record must have status `approved`.
-- The linked method revision must be approved and implemented.
+- The linked method change version must be approved and implemented; the
+  experiment records that version as `change_version`.
 - The experiment record has a completed `## Design review` with all blocking
   findings resolved or explicitly declined by the author.
 - Ending the design loop approves the design only. Wait for the user to ask before
   implementing, and wait for a separate user request after the pre-run code
   review before running.
 - Never fabricate runs, metrics, artifacts, or analysis.
-- Record the resolved configuration, data version, code revision, seeds, hardware,
+- Record the resolved configuration, data version, code change, seeds, hardware,
   and output locations needed for reproducibility.
 - Record `run_command` only after that command has actually been used, and
   `analysis_command` only after the analysis command has been run. Planned
@@ -29,7 +30,7 @@ implement, run, or analyse an experiment before its design loop ends.
 - The Report section may use Markdown links to the manifest and individual curated
   assets.
 - Use the experiment's approved design; do not change the design or method
-  silently. If the design is inadequate, stop and propose a design revision.
+  silently. If the design is inadequate, stop and propose a design change.
 - The report stays in the same experiment record, in its Report section.
 
 ## Record and commands
@@ -42,7 +43,7 @@ approved design, the required reviews, the execution record, and the report.
 - Record `run_command` only after the run command has actually been used.
 - Record `analysis_command` only after the analysis command has actually run.
 - Record `mlflow_runs` and the `report_manifest` from the actual run and analysis.
-- Keep the experiment's claims and methods within its brief and revision.
+- Keep the experiment's claims, methods, and version within its brief and change.
 
 ## Status transitions
 
@@ -68,7 +69,8 @@ After implementation and before execution, start a fresh reviewer with the
 `method-review` skill and the `references/code-review.md` checklist.
 
 Use `method-docs context` and `schema` for current state and fields, and
-`method-docs packet <experiment-id> --gate code --request "..." --diff-file <diff>`
+`method-docs packet <experiment-id> --gate code [--version <version-id>]
+--request "..." --diff-file <diff>`
 to prepare the review input. Pass the printed packet path and prompt to the fresh
 reviewer.
 
@@ -88,14 +90,14 @@ reviewer.
 - The analysis approved in the design is confirmatory. Analysis written or changed
   after seeing results is exploratory; record it as such and do not use it as
   confirmatory evidence without a new approved design or experiment.
-- Hand the experiment result to `method-revisions`; that skill updates the revision
+- Hand the experiment result to `method-changes`; that skill updates the change
   report after each analysed experiment.
-- Do not finalize the method revision from this skill. The finalization review is
-  run by `method-revisions`.
+- Do not finalize the method change from this skill. The finalization review is
+  run by `method-changes`.
 
 ## Workflow
 
-1. Confirm the design is approved, the method revision is implemented, and the
+1. Confirm the design is approved, the method change is implemented, and the
    design review has no unresolved blockers.
 2. When the user asks to implement, implement the experiment code, the
    confirmatory analysis, and the run setup, then set status `implemented`.
@@ -110,7 +112,7 @@ reviewer.
    curated assets, and set status `analysed` only after the analysis is complete.
    Mark analysis outside the approved confirmatory analysis as exploratory.
 6. Update claim evidence and status histories, then hand the result to
-   `method-revisions` for the revision report update.
+   `method-changes` for the change report update.
 
 ## Related skills
 

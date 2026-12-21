@@ -36,7 +36,7 @@ ExperimentStatus = Literal[
     "abandoned",
 ]
 MethodKind = Literal["method", "component"]
-RevisionStatus = Literal[
+ChangeStatus = Literal[
     "proposed",
     "approved",
     "implemented",
@@ -45,6 +45,21 @@ RevisionStatus = Literal[
     "deferred",
 ]
 ReviewVerdict = Literal["ready", "revise"]
+VersionState = Literal[
+    "candidate",
+    "approved",
+    "implemented",
+    "finalized",
+    "superseded",
+    "rejected",
+    "deferred",
+]
+ChangeClass = Literal["method", "design", "analysis", "implementation", "presentation"]
+ReviewGate = Literal["pre-approval", "design", "code", "finalization"]
+
+SUMMARY_MAX_LENGTH = 200
+
+_CommitHash = Annotated[str, Field(pattern=r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")]
 
 
 def _require_text(value: str, field_name: str) -> None:
@@ -90,11 +105,18 @@ class DocumentHeader:
     title: str
     created: AwareDatetime
     aliases: tuple[str, ...]
+    summary: str | None = None
     tags: tuple[str, ...] = ()
     cssclasses: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _require_text(self.title, "title")
+        if self.summary is not None:
+            _require_text(self.summary, "summary")
+            if len(self.summary) > SUMMARY_MAX_LENGTH:
+                raise ValueError(
+                    f"summary must be at most {SUMMARY_MAX_LENGTH} characters"
+                )
         if any(not alias.strip() for alias in self.aliases):
             raise ValueError("aliases must not contain empty values")
         if any(not tag.strip() for tag in self.tags):
@@ -130,8 +152,8 @@ class ExperimentStatusEvent(_LifecycleEvent):
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
-class RevisionStatusEvent(_LifecycleEvent):
-    status: RevisionStatus
+class ChangeStatusEvent(_LifecycleEvent):
+    status: ChangeStatus
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
@@ -194,7 +216,8 @@ class ProjectContext(DocumentHeader):
 class MethodUnit(DocumentHeader):
     type: Literal["method_unit"]
     kind: MethodKind
-    current_revision: Identifier | None = None
+    current_change: Identifier | None = None
+    current_version: Identifier | None = None
     composed_of: tuple[Identifier, ...] = ()
     implementation: tuple[CodeReference, ...] = ()
 
@@ -238,7 +261,7 @@ class MethodResults(MethodNote):
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
 class ExperimentBrief:
-    """A short, stable experiment summary embedded in a method revision."""
+    """A short, stable experiment summary embedded in a method change."""
 
     id: Identifier
     title: str
@@ -270,7 +293,7 @@ class ReviewSummary:
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
 class Experiment(DocumentHeader):
     type: Literal["experiment"]
-    revision: Identifier
+    change: Identifier
     status: ExperimentStatus
     status_history: tuple[ExperimentStatusEvent, ...]
     run_command: str | None = None
@@ -282,6 +305,7 @@ class Experiment(DocumentHeader):
     mlflow_runs: tuple[str, ...] = ()
     design_review: ReviewSummary | None = None
     code_review: ReviewSummary | None = None
+    change_version: Identifier | None = None
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -307,18 +331,31 @@ class Experiment(DocumentHeader):
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
-class MethodRevision(DocumentHeader):
-    type: Literal["method_revision"]
+class MethodChange(DocumentHeader):
+    type: Literal["method_change"]
     methods: tuple[Identifier, ...]
-    status: RevisionStatus
-    status_history: tuple[RevisionStatusEvent, ...]
+    status: ChangeStatus
+    status_history: tuple[ChangeStatusEvent, ...]
     experiment_briefs: tuple[ExperimentBrief, ...] = ()
     pre_approval_review: ReviewSummary | None = None
+    primary_claim: Identifier | None = None
+    primary_decision: str | None = None
+    secondary_claims: tuple[Identifier, ...] = ()
 
     def __post_init__(self) -> None:
         super().__post_init__()
         if not self.methods:
-            raise ValueError("a method revision must list at least one method unit")
+            raise ValueError("a method change must list at least one method unit")
+        if (self.primary_claim is None) == (self.primary_decision is None):
+            raise ValueError(
+                "a method change must record exactly one of primary_claim "
+                "or primary_decision"
+            )
+        if self.primary_decision is not None:
+            _require_text(self.primary_decision, "primary_decision")
+        if self.primary_claim is not None and self.primary_claim in self.secondary_claims:
+            raise ValueError("primary_claim must not be repeated in secondary_claims")
+        _require_unique(self.secondary_claims, "secondary_claims")
         _require_unique(self.methods, "methods")
         _require_unique(
             tuple(brief.id for brief in self.experiment_briefs),
@@ -328,10 +365,108 @@ class MethodRevision(DocumentHeader):
 
 
 @dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
-class RevisionReport(DocumentHeader):
-    type: Literal["revision_report"]
-    revision: Identifier
+class ChangeReport(DocumentHeader):
+    type: Literal["change_report"]
+    change: Identifier
+    version: Identifier | None = None
     finalization_review: ReviewSummary | None = None
+
+
+@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
+class AdvisoryCheck:
+    """A non-independent peer check; it is never a gate or official review."""
+
+    reviewer: str
+    checked_at: AwareDatetime
+    summary: str
+
+    def __post_init__(self) -> None:
+        _require_text(self.reviewer, "reviewer")
+        _require_text(self.summary, "summary")
+
+
+@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
+class VersionReview:
+    """One independent review event attached to a version."""
+
+    gate: ReviewGate
+    round: int
+    reviewer: str
+    verdict: ReviewVerdict
+    reviewed_at: AwareDatetime
+    note: str | None = None
+
+    def __post_init__(self) -> None:
+        _require_text(self.reviewer, "reviewer")
+        if self.round < 1:
+            raise ValueError("review round must be at least 1")
+        if self.note is not None:
+            _require_text(self.note, "note")
+
+
+@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
+class VersionEntry:
+    """One formal snapshot recorded in a change's versions.yaml manifest."""
+
+    id: Identifier
+    commit: _CommitHash
+    state: VersionState
+    change_class: ChangeClass
+    summary: str
+    created_at: AwareDatetime
+    parent: Identifier | None = None
+    approved_at: AwareDatetime | None = None
+    finalized_at: AwareDatetime | None = None
+    advisory_checks: tuple[AdvisoryCheck, ...] = ()
+    reviews: tuple[VersionReview, ...] = ()
+    evidence: tuple[Identifier, ...] = ()
+    evidence_waiver: str | None = None
+    notes: str | None = None
+
+    def __post_init__(self) -> None:
+        _require_text(self.summary, "summary")
+        if len(self.summary) > SUMMARY_MAX_LENGTH:
+            raise ValueError(f"summary must be at most {SUMMARY_MAX_LENGTH} characters")
+        _require_unique(self.evidence, "evidence")
+        if self.evidence_waiver is not None:
+            _require_text(self.evidence_waiver, "evidence_waiver")
+        if self.notes is not None:
+            _require_text(self.notes, "notes")
+        if self.approved_at is not None and self.approved_at < self.created_at:
+            raise ValueError("approved_at must not be before created_at")
+        if self.finalized_at is not None:
+            if self.finalized_at < self.created_at:
+                raise ValueError("finalized_at must not be before created_at")
+            if self.approved_at is not None and self.finalized_at < self.approved_at:
+                raise ValueError("finalized_at must not be before approved_at")
+
+
+@dataclass(frozen=True, kw_only=True, slots=True, config=_STRICT)
+class VersionManifest:
+    """The versions.yaml sidecar for one method change."""
+
+    change: Identifier
+    active_version: Identifier
+    versions: tuple[VersionEntry, ...]
+
+    def __post_init__(self) -> None:
+        if not self.versions:
+            raise ValueError("a version manifest must contain at least one version")
+        _require_unique(tuple(version.id for version in self.versions), "version ids")
+        by_id = {version.id: version for version in self.versions}
+        if self.active_version not in by_id:
+            raise ValueError("active_version must name a version in the manifest")
+        for index, version in enumerate(self.versions):
+            if version.parent is not None:
+                if version.parent not in by_id:
+                    raise ValueError(
+                        f"version {version.id!r} names unknown parent {version.parent!r}"
+                    )
+                if list(by_id).index(version.parent) >= index:
+                    raise ValueError(
+                        f"version {version.id!r} must follow its parent "
+                        f"{version.parent!r}"
+                    )
 
 
 DocumentMetadata = Annotated[
@@ -341,12 +476,18 @@ DocumentMetadata = Annotated[
     | LiteraturePositioning
     | MethodResults
     | Experiment
-    | MethodRevision
-    | RevisionReport,
+    | MethodChange
+    | ChangeReport,
     Field(discriminator="type"),
 ]
 
 __all__ = [
+    "SUMMARY_MAX_LENGTH",
+    "AdvisoryCheck",
+    "ChangeClass",
+    "ChangeReport",
+    "ChangeStatus",
+    "ChangeStatusEvent",
     "ClaimItem",
     "ClaimKind",
     "ClaimStatus",
@@ -361,16 +502,18 @@ __all__ = [
     "ExperimentStatusEvent",
     "Identifier",
     "LiteraturePositioning",
+    "MethodChange",
     "MethodKind",
     "MethodMotivation",
     "MethodNote",
     "MethodResults",
-    "MethodRevision",
     "MethodUnit",
     "ProjectContext",
+    "ReviewGate",
     "ReviewSummary",
     "ReviewVerdict",
-    "RevisionReport",
-    "RevisionStatus",
-    "RevisionStatusEvent",
+    "VersionEntry",
+    "VersionManifest",
+    "VersionReview",
+    "VersionState",
 ]

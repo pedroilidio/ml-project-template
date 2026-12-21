@@ -1,6 +1,6 @@
 ---
 name: literature-review
-description: Use when searching for, verifying, citing, or summarizing related work; adding BibTeX entries; writing a revision's literature rationale; or updating the current literature positioning.
+description: Use when searching for, verifying, citing, or summarizing related work; adding BibTeX entries; writing a change's literature rationale; or updating the current literature positioning.
 ---
 
 # Literature review
@@ -11,18 +11,18 @@ positioning, or changing the bibliography.
 ## Where literature lives
 
 - The global bibliography is a shared bank of verified references. Keep all
-  verified papers, including those considered by rejected or deferred revisions.
-- A revision carries one focused `Literature rationale` section explaining what
+  verified papers, including those considered by rejected or deferred changes.
+- A change carries one focused `Literature rationale` section explaining what
   the proposed change builds on, the limitation it addresses, and what is new.
 - The method's current `literature_positioning.md` is part of the current method
-  view. Update it only at revision finalization, together with the method
+  view. Update it only at change finalization, together with the method
   description and results.
-- Do not create a separate literature positioning file for every revision by
+- Do not create a separate literature positioning file for every change by
   default.
 
 The default paths are `docs/bibliography.bib`,
 `docs/methods/<method-id>/literature_positioning.md`, and the
-`Literature rationale` section of a revision record. See the `method-docs`
+`Literature rationale` section of a change record. See the `method-docs`
 layout reference.
 
 ## Evidence and citations
@@ -47,8 +47,8 @@ layout reference.
    metadata against a reliable source. If verification is impossible, record what
    remains unverified rather than adding a confident citation.
 4. Add verified entries to the global bibliography. Keep papers considered by
-   rejected or deferred revisions; they are useful history.
-5. Write the revision's `Literature rationale`: what it builds on, what limitation
+   rejected or deferred changes; they are useful history.
+5. Write the change's `Literature rationale`: what it builds on, what limitation
    it addresses, what is new, and the closest alternative.
 6. State the contribution type and the specific delta from the closest work. Do
    not present an application or routine combination as a novel method. If the
@@ -59,24 +59,24 @@ layout reference.
 ## Boundaries
 
 - Use `method-docs` for citation fields, document contracts, and validation.
-- Use `method-revisions` for finalization; do not update the current positioning
-  while a revision is still active.
+- Use `method-changes` for finalization; do not update the current positioning
+  while a change is still active.
 - Do not silently rewrite accepted positioning to reflect preliminary results.
 
 ## Workflow
 
 1. Identify the question and scope of the review.
 2. Search, verify, and add references to the global bibliography.
-3. Write the revision's `Literature rationale` section.
-4. At revision finalization, update the current literature positioning together
+3. Write the change's `Literature rationale` section.
+4. At change finalization, update the current literature positioning together
    with the current method view.
 5. After changing citations, run
    `python .agents/skills/method-docs/scripts/method_docs_cli.py bib --check`
    and resolve unknown or duplicate keys. The checker does not verify
    bibliographic truth; verification remains your responsibility.
 
-When a revision adds or retires claims in `motivation.md`, reflect that change in
-the revision's literature rationale so the user can see the prior work behind the
+When a change adds or retires claims in `motivation.md`, reflect that change in
+the change's literature rationale so the user can see the prior work behind the
 new or retired claim.
 
 For the documentation map, see [docs/README.md](../../../docs/README.md).

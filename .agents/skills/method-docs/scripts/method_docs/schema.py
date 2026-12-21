@@ -9,6 +9,9 @@ from typing import Any, get_args
 from pydantic import TypeAdapter
 
 from .models import (
+    AdvisoryCheck,
+    ChangeReport,
+    ChangeStatusEvent,
     ClaimItem,
     ClaimStatusEvent,
     CodeReference,
@@ -18,18 +21,20 @@ from .models import (
     ExperimentBrief,
     ExperimentStatusEvent,
     LiteraturePositioning,
+    MethodChange,
     MethodMotivation,
     MethodNote,
     MethodResults,
-    MethodRevision,
     MethodUnit,
     ProjectContext,
     ReviewSummary,
-    RevisionReport,
-    RevisionStatusEvent,
+    VersionEntry,
+    VersionManifest,
+    VersionReview,
 )
 
 _PUBLIC_TYPES = (
+    AdvisoryCheck,
     DocumentHeader,
     ProjectContext,
     MethodUnit,
@@ -37,8 +42,8 @@ _PUBLIC_TYPES = (
     MethodMotivation,
     LiteraturePositioning,
     MethodResults,
-    MethodRevision,
-    RevisionReport,
+    MethodChange,
+    ChangeReport,
     Experiment,
     ExperimentBrief,
     ClaimItem,
@@ -46,7 +51,10 @@ _PUBLIC_TYPES = (
     CodeReference,
     ClaimStatusEvent,
     ExperimentStatusEvent,
-    RevisionStatusEvent,
+    ChangeStatusEvent,
+    VersionEntry,
+    VersionManifest,
+    VersionReview,
 )
 
 

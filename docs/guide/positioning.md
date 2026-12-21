@@ -10,8 +10,8 @@ terminology.
 
 This workflow is infrastructure for a human researcher managing an agent coder.
 The researcher sets the scientific question and method, decides whether to
-approve a method revision, ends the design loop, authorizes implementation and
-execution, and decides when a revision is final. The agent drafts records,
+approve a method change, ends the design loop, authorizes implementation and
+execution, and decides when a change is final. The agent drafts records,
 writes code, runs approved work, and answers review findings. Records, reviews,
 and user gates exist so the researcher can inspect, audit, and understand the
 whole process. They are not a step toward autonomous research.
@@ -25,11 +25,11 @@ that stance rather than overhead.
 
 | Researcher question | Where the answer lives |
 | --- | --- |
-| What method change is proposed, and why? | The method revision's contribution and novelty, literature rationale, and experiment briefs; the current method view and the revision history show what is accepted and what is proposed. |
+| What method change is proposed, and why? | The method change's contribution and novelty, literature rationale, and experiment briefs; the current method view and the change history show what is accepted and what is proposed. |
 | How will the claim be tested? | The experiment brief and the experiment design: question and estimand, baselines, metrics, splits and leakage controls, uncertainty, and the confirmatory analysis. |
 | What did the agent actually do? | The experiment record's status history and commands, its MLflow runs, the report manifest, and the review sections with their author responses. |
 | What is accepted now, and how strong is the evidence? | The current method view (`description.md`, `literature_positioning.md`, `results.md`) and the method motivation's claims, evidence, and status histories. |
-| What did not work or was not accepted? | Rejected or deferred revisions, failed or abandoned experiments, and claim status histories. The records stay in the history. |
+| What did not work or was not accepted? | Rejected or deferred changes, failed or abandoned experiments, and claim status histories. The records stay in the history. |
 | Who decided? | The user gates. Review summaries and verdicts are advisory inputs; they do not approve a record. |
 
 ## Related work
@@ -43,7 +43,7 @@ note, not an evaluation.
   [@zhang2026formalized]. Its [repository](https://github.com/EvoClaw/amplify)
   is public.
 - **Paper Pilot** studies human approval gates, claim classification, advisory
-  LLM review, and evidence-locked revision for scientific manuscript generation
+  LLM review, and evidence-locked change for scientific manuscript generation
   [@jha2026paperpilot].
 - **Agent-Native Research Artifacts (ARA)** represent claims, evidence,
   experiment history, and exploration history in a structured research package;
@@ -67,10 +67,10 @@ note, not an evaluation.
 
 | Practice | What this workflow takes from it |
 | --- | --- |
-| Change control and decision records | A method revision is kept as a record of one proposed change; the accepted current method view is separate from the proposal and from its history. An approved revision is not silently rewritten. |
-| Spec-driven work contracts | The method revision is reviewed before the method change is implemented, and the experiment design is reviewed before the experiment is implemented, so the researcher can inspect the intended work and not only its result. |
+| Change control and decision records | A method change is kept as a record of one intended contribution, with versions for method/design/evidence snapshots; the accepted current method view is separate from the proposal and its history. An approved version is not silently rewritten. |
+| Spec-driven work contracts | The method change is reviewed before the method change is implemented, and the experiment design is reviewed before the experiment is implemented, so the researcher can inspect the intended work and not only its result. |
 | Registered Reports and preregistration | The experiment design is approved before execution, and the design identifies the confirmatory analysis; analyses outside that design are exploratory [@chambers2013registered; @jankowsky2026registered]. |
-| Claim–evidence traceability | Claims carry evidence outcomes and status histories, experiment records link to method revisions and claims, and failed or abandoned work stays in the history [@liu2026ara; @jha2026paperpilot]. |
+| Claim–evidence traceability | Claims carry evidence outcomes and status histories, experiment records link to method changes and claims, and failed or abandoned work stays in the history [@liu2026ara; @jha2026paperpilot]. |
 | Structured review with an author response | A fresh reviewer checks the record, the author answers its findings, and the user makes the separate approval decision. Review is an input to inspection, not an authority that replaces the researcher. |
 | Reporting guidelines | Reviewers use the applicable external reporting guideline as a reference; REFORMS is the default starting point for ML-based empirical work and TRIPOD+AI for clinical prediction models [@kapoor2024reforms; @collins2024tripodai]. A venue checklist is used when preparing a submission. |
 | Agent Skills packaging | Procedures are kept as separate skills with short resident descriptions and fuller bodies loaded when needed, following the [Agent Skills specification](https://agentskills.io/specification). |

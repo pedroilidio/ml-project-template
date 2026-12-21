@@ -18,8 +18,8 @@ def _run(repo: Path, *args: str) -> int:
     return main(["--repo-root", str(repo), *args])
 
 
-def _revision_path(repo: Path) -> Path:
-    return next((repo / "docs").rglob("revision.md"))
+def _change_path(repo: Path) -> Path:
+    return next((repo / "docs").rglob("change.md"))
 
 
 def test_workflow_view_exposes_record_facts(tmp_path: Path, capsys) -> None:
@@ -37,20 +37,20 @@ def test_workflow_view_exposes_record_facts(tmp_path: Path, capsys) -> None:
     ]
     assert "src/mlproject/example.py" in view["source_paths"]
 
-    revision = view["revisions"][0]
-    assert revision["title"] == "Example revision"
-    assert revision["status"] == "finalized"
-    assert [event["status"] for event in revision["status_history"]] == [
+    change = view["changes"][0]
+    assert change["title"] == "Example change"
+    assert change["status"] == "finalized"
+    assert [event["status"] for event in change["status_history"]] == [
         "proposed",
         "approved",
         "implemented",
         "finalized",
     ]
-    assert revision["pre_approval_review"]["verdict"] == "ready"
-    assert revision["finalization_review"]["reviewer"] == "independent-subagent"
-    assert revision["experiment_briefs"][0]["id"] == "exp-example"
-    assert revision["report"] == (
-        "docs/methods/method-example/revisions/revision-example/report.md"
+    assert change["pre_approval_review"]["verdict"] == "ready"
+    assert change["finalization_review"]["reviewer"] == "independent-subagent"
+    assert change["experiment_briefs"][0]["id"] == "exp-example"
+    assert change["report"] == (
+        "docs/methods/method-example/changes/change-example/report.md"
     )
 
     experiment = view["experiments"][0]
@@ -71,7 +71,7 @@ def test_workflow_view_exposes_record_facts(tmp_path: Path, capsys) -> None:
     assert view["claims"][0]["method"] == "method-example"
     paths = [
         item["path"]
-        for collection in ("methods", "revisions", "experiments", "claims")
+        for collection in ("methods", "changes", "experiments", "claims")
         for item in view[collection]
     ]
     assert all(not Path(path).is_absolute() for path in paths)
@@ -216,9 +216,9 @@ def test_workflow_view_rejects_invalid_records_without_partial_json(
     capsys,
 ) -> None:
     _build_valid_tree(tmp_path)
-    revision_path = _revision_path(tmp_path)
-    revision_path.write_text(
-        revision_path.read_text(encoding="utf-8").replace(
+    change_path = _change_path(tmp_path)
+    change_path.write_text(
+        change_path.read_text(encoding="utf-8").replace(
             "status: finalized",
             "status: not-a-status",
         ),
@@ -233,9 +233,9 @@ def test_workflow_view_rejects_invalid_records_without_partial_json(
 
 def test_workflow_view_reads_scaffolded_records(tmp_path: Path, capsys) -> None:
     _build_valid_tree(tmp_path)
-    revision_path = _revision_path(tmp_path)
-    revision_path.write_text(
-        revision_path.read_text(encoding="utf-8").replace(
+    change_path = _change_path(tmp_path)
+    change_path.write_text(
+        change_path.read_text(encoding="utf-8").replace(
             "pre_approval_review:",
             """  - id: exp-second
     title: Second experiment
@@ -251,13 +251,15 @@ pre_approval_review:""",
         _run(
             tmp_path,
             "new",
-            "revision",
+            "change",
             "--id",
-            "revision-second",
+            "change-second",
             "--method",
             "method-example",
             "--title",
-            "Second revision",
+            "Second change",
+            "--primary-claim",
+            "rq-example",
         )
         == 0
     )
@@ -266,10 +268,10 @@ pre_approval_review:""",
 
     assert _run(tmp_path, "workflow", "--json") == 0
     view = json.loads(capsys.readouterr().out)
-    revisions = {item["id"]: item for item in view["revisions"]}
+    changes = {item["id"]: item for item in view["changes"]}
     experiments = {item["id"]: item for item in view["experiments"]}
 
-    assert revisions["revision-second"]["status"] == "proposed"
-    assert revisions["revision-second"]["title"] == "Second revision"
+    assert changes["change-second"]["status"] == "proposed"
+    assert changes["change-second"]["title"] == "Second change"
     assert experiments["exp-second"]["status"] == "designing"
     assert experiments["exp-second"]["title"] == "Second experiment"

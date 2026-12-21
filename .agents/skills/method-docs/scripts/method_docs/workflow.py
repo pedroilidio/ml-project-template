@@ -7,20 +7,20 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, cast
 
-from .context import build_context, report_for_revision
+from .context import build_context, report_for_change
 from .loader import DocumentationIndex
 from .models import (
+    ChangeReport,
+    ChangeStatusEvent,
     Experiment,
     ExperimentStatusEvent,
+    MethodChange,
     MethodMotivation,
-    MethodRevision,
     MethodUnit,
     ReviewSummary,
-    RevisionReport,
-    RevisionStatusEvent,
 )
 
-WORKFLOW_VIEW_VERSION = 2
+WORKFLOW_VIEW_VERSION = 3
 SOURCE_MAX_BYTES = 512 * 1024
 
 
@@ -35,7 +35,7 @@ def _review(review: ReviewSummary | None) -> dict[str, str] | None:
 
 
 def _history(
-    history: Sequence[RevisionStatusEvent | ExperimentStatusEvent],
+    history: Sequence[ChangeStatusEvent | ExperimentStatusEvent],
 ) -> list[dict[str, str | None]]:
     return [
         {
@@ -69,27 +69,27 @@ def _method_entries(
     return entries
 
 
-def _revision_entries(
+def _change_entries(
     context: dict[str, Any],
     index: DocumentationIndex,
-    revisions: dict[str, MethodRevision],
+    changes: dict[str, MethodChange],
 ) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
-    for entry in context["revisions"]:
-        revision = revisions[entry["id"]]
-        report_document = report_for_revision(index, revision.id)
+    for entry in context["changes"]:
+        change = changes[entry["id"]]
+        report_document = report_for_change(index, change.id)
         report = (
-            cast(RevisionReport, report_document.metadata)
+            cast(ChangeReport, report_document.metadata)
             if report_document is not None
             else None
         )
         entries.append(
             {
                 **entry,
-                "title": revision.title,
-                "created": revision.created.isoformat(),
-                "status_history": _history(revision.status_history),
-                "pre_approval_review": _review(revision.pre_approval_review),
+                "title": change.title,
+                "created": change.created.isoformat(),
+                "status_history": _history(change.status_history),
+                "pre_approval_review": _review(change.pre_approval_review),
                 "finalization_review": _review(
                     report.finalization_review if report is not None else None
                 ),
@@ -101,9 +101,10 @@ def _revision_entries(
                         "question": brief.question,
                         "expected_evidence": brief.expected_evidence,
                     }
-                    for brief in revision.experiment_briefs
+                    for brief in change.experiment_briefs
                 ],
                 "report": entry["report"],
+                "versions_path": entry["versions_path"],
             }
         )
     return entries
@@ -166,10 +167,10 @@ def build_workflow_view(
         for document in index.documents
         if isinstance(document.metadata, MethodUnit)
     }
-    revisions = {
-        document.metadata.id: cast(MethodRevision, document.metadata)
+    changes = {
+        document.metadata.id: cast(MethodChange, document.metadata)
         for document in index.documents
-        if isinstance(document.metadata, MethodRevision)
+        if isinstance(document.metadata, MethodChange)
     }
     experiments = {
         document.metadata.id: cast(Experiment, document.metadata)
@@ -184,8 +185,9 @@ def build_workflow_view(
     view = {
         "schema_version": WORKFLOW_VIEW_VERSION,
         "project_context": context["project_context"],
+        "wip_warnings": context["wip_warnings"],
         "methods": _method_entries(context, methods),
-        "revisions": _revision_entries(context, index, revisions),
+        "changes": _change_entries(context, index, changes),
         "experiments": _experiment_entries(context, experiments),
         "claims": _claim_entries(context, motivations),
     }
@@ -204,10 +206,12 @@ def workflow_source_paths(view: dict[str, Any]) -> set[str]:
         paths.add(method["path"])
         paths.update(method["current_view_paths"])
         paths.update(reference["path"] for reference in method["implementation"])
-    for revision in view["revisions"]:
-        paths.add(revision["path"])
-        if revision["report"] is not None:
-            paths.add(revision["report"])
+    for change in view["changes"]:
+        paths.add(change["path"])
+        if change["report"] is not None:
+            paths.add(change["report"])
+        if change["versions_path"] is not None:
+            paths.add(change["versions_path"])
     for experiment in view["experiments"]:
         paths.add(experiment["path"])
         if experiment["report_manifest"] is not None:
@@ -268,37 +272,41 @@ def render_workflow_view(
     if json_output:
         return json.dumps(view, indent=2, ensure_ascii=False) + "\n"
 
-    revisions = view["revisions"]
+    changes = view["changes"]
     experiments = view["experiments"]
     lines = [
         "# Method workflow view",
         (
-            f"{len(view['methods'])} methods, {len(revisions)} revisions, "
+            f"{len(view['methods'])} methods, {len(changes)} changes, "
             f"{len(experiments)} experiments, {len(view['claims'])} claims."
         ),
-        "\n## Revisions",
+        "\n## Changes",
     ]
-    if not revisions:
-        lines.append("No revisions in this view.")
-    for revision in revisions:
+    if not changes:
+        lines.append("No changes in this view.")
+    for change in changes:
         lines.append(
-            f"- `{revision['id']}` — {revision['title']}; "
-            f"status `{revision['status']}`; methods: "
-            + ", ".join(f"`{method}`" for method in revision["methods"])
+            f"- `{change['id']}` — {change['title']}; "
+            f"status `{change['status']}`; methods: "
+            + ", ".join(f"`{method}`" for method in change["methods"])
         )
+        if change["active_version"] is not None:
+            lines.append(
+                f"  - active version: `{change['active_version']}`"
+            )
         lines.append(
             "  - experiments: "
             + (
                 ", ".join(
                     f"`{item['id']}` ({item['status']})"
                     for item in experiments
-                    if item["revision"] == revision["id"]
+                    if item["change"] == change["id"]
                 )
                 or "none recorded"
             )
         )
-        lines.append(f"  - source: `{revision['path']}`")
-        for note in revision["structural_notes"]:
+        lines.append(f"  - source: `{change['path']}`")
+        for note in change["structural_notes"]:
             lines.append(f"  - {note}")
 
     lines.append("\n## Experiments")
@@ -307,7 +315,7 @@ def render_workflow_view(
     for experiment in experiments:
         lines.append(
             f"- `{experiment['id']}` — {experiment['title']}; "
-            f"status `{experiment['status']}`; revision `{experiment['revision']}`"
+            f"status `{experiment['status']}`; change `{experiment['change']}`"
         )
         lines.append(f"  - source: `{experiment['path']}`")
         for note in experiment["structural_notes"]:

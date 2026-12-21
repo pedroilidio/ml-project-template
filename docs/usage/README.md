@@ -37,7 +37,8 @@ tests/                   # fast unit tests
   integration/           # MLflow integration tests, excluded by default
 scripts/                 # thin CLI entry points
 notebooks/               # exploration only
-docs/                    # guides, reference, usage, method views, revisions, experiments
+docs/                    # guides, reference, usage, method views, changes, experiments
+  changes/<id>/versions.yaml  # formal change version snapshots (Git commit pins)
 data/
   examples/              # small tracked datasets used by the examples
   raw/                   # gitignored original data

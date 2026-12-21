@@ -28,7 +28,7 @@ title: Example method
 created: 2026-01-01T10:00:00+01:00
 aliases: [method-example, example]
 kind: method
-current_revision: revision-example
+current_change: change-example
 implementation:
   - path: src/mlproject/example.py
     symbols: [Example]
@@ -61,14 +61,15 @@ items:
 """
 
 
-def _revision(status: str, status_history: str) -> str:
+def _change(status: str, status_history: str) -> str:
     return f"""
-id: revision-example
-type: method_revision
-title: Example revision
+id: change-example
+type: method_change
+title: Example change
 created: 2026-01-01T10:00:00+01:00
-aliases: [revision-example]
+aliases: [change-example]
 methods: [method-example]
+primary_claim: rq-example
 status: {status}
 status_history:
 {status_history}
@@ -85,8 +86,8 @@ pre_approval_review:
 """
 
 
-def _finalized_revision() -> str:
-    return _revision(
+def _finalized_change() -> str:
+    return _change(
         "finalized",
         """  - at: 2026-01-01T10:00:00+01:00
     status: proposed
@@ -140,8 +141,8 @@ method: method-example
     )
     _write(
         docs,
-        "methods/method-example/revisions/revision-example/revision.md",
-        _finalized_revision(),
+        "methods/method-example/changes/change-example/change.md",
+        _finalized_change(),
         body=(
             "## Literature rationale\n\nText.\n\n"
             "## Pre-approval review\n\n### Blocking findings\n\nNone.\n\n"
@@ -150,14 +151,14 @@ method: method-example
     )
     _write(
         docs,
-        "methods/method-example/revisions/revision-example/report.md",
+        "methods/method-example/changes/change-example/report.md",
         """
-id: revision-report-example
-type: revision_report
-title: Example revision report
+id: change-report-example
+type: change_report
+title: Example change report
 created: 2026-01-02T10:00:00+01:00
-aliases: [revision-report-example]
-revision: revision-example
+aliases: [change-report-example]
+change: change-example
 finalization_review:
   reviewer: independent-subagent
   verdict: ready
@@ -178,7 +179,7 @@ type: experiment
 title: Example experiment
 created: 2026-01-01T10:00:00+01:00
 aliases: [exp-example]
-revision: revision-example
+change: change-example
 status: analysed
 status_history:
   - at: 2026-01-01T10:00:00+01:00
@@ -305,12 +306,12 @@ def test_unknown_method_reference_is_reported(tmp_path: Path) -> None:
         load_documentation(docs, repo_root=tmp_path)
 
 
-def test_current_revision_must_be_finalized(tmp_path: Path) -> None:
+def test_current_change_must_be_finalized(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
-    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path = docs / "methods/method-example/changes/change-example/change.md"
     path.write_text(
         _document(
-            _revision(
+            _change(
                 "implemented",
                 """  - at: 2026-01-01T10:00:00+01:00
     status: proposed
@@ -332,20 +333,20 @@ def test_current_revision_must_be_finalized(tmp_path: Path) -> None:
         load_documentation(docs, repo_root=tmp_path)
 
 
-def test_finalized_revision_requires_report(tmp_path: Path) -> None:
+def test_finalized_change_requires_report(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
-    (docs / "methods/method-example/revisions/revision-example/report.md").unlink()
+    (docs / "methods/method-example/changes/change-example/report.md").unlink()
 
     with pytest.raises(
         DocumentationError,
-        match="finalized revision 'revision-example' has no report",
+        match="finalized change 'change-example' has no report",
     ):
         load_documentation(docs, repo_root=tmp_path)
 
 
-def test_finalized_revision_requires_finalization_review(tmp_path: Path) -> None:
+def test_finalized_change_requires_finalization_review(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
-    path = docs / "methods/method-example/revisions/revision-example/report.md"
+    path = docs / "methods/method-example/changes/change-example/report.md"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             """finalization_review:
@@ -362,9 +363,9 @@ def test_finalized_revision_requires_finalization_review(tmp_path: Path) -> None
         load_documentation(docs, repo_root=tmp_path)
 
 
-def test_approved_revision_requires_pre_approval_review(tmp_path: Path) -> None:
+def test_approved_change_requires_pre_approval_review(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
-    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path = docs / "methods/method-example/changes/change-example/change.md"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             """pre_approval_review:
@@ -475,8 +476,8 @@ def test_composition_cycles_are_reported(tmp_path: Path) -> None:
     description = docs / "methods/method-example/description.md"
     description.write_text(
         description.read_text(encoding="utf-8").replace(
-            "current_revision: revision-example",
-            "current_revision: revision-example\ncomposed_of: [method-other]",
+            "current_change: change-example",
+            "current_change: change-example\ncomposed_of: [method-other]",
         ),
         encoding="utf-8",
     )
@@ -500,7 +501,7 @@ composed_of: [method-example]
 
 def test_review_body_section_is_required_with_summary(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
-    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path = docs / "methods/method-example/changes/change-example/change.md"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             "## Pre-approval review\n\n### Blocking findings\n\nNone.\n\n"
@@ -519,7 +520,7 @@ def test_review_body_section_is_required_with_summary(tmp_path: Path) -> None:
 
 def test_author_response_is_required_with_review_summary(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
-    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path = docs / "methods/method-example/changes/change-example/change.md"
     path.write_text(
         path.read_text(encoding="utf-8").replace(
             "### Author response\n\nResolved.\n",
@@ -555,12 +556,12 @@ def test_experiment_review_body_section_is_required(tmp_path: Path) -> None:
         load_documentation(docs, repo_root=tmp_path)
 
 
-def test_revision_status_transition_is_enforced(tmp_path: Path) -> None:
+def test_change_status_transition_is_enforced(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
-    path = docs / "methods/method-example/revisions/revision-example/revision.md"
+    path = docs / "methods/method-example/changes/change-example/change.md"
     path.write_text(
         _document(
-            _revision(
+            _change(
                 "finalized",
                 """  - at: 2026-01-01T10:00:00+01:00
     status: proposed
@@ -649,7 +650,7 @@ def test_cli_reports_failure(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     docs = _build_valid_tree(tmp_path)
-    (docs / "methods/method-example/revisions/revision-example/report.md").unlink()
+    (docs / "methods/method-example/changes/change-example/report.md").unlink()
 
     assert main([str(docs), "--repo-root", str(tmp_path)]) == 1
     assert "has no report" in capsys.readouterr().out

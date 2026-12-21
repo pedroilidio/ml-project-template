@@ -19,7 +19,7 @@ def test_context_reads_current_state(tmp_path: Path, capsys) -> None:
     assert _run(tmp_path, "context") == 0
     output = capsys.readouterr().out
     assert "method-example" in output
-    assert "revision-example" in output
+    assert "change-example" in output
     assert "exp-example" in output
     assert "rq-example" in output
     assert "finalized" in output
@@ -32,7 +32,7 @@ def test_context_selection_and_json(tmp_path: Path, capsys) -> None:
     assert _run(tmp_path, "context", "--method", "method-example", "--json") == 0
     data = json.loads(capsys.readouterr().out)
     assert [method["id"] for method in data["methods"]] == ["method-example"]
-    assert [revision["id"] for revision in data["revisions"]] == ["revision-example"]
+    assert [change["id"] for change in data["changes"]] == ["change-example"]
     assert [experiment["id"] for experiment in data["experiments"]] == ["exp-example"]
     assert [claim["id"] for claim in data["claims"]] == ["rq-example"]
 
@@ -52,11 +52,11 @@ def test_packet_pre_approval(tmp_path: Path, capsys) -> None:
         _run(
             tmp_path,
             "packet",
-            "revision-example",
+            "change-example",
             "--gate",
             "pre-approval",
             "--request",
-            "Check whether this revision is ready.",
+            "Check whether this change is ready.",
             "--out",
             str(output),
         )
@@ -65,10 +65,10 @@ def test_packet_pre_approval(tmp_path: Path, capsys) -> None:
     assert output.is_file()
     text = output.read_text(encoding="utf-8")
     assert "Gate: `pre-approval`" in text
-    assert "Check whether this revision is ready." in text
+    assert "Check whether this change is ready." in text
     assert "## Target record" in text
     assert "## Current method view" in text
-    assert "revision-example" in text
+    assert "change-example" in text
     assert "rq-example" in text
     assert "Pre-approval review" in text
     assert "Packet:" in capsys.readouterr().out
@@ -90,7 +90,7 @@ def test_packet_gate_type_mismatch(tmp_path: Path, capsys) -> None:
         )
         == 1
     )
-    assert "pre-approval packets require a method revision" in capsys.readouterr().err
+    assert "pre-approval packets require a method change" in capsys.readouterr().err
     assert not output.exists()
 
 
@@ -129,7 +129,7 @@ def test_packet_finalization_from_report(tmp_path: Path, capsys) -> None:
         _run(
             tmp_path,
             "packet",
-            "revision-report-example",
+            "change-report-example",
             "--gate",
             "finalization",
             "--out",
@@ -139,7 +139,7 @@ def test_packet_finalization_from_report(tmp_path: Path, capsys) -> None:
     )
     text = output.read_text(encoding="utf-8")
     assert "Gate: `finalization`" in text
-    assert "revision-report-example" in text
+    assert "change-report-example" in text
     assert "exp-example" in text
     assert "Finalization review" in text
 
@@ -197,11 +197,11 @@ def test_bib_reports_problems(tmp_path: Path, capsys) -> None:
 
 
 def test_schema_query(capsys) -> None:
-    assert main(["schema", "method_revision"]) == 0
+    assert main(["schema", "method_change"]) == 0
     output = capsys.readouterr().out
-    assert "# MethodRevision" in output
+    assert "# MethodChange" in output
     assert "`methods`" in output
-    assert "RevisionStatusEvent[]" in output
+    assert "ChangeStatusEvent[]" in output
 
     assert main(["schema", "method_unit", "--json"]) == 0
     schema = json.loads(capsys.readouterr().out)
@@ -213,48 +213,52 @@ def test_schema_unknown_type(capsys) -> None:
     assert "unknown schema type" in capsys.readouterr().err
 
 
-def test_new_revision_creates_revision_and_report(tmp_path: Path) -> None:
+def test_new_change_creates_change_and_report(tmp_path: Path) -> None:
     docs = _build_valid_tree(tmp_path)
 
     assert (
         _run(
             tmp_path,
             "new",
-            "revision",
+            "change",
             "--id",
-            "revision-second",
+            "change-second",
             "--method",
             "method-example",
             "--title",
-            "Second revision",
+            "Second change",
+            "--primary-claim",
+            "rq-example",
         )
         == 0
     )
-    revision = docs / "revisions/revision-second/revision.md"
-    report = docs / "revisions/revision-second/report.md"
-    assert revision.is_file()
+    change = docs / "changes/change-second/change.md"
+    report = docs / "changes/change-second/report.md"
+    assert change.is_file()
     assert report.is_file()
     index = load_documentation(docs, repo_root=tmp_path)
-    loaded = index.by_id["revision-second"]
+    loaded = index.by_id["change-second"]
     assert loaded.metadata.status == "proposed"
     assert loaded.metadata.methods == ("method-example",)
-    assert index.by_id["revision-report-revision-second"].metadata.revision == "revision-second"
+    assert index.by_id["change-report-change-second"].metadata.change == "change-second"
 
 
-def test_new_revision_rejects_unknown_method(tmp_path: Path, capsys) -> None:
+def test_new_change_rejects_unknown_method(tmp_path: Path, capsys) -> None:
     _build_valid_tree(tmp_path)
 
     assert (
         _run(
             tmp_path,
             "new",
-            "revision",
+            "change",
             "--id",
-            "revision-second",
+            "change-second",
             "--method",
             "missing",
             "--title",
-            "Second revision",
+            "Second change",
+            "--primary-claim",
+            "rq-example",
         )
         == 1
     )
@@ -265,7 +269,7 @@ def test_new_experiment_from_brief(tmp_path: Path, capsys) -> None:
     docs = _build_valid_tree(tmp_path)
     experiment = docs / "experiments/exp-example.md"
     experiment.unlink()
-    report = docs / "methods/method-example/revisions/revision-example/report.md"
+    report = docs / "methods/method-example/changes/change-example/report.md"
     report.write_text(
         report.read_text(encoding="utf-8").replace(
             "See the [experiment](../../../../experiments/exp-example.md).",

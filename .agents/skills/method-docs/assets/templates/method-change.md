@@ -1,10 +1,12 @@
 ---
-id: revision-example
-type: method_revision
-title: Example revision
+id: change-example
+type: method_change
+title: Example change
+summary: One or two sentences describing this change.
 created: 2026-01-01T00:00:00+00:00
-aliases: [revision-example]
+aliases: [change-example]
 methods: [method-example]
+primary_decision: The primary decision this change is intended to settle.
 status: proposed
 status_history:
   - at: 2026-01-01T00:00:00+00:00
@@ -21,18 +23,24 @@ experiment_briefs:
 #   reviewed_at: 2026-01-01T00:00:00+00:00
 ---
 
-# Method revision
+# Method change
 
 ## Contribution and novelty
+
+One or two sentences summarizing the contribution.
 
 State the contribution type, closest prior work, specific delta, scientific
 question, and what would be learned even if the method does not win.
 
 ## Literature rationale
 
-Explain this revision's relation to prior work. Cite verified bibliography keys.
+One or two sentences summarizing the literature relation.
+
+Explain this change's relation to prior work. Cite verified bibliography keys.
 
 ## Pre-approval review
+
+One or two sentences summarizing the review outcome and remaining findings.
 
 ### Blocking findings
 

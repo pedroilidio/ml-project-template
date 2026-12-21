@@ -1,6 +1,144 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "ChangeReport": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "type": {
+          "const": "change_report",
+          "title": "Type",
+          "type": "string"
+        },
+        "change": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Change",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        },
+        "finalization_review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "type",
+        "change"
+      ],
+      "title": "ChangeReport",
+      "type": "object"
+    },
+    "ChangeStatusEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "approved",
+            "implemented",
+            "finalized",
+            "rejected",
+            "deferred"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "status"
+      ],
+      "title": "ChangeStatusEvent",
+      "type": "object"
+    },
     "ClaimItem": {
       "additionalProperties": false,
       "description": "A gap, limitation, research question, or objective.",
@@ -205,6 +343,18 @@
           "title": "Aliases",
           "type": "array"
         },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
         "tags": {
           "default": [],
           "items": {
@@ -226,9 +376,9 @@
           "title": "Type",
           "type": "string"
         },
-        "revision": {
+        "change": {
           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-          "title": "Revision",
+          "title": "Change",
           "type": "string"
         },
         "status": {
@@ -346,6 +496,19 @@
             }
           ],
           "default": null
+        },
+        "change_version": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Change Version"
         }
       },
       "required": [
@@ -354,7 +517,7 @@
         "created",
         "aliases",
         "type",
-        "revision",
+        "change",
         "status",
         "status_history"
       ],
@@ -363,7 +526,7 @@
     },
     "ExperimentBrief": {
       "additionalProperties": false,
-      "description": "A short, stable experiment summary embedded in a method revision.",
+      "description": "A short, stable experiment summary embedded in a method change.",
       "properties": {
         "id": {
           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
@@ -466,6 +629,18 @@
           "title": "Aliases",
           "type": "array"
         },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
         "tags": {
           "default": [],
           "items": {
@@ -504,6 +679,157 @@
       "title": "LiteraturePositioning",
       "type": "object"
     },
+    "MethodChange": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "created": {
+          "format": "date-time",
+          "title": "Created",
+          "type": "string"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "cssclasses": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cssclasses",
+          "type": "array"
+        },
+        "type": {
+          "const": "method_change",
+          "title": "Type",
+          "type": "string"
+        },
+        "methods": {
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Methods",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "approved",
+            "implemented",
+            "finalized",
+            "rejected",
+            "deferred"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_history": {
+          "items": {
+            "$ref": "#/$defs/ChangeStatusEvent"
+          },
+          "title": "Status History",
+          "type": "array"
+        },
+        "experiment_briefs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExperimentBrief"
+          },
+          "title": "Experiment Briefs",
+          "type": "array"
+        },
+        "pre_approval_review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReviewSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "primary_claim": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Claim"
+        },
+        "primary_decision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Decision"
+        },
+        "secondary_claims": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "title": "Secondary Claims",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "created",
+        "aliases",
+        "type",
+        "methods",
+        "status",
+        "status_history"
+      ],
+      "title": "MethodChange",
+      "type": "object"
+    },
     "MethodMotivation": {
       "additionalProperties": false,
       "properties": {
@@ -527,6 +853,18 @@
           },
           "title": "Aliases",
           "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
         },
         "tags": {
           "default": [],
@@ -598,6 +936,18 @@
           "title": "Aliases",
           "type": "array"
         },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
         "tags": {
           "default": [],
           "items": {
@@ -636,111 +986,6 @@
       "title": "MethodResults",
       "type": "object"
     },
-    "MethodRevision": {
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-          "title": "Id",
-          "type": "string"
-        },
-        "title": {
-          "title": "Title",
-          "type": "string"
-        },
-        "created": {
-          "format": "date-time",
-          "title": "Created",
-          "type": "string"
-        },
-        "aliases": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Aliases",
-          "type": "array"
-        },
-        "tags": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "title": "Tags",
-          "type": "array"
-        },
-        "cssclasses": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "title": "Cssclasses",
-          "type": "array"
-        },
-        "type": {
-          "const": "method_revision",
-          "title": "Type",
-          "type": "string"
-        },
-        "methods": {
-          "items": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-            "type": "string"
-          },
-          "title": "Methods",
-          "type": "array"
-        },
-        "status": {
-          "enum": [
-            "proposed",
-            "approved",
-            "implemented",
-            "finalized",
-            "rejected",
-            "deferred"
-          ],
-          "title": "Status",
-          "type": "string"
-        },
-        "status_history": {
-          "items": {
-            "$ref": "#/$defs/RevisionStatusEvent"
-          },
-          "title": "Status History",
-          "type": "array"
-        },
-        "experiment_briefs": {
-          "default": [],
-          "items": {
-            "$ref": "#/$defs/ExperimentBrief"
-          },
-          "title": "Experiment Briefs",
-          "type": "array"
-        },
-        "pre_approval_review": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ReviewSummary"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      },
-      "required": [
-        "id",
-        "title",
-        "created",
-        "aliases",
-        "type",
-        "methods",
-        "status",
-        "status_history"
-      ],
-      "title": "MethodRevision",
-      "type": "object"
-    },
     "MethodUnit": {
       "additionalProperties": false,
       "properties": {
@@ -764,6 +1009,18 @@
           },
           "title": "Aliases",
           "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
         },
         "tags": {
           "default": [],
@@ -794,7 +1051,7 @@
           "title": "Kind",
           "type": "string"
         },
-        "current_revision": {
+        "current_change": {
           "anyOf": [
             {
               "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
@@ -805,7 +1062,20 @@
             }
           ],
           "default": null,
-          "title": "Current Revision"
+          "title": "Current Change"
+        },
+        "current_version": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Current Version"
         },
         "composed_of": {
           "default": [],
@@ -859,6 +1129,18 @@
           },
           "title": "Aliases",
           "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
         },
         "tags": {
           "default": [],
@@ -921,131 +1203,18 @@
       ],
       "title": "ReviewSummary",
       "type": "object"
-    },
-    "RevisionReport": {
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-          "title": "Id",
-          "type": "string"
-        },
-        "title": {
-          "title": "Title",
-          "type": "string"
-        },
-        "created": {
-          "format": "date-time",
-          "title": "Created",
-          "type": "string"
-        },
-        "aliases": {
-          "items": {
-            "type": "string"
-          },
-          "title": "Aliases",
-          "type": "array"
-        },
-        "tags": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "title": "Tags",
-          "type": "array"
-        },
-        "cssclasses": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "title": "Cssclasses",
-          "type": "array"
-        },
-        "type": {
-          "const": "revision_report",
-          "title": "Type",
-          "type": "string"
-        },
-        "revision": {
-          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-          "title": "Revision",
-          "type": "string"
-        },
-        "finalization_review": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ReviewSummary"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      },
-      "required": [
-        "id",
-        "title",
-        "created",
-        "aliases",
-        "type",
-        "revision"
-      ],
-      "title": "RevisionReport",
-      "type": "object"
-    },
-    "RevisionStatusEvent": {
-      "additionalProperties": false,
-      "properties": {
-        "at": {
-          "format": "date-time",
-          "title": "At",
-          "type": "string"
-        },
-        "note": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Note"
-        },
-        "status": {
-          "enum": [
-            "proposed",
-            "approved",
-            "implemented",
-            "finalized",
-            "rejected",
-            "deferred"
-          ],
-          "title": "Status",
-          "type": "string"
-        }
-      },
-      "required": [
-        "at",
-        "status"
-      ],
-      "title": "RevisionStatusEvent",
-      "type": "object"
     }
   },
   "discriminator": {
     "mapping": {
+      "change_report": "#/$defs/ChangeReport",
       "experiment": "#/$defs/Experiment",
       "literature_positioning": "#/$defs/LiteraturePositioning",
+      "method_change": "#/$defs/MethodChange",
       "method_motivation": "#/$defs/MethodMotivation",
       "method_results": "#/$defs/MethodResults",
-      "method_revision": "#/$defs/MethodRevision",
       "method_unit": "#/$defs/MethodUnit",
-      "project_context": "#/$defs/ProjectContext",
-      "revision_report": "#/$defs/RevisionReport"
+      "project_context": "#/$defs/ProjectContext"
     },
     "propertyName": "type"
   },
@@ -1069,10 +1238,10 @@
       "$ref": "#/$defs/Experiment"
     },
     {
-      "$ref": "#/$defs/MethodRevision"
+      "$ref": "#/$defs/MethodChange"
     },
     {
-      "$ref": "#/$defs/RevisionReport"
+      "$ref": "#/$defs/ChangeReport"
     }
   ]
 }

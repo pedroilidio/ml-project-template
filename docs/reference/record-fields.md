@@ -19,6 +19,7 @@ Every Markdown-backed record also has these fields. The individual record tables
 | `title` | string | yes |  |
 | `created` | datetime | yes | Format: `date-time` |
 | `aliases` | string[] | yes |  |
+| `summary` | string \| null | no | Default: `null` |
 | `tags` | string[] | no | Default: `[]` |
 | `cssclasses` | string[] | no | Default: `[]` |
 
@@ -36,7 +37,8 @@ Every Markdown-backed record also has these fields. The individual record tables
 | --- | --- | --- | --- |
 | `type` | literal `method_unit` | yes | Literal: `method_unit` |
 | `kind` | enum | yes | Enum: `method`, `component` |
-| `current_revision` | string \| null | no | Default: `null`; Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `current_change` | string \| null | no | Default: `null`; Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `current_version` | string \| null | no | Default: `null`; Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
 | `composed_of` | string[] | no | Default: `[]` |
 | `implementation` | CodeReference[] | no | Default: `[]` |
 
@@ -67,7 +69,7 @@ Every Markdown-backed record also has these fields. The individual record tables
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `type` | literal `experiment` | yes | Literal: `experiment` |
-| `revision` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `change` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
 | `status` | enum | yes | Enum: `designing`, `approved`, `implemented`, `executed`, `analysed`, `failed`, `abandoned` |
 | `status_history` | ExperimentStatusEvent[] | yes |  |
 | `run_command` | string \| null | no | Default: `null` |
@@ -79,27 +81,96 @@ Every Markdown-backed record also has these fields. The individual record tables
 | `mlflow_runs` | string[] | no | Default: `[]` |
 | `design_review` | ReviewSummary \| null | no | Default: `null` |
 | `code_review` | ReviewSummary \| null | no | Default: `null` |
+| `change_version` | string \| null | no | Default: `null`; Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
 
-### MethodRevision
+### MethodChange
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `type` | literal `method_revision` | yes | Literal: `method_revision` |
+| `type` | literal `method_change` | yes | Literal: `method_change` |
 | `methods` | string[] | yes |  |
 | `status` | enum | yes | Enum: `proposed`, `approved`, `implemented`, `finalized`, `rejected`, `deferred` |
-| `status_history` | RevisionStatusEvent[] | yes |  |
+| `status_history` | ChangeStatusEvent[] | yes |  |
 | `experiment_briefs` | ExperimentBrief[] | no | Default: `[]` |
 | `pre_approval_review` | ReviewSummary \| null | no | Default: `null` |
+| `primary_claim` | string \| null | no | Default: `null`; Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `primary_decision` | string \| null | no | Default: `null` |
+| `secondary_claims` | string[] | no | Default: `[]` |
 
-### RevisionReport
+### ChangeReport
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `type` | literal `revision_report` | yes | Literal: `revision_report` |
-| `revision` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `type` | literal `change_report` | yes | Literal: `change_report` |
+| `change` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `version` | string \| null | no | Default: `null`; Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
 | `finalization_review` | ReviewSummary \| null | no | Default: `null` |
 
+## Version sidecar types
+
+### VersionManifest
+
+The versions.yaml sidecar for one method change.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `change` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `active_version` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `versions` | VersionEntry[] | yes |  |
+
+### VersionEntry
+
+One formal snapshot recorded in a change's versions.yaml manifest.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `commit` | string | yes | Pattern: `^[0-9a-f]{40}(?:[0-9a-f]{24})?$` |
+| `state` | enum | yes | Enum: `candidate`, `approved`, `implemented`, `finalized`, `superseded`, `rejected`, `deferred` |
+| `change_class` | enum | yes | Enum: `method`, `design`, `analysis`, `implementation`, `presentation` |
+| `summary` | string | yes |  |
+| `created_at` | datetime | yes | Format: `date-time` |
+| `parent` | string \| null | no | Default: `null`; Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `approved_at` | datetime \| null | no | Default: `null`; Format: `date-time` |
+| `finalized_at` | datetime \| null | no | Default: `null`; Format: `date-time` |
+| `advisory_checks` | AdvisoryCheck[] | no | Default: `[]` |
+| `reviews` | VersionReview[] | no | Default: `[]` |
+| `evidence` | string[] | no | Default: `[]` |
+| `evidence_waiver` | string \| null | no | Default: `null` |
+| `notes` | string \| null | no | Default: `null` |
+
+### VersionReview
+
+One independent review event attached to a version.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `gate` | enum | yes | Enum: `pre-approval`, `design`, `code`, `finalization` |
+| `round` | integer | yes |  |
+| `reviewer` | string | yes |  |
+| `verdict` | enum | yes | Enum: `ready`, `revise` |
+| `reviewed_at` | datetime | yes | Format: `date-time` |
+| `note` | string \| null | no | Default: `null` |
+
+### AdvisoryCheck
+
+A non-independent peer check; it is never a gate or official review.
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `reviewer` | string | yes |  |
+| `checked_at` | datetime | yes | Format: `date-time` |
+| `summary` | string | yes |  |
+
 ## Embedded object types
+
+### ChangeStatusEvent
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `at` | datetime | yes | Format: `date-time` |
+| `note` | string \| null | no | Default: `null` |
+| `status` | enum | yes | Enum: `proposed`, `approved`, `implemented`, `finalized`, `rejected`, `deferred` |
 
 ### ClaimItem
 
@@ -138,7 +209,7 @@ A code path, optionally narrowed to named symbols.
 
 ### ExperimentBrief
 
-A short, stable experiment summary embedded in a method revision.
+A short, stable experiment summary embedded in a method change.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
@@ -165,11 +236,3 @@ Structured header for a review whose findings live in the body.
 | `reviewer` | string | yes |  |
 | `verdict` | enum | yes | Enum: `ready`, `revise` |
 | `reviewed_at` | datetime | yes | Format: `date-time` |
-
-### RevisionStatusEvent
-
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| `at` | datetime | yes | Format: `date-time` |
-| `note` | string \| null | no | Default: `null` |
-| `status` | enum | yes | Enum: `proposed`, `approved`, `implemented`, `finalized`, `rejected`, `deferred` |

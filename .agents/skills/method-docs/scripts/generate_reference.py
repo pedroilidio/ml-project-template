@@ -11,6 +11,9 @@ from typing import get_args
 from pydantic import TypeAdapter
 
 from method_docs.models import (
+    AdvisoryCheck,
+    ChangeClass,
+    ChangeStatus,
     ClaimKind,
     ClaimStatus,
     DocumentHeader,
@@ -18,8 +21,12 @@ from method_docs.models import (
     EvidenceOutcome,
     ExperimentStatus,
     MethodKind,
+    ReviewGate,
     ReviewVerdict,
-    RevisionStatus,
+    VersionEntry,
+    VersionManifest,
+    VersionReview,
+    VersionState,
 )
 from method_docs.schema import embedded_names, field_table, record_types, section
 
@@ -66,6 +73,10 @@ def _render_markdown() -> str:
     for cls in record_names:
         parts.append(section(cls.__name__, record_schemas[cls.__name__], exclude=common_fields))
 
+    parts.append("## Version sidecar types")
+    for cls in (VersionManifest, VersionEntry, VersionReview, AdvisoryCheck):
+        parts.append(section(cls.__name__, TypeAdapter(cls).json_schema()))
+
     parts.append("## Embedded object types")
     union_schema = TypeAdapter(DocumentMetadata).json_schema()
     for name in embedded:
@@ -87,8 +98,11 @@ def _render_status_values() -> str:
         ("ClaimStatus", ClaimStatus, "ClaimItem.status and claim status events"),
         ("EvidenceOutcome", EvidenceOutcome, "ClaimItem.evidence and claim status events"),
         ("ExperimentStatus", ExperimentStatus, "Experiment.status and experiment status events"),
-        ("RevisionStatus", RevisionStatus, "MethodRevision.status and revision status events"),
+        ("ChangeStatus", ChangeStatus, "MethodChange.status and change status events"),
         ("ReviewVerdict", ReviewVerdict, "ReviewSummary.verdict"),
+        ("ChangeClass", ChangeClass, "VersionEntry.change_class"),
+        ("VersionState", VersionState, "VersionEntry.state"),
+        ("ReviewGate", ReviewGate, "VersionReview.gate"),
     ]
     table = [
         "| Type | Values | Used by |",

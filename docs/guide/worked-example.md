@@ -5,13 +5,13 @@ uses placeholder IDs and omits results. Its purpose is to show how the workflow,
 records, reviews, and user gates fit together.
 
 Suppose an existing method, `example-method`, uses random cross-validation
-splits. A revision proposes adding group-aware splits so that rows from the same
+splits. A change proposes adding group-aware splits so that rows from the same
 group do not appear on both sides of a split.
 
 ## 1. Triage and draft
 
-The change is a revision of an existing method, not a new method piece. The
-revision `example-revision` contains:
+The change is a change of an existing method, not a new method piece. The
+change `example-change` contains:
 
 - a contribution and novelty section;
 - a literature rationale with verified bibliography keys;
@@ -21,27 +21,28 @@ The user has not approved anything yet.
 
 ## 2. Pre-approval review
 
-A fresh reviewer checks the revision. Illustrative findings:
+A fresh reviewer checks the change. Illustrative findings:
 
 - **Blocking:** the brief does not say how group leakage will be checked.
 - **Non-blocking:** the contribution statement should name the closest prior
   work more directly.
 
 The author resolves both and records the changes under `### Author response`.
-The review summary in the revision frontmatter records the reviewer, verdict,
-and date. The user then approves the revision.
+The review summary in the change frontmatter records the reviewer, verdict,
+and date. The user then approves the change.
 
 ## 3. Implement the method
 
 The method code is changed to support group-aware split construction. The
-approved revision and its experiment briefs remain frozen. If implementation
+approved change and its experiment briefs remain frozen. If implementation
 showed that the method itself had to change, the workflow would stop and propose
-a new revision.
+a new candidate version; a new primary claim or decision would require a new
+change.
 
 ## 4. Design and execute the experiment
 
 The experiment record `example-exp` starts at status `designing`. It reuses the
-brief's id and links back to `example-revision`. The design states the primary
+brief's id and links back to `example-change`. The design states the primary
 comparison, the group-aware split, the leakage checks, uncertainty, the planned
 run and analysis commands, and the confirmatory analysis.
 
@@ -61,14 +62,14 @@ result is not shown here; it would come from the actual run.
 
 ## 5. Report and finalize
 
-The revision report links the experiment, its manifest, and curated assets. A
+The change report links the experiment, its manifest, and curated assets. A
 fresh reviewer performs the finalization review. An illustrative finding is that
 a claim statement is stronger than the evidence supports; the author revises the
-wording and records the response. The user finalizes the revision.
+wording and records the response. The user finalizes the change.
 
 At finalization, the current method view is synchronized:
 `description.md`, `literature_positioning.md`, and `results.md` change together
-with `current_revision`. Claim evidence in `motivation.md` was already updating
+with `current_change`. Claim evidence in `motivation.md` was already updating
 as experiments were analysed.
 
 ## What to notice

@@ -12,7 +12,7 @@ responsibilities listed below.
 ```mermaid
 flowchart LR
   subgraph Skills
-    MR[method-revisions]
+    MR[method-changes]
     LR[literature-review]
     RV[method-review]
     ED[experiment-design]
@@ -20,11 +20,11 @@ flowchart LR
     MD[method-docs]
   end
   subgraph Artifacts
-    REV[Revision record + experiment briefs]
-    RPT[Revision report]
+    REV[Change record + primary claim + versions]
+    RPT[Change report]
     VIEW[Current method view]
     BIB[Global bibliography]
-    LIT[Revision literature rationale]
+    LIT[Change literature rationale]
     POS[Current literature positioning]
     DES[Experiment design]
     EXE[Experiment execution + report]
@@ -45,20 +45,21 @@ flowchart LR
 
 | Skill | Review, validation, or gate responsibility |
 | --- | --- |
-| `method-review` | Independent pre-approval, design, pre-run code, and finalization reviews; advisory only. |
+| `method-review` | Independent pre-approval, design, pre-run code, and finalization reviews; peer checks are advisory, never gates. |
 | `method-docs` | Shared contract, templates, loader, and validator; validates records and report manifests. |
-| `method-revisions` | Maintains the revision record, experiment briefs, revision report, and current-view synchronization. |
+| `method-changes` | Maintains the change record, experiment briefs, change report, and current-view synchronization. |
 | `experiment-design` | Owns the detailed experiment design and its approval gate. |
 | `experiment-execution` | Owns experiment implementation, execution, analysis, and the experiment report. |
 | `literature-review` | Owns source verification, the global bibliography, and literature positioning. |
 
-The review skill does not approve records; the user owns those gates. Review
+The review skill does not approve records; the user owns those gates. Formal
+reviews attach to a frozen version; peer checks never fill a review field. Review
 findings become sections in the reviewed records, their structured verdicts and
 dates live in the record frontmatter, and the author records a separate response.
 
 ## Where the procedures live
 
-- [method-revisions](../../.agents/skills/method-revisions/SKILL.md)
+- [method-changes](../../.agents/skills/method-changes/SKILL.md)
 - [method-review](../../.agents/skills/method-review/SKILL.md)
 - [literature-review](../../.agents/skills/literature-review/SKILL.md)
 - [experiment-design](../../.agents/skills/experiment-design/SKILL.md)

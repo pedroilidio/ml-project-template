@@ -1,10 +1,10 @@
-"""Allowed revision and experiment lifecycle transitions."""
+"""Allowed change and experiment lifecycle transitions."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 
-REVISION_TRANSITIONS: Mapping[str, frozenset[str]] = {
+CHANGE_TRANSITIONS: Mapping[str, frozenset[str]] = {
     "proposed": frozenset({"approved", "rejected", "deferred"}),
     "approved": frozenset({"implemented", "rejected", "deferred"}),
     "implemented": frozenset({"finalized", "rejected", "deferred"}),

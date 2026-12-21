@@ -7,6 +7,6 @@
 >
 > Check with `--check`.
 
-Experiment ids are the experiment-brief ids of their revisions. Their status is the lifecycle state of the experiment record.
+Experiment ids are the experiment-brief ids of their changes. Their status is the lifecycle state of the experiment record.
 
 No experiments yet.

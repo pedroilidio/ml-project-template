@@ -6,19 +6,25 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+import yaml
+
 from .context import (
     find_document,
     method_view_documents,
     relative_path,
-    report_for_revision,
+    report_for_change,
 )
+from .frontmatter import split_frontmatter
 from .loader import DocumentationIndex
 from .models import (
+    ChangeReport,
     Experiment,
-    MethodRevision,
+    MethodChange,
     MethodUnit,
-    RevisionReport,
+    VersionEntry,
+    VersionManifest,
 )
+from .navigation import outline, parse_file, render_tree, section_content
 
 _REVIEWS = {
     "pre-approval": ("Pre-approval review", "pre_approval_review"),
@@ -27,15 +33,28 @@ _REVIEWS = {
     "finalization": ("Finalization review", "finalization_review"),
 }
 
+_TARGET_SECTIONS = {
+    "pre-approval": (
+        "Contribution and novelty",
+        "Literature rationale",
+        "Pre-approval review",
+    ),
+    "design": ("Design", "Design review"),
+    "code": ("Design", "Code review"),
+    "finalization": ("Evidence", "Decision", "Finalization review"),
+}
+
 
 @dataclass(frozen=True, kw_only=True, slots=True)
 class PacketTarget:
     target: object
     target_document: object
-    revision_document: object | None
+    change_document: object | None
     report_document: object | None
     status: str | None
     gate: str
+    version: VersionEntry | None = None
+    version_manifest: VersionManifest | None = None
 
 
 def resolve_packet_target(
@@ -48,13 +67,13 @@ def resolve_packet_target(
         raise ValueError(f"unknown record {record_id!r}")
     metadata = document.metadata
     if gate == "pre-approval":
-        if not isinstance(metadata, MethodRevision):
-            raise ValueError("pre-approval packets require a method revision")
-        report = report_for_revision(index, metadata.id)
+        if not isinstance(metadata, MethodChange):
+            raise ValueError("pre-approval packets require a method change")
+        report = report_for_change(index, metadata.id)
         return PacketTarget(
             target=metadata,
             target_document=document,
-            revision_document=document,
+            change_document=document,
             report_document=report,
             status=metadata.status,
             gate=gate,
@@ -62,47 +81,47 @@ def resolve_packet_target(
     if gate in {"design", "code"}:
         if not isinstance(metadata, Experiment):
             raise ValueError(f"{gate} packets require an experiment")
-        revision = find_document(index, metadata.revision)
+        change = find_document(index, metadata.change)
         return PacketTarget(
             target=metadata,
             target_document=document,
-            revision_document=revision,
+            change_document=change,
             report_document=None,
             status=metadata.status,
             gate=gate,
         )
     if gate == "finalization":
-        if isinstance(metadata, RevisionReport):
+        if isinstance(metadata, ChangeReport):
             report = document
-            revision = find_document(index, metadata.revision)
-            if revision is None:
-                raise ValueError(f"unknown revision {metadata.revision!r}")
-            revision_status = (
-                revision.metadata.status
-                if isinstance(revision.metadata, MethodRevision)
+            change = find_document(index, metadata.change)
+            if change is None:
+                raise ValueError(f"unknown change {metadata.change!r}")
+            change_status = (
+                change.metadata.status
+                if isinstance(change.metadata, MethodChange)
                 else None
             )
             return PacketTarget(
                 target=metadata,
                 target_document=document,
-                revision_document=revision,
+                change_document=change,
                 report_document=report,
-                status=revision_status,
+                status=change_status,
                 gate=gate,
             )
-        if isinstance(metadata, MethodRevision):
-            report = report_for_revision(index, metadata.id)
+        if isinstance(metadata, MethodChange):
+            report = report_for_change(index, metadata.id)
             if report is None:
-                raise ValueError(f"revision {metadata.id!r} has no report")
+                raise ValueError(f"change {metadata.id!r} has no report")
             return PacketTarget(
                 target=report.metadata,
                 target_document=report,
-                revision_document=document,
+                change_document=document,
                 report_document=report,
                 status=metadata.status,
                 gate=gate,
             )
-        raise ValueError("finalization packets require a revision report or method revision")
+        raise ValueError("finalization packets require a change report or method change")
     raise ValueError(f"unknown review gate {gate!r}")
 
 
@@ -143,6 +162,39 @@ def _code_reference_lines(documents: list[object]) -> list[str]:
     return lines
 
 
+def _target_frontmatter(document: object) -> str:
+    text = document.path.read_text(encoding="utf-8")
+    frontmatter, _ = split_frontmatter(text, path=document.path)
+    return yaml.safe_dump(
+        frontmatter,
+        sort_keys=False,
+        allow_unicode=True,
+        width=1000,
+    ).rstrip()
+
+
+def _target_sections(
+    document: object,
+    headings: tuple[str, ...],
+    repo_root: Path,
+) -> list[str]:
+    sections = parse_file(document.path, repo_root=repo_root)
+    children = {child["title"]: child for child in outline(sections)["children"]}
+    blocks: list[str] = []
+    for heading in headings:
+        child = children.get(heading)
+        if child is None:
+            continue
+        content = section_content(sections, child["numeric_path"])
+        blocks.append(
+            f"### {heading}\n\n"
+            "````markdown\n"
+            + content["content"].rstrip()
+            + "\n````"
+        )
+    return blocks
+
+
 def build_packet(
     index: DocumentationIndex,
     repo_root: Path,
@@ -156,9 +208,9 @@ def build_packet(
     review_title, review_key = _REVIEWS[gate_name]
 
     methods: set[str] = set()
-    revision = target.revision_document
-    if revision is not None and isinstance(revision.metadata, MethodRevision):
-        methods.update(revision.metadata.methods)
+    change = target.change_document
+    if change is not None and isinstance(change.metadata, MethodChange):
+        methods.update(change.metadata.methods)
     target_metadata = target.target_document.metadata
     if isinstance(target_metadata, Experiment):
         methods.update(target_metadata.methods)
@@ -171,29 +223,30 @@ def build_packet(
         ]
     )
     linked: list[object] = []
-    if revision is not None and revision is not target.target_document:
-        linked.append(revision)
+    if change is not None and change is not target.target_document:
+        linked.append(change)
     if target.report_document is not None and target.report_document is not target.target_document:
         linked.append(target.report_document)
-    if gate_name == "finalization" and revision is not None:
+    if gate_name == "finalization" and change is not None:
         linked.extend(
             document
             for document in index.documents
             if isinstance(document.metadata, Experiment)
-            and document.metadata.revision == revision.metadata.id
+            and document.metadata.change == change.metadata.id
         )
     earlier: list[object] = []
-    if revision is not None and isinstance(revision.metadata, MethodRevision):
+    if change is not None and isinstance(change.metadata, MethodChange):
         earlier = [
             document
             for document in index.documents
-            if isinstance(document.metadata, MethodRevision)
-            and document.metadata.id != revision.metadata.id
+            if isinstance(document.metadata, MethodChange)
+            and document.metadata.id != change.metadata.id
             and methods.intersection(document.metadata.methods)
         ]
     linked = _unique_documents(linked)
     earlier = _unique_documents(earlier)
 
+    target_path = relative_path(target.target_document.path, repo_root)
     lines = [
         "# Independent review packet",
         "\n".join(
@@ -201,7 +254,7 @@ def build_packet(
                 f"- Gate: `{gate_name}`",
                 f"- Target: `{target.target_document.metadata.id}` "
                 f"({type(target.target_document.metadata).__name__})",
-                f"- Revision status: `{target.status or 'not applicable'}`",
+                f"- Change status: `{target.status or 'not applicable'}`",
                 f"- Target path: `{relative_path(target.target_document.path, repo_root)}`",
                 f"- Generated: {datetime.now(UTC).isoformat(timespec='seconds')}",
             ]
@@ -214,11 +267,69 @@ def build_packet(
         if request and request.strip()
         else "No user request or scope was supplied with this packet.",
         "## Target record",
-        f"Path: `{relative_path(target.target_document.path, repo_root)}`",
+        f"Path: `{target_path}`",
+        "### Target frontmatter",
+        "````yaml\n" + _target_frontmatter(target.target_document) + "\n````",
+        "### Target section outline",
         "````markdown\n"
-        + target.target_document.path.read_text(encoding="utf-8").rstrip()
+        + render_tree(
+            parse_file(target.target_document.path, repo_root=repo_root)
+        ).rstrip()
         + "\n````",
+        "### Gate-relevant sections",
+        *(
+            _target_sections(
+                target.target_document,
+                _TARGET_SECTIONS[gate_name],
+                repo_root,
+            )
+            or ["No gate-relevant sections were found; use the outline and commands below."]
+        ),
+        "### Read more",
+        f"Use `method-docs show {target_path} --section <selector> --content` "
+        "for another section. The packet is a navigation aid; the committed "
+        "version remains the review input.",
     ]
+
+    if target.version is not None:
+        version = target.version
+        lines.append(
+            "\n".join(
+                [
+                    "## Frozen version",
+                    f"- Version: `{version.id}`",
+                    f"- Commit: `{version.commit}`",
+                    f"- State: `{version.state}`",
+                    f"- Change class: `{version.change_class}`",
+                    f"- Summary: {version.summary}",
+                    "- Evidence: "
+                    + (
+                        ", ".join(f"`{item}`" for item in version.evidence)
+                        or "none recorded"
+                    ),
+                    f"- Advisory checks: {len(version.advisory_checks)} recorded "
+                    "(not gates)",
+                    f"- Independent reviews: {len(version.reviews)} recorded",
+                ]
+            )
+        )
+        if version.advisory_checks:
+            lines.append(
+                "\n".join(
+                    f"- Peer `{check.reviewer}` at "
+                    f"{check.checked_at.isoformat()}: {check.summary}"
+                    for check in version.advisory_checks
+                )
+            )
+        if version.reviews:
+            lines.append(
+                "\n".join(
+                    f"- Independent `{review.gate}` round {review.round}: "
+                    f"{review.reviewer} -> {review.verdict} "
+                    f"({review.reviewed_at.isoformat()})"
+                    for review in version.reviews
+                )
+            )
 
     lines.append("## Current method view")
     if not view_documents:
@@ -228,7 +339,9 @@ def build_packet(
             f"### {type(document.metadata).__name__} `{document.metadata.id}`\n\n"
             f"Path: `{relative_path(document.path, repo_root)}`\n\n"
             "````markdown\n"
-            + document.path.read_text(encoding="utf-8").rstrip()
+            + render_tree(
+                parse_file(document.path, repo_root=repo_root)
+            ).rstrip()
             + "\n````"
         )
 
@@ -242,7 +355,7 @@ def build_packet(
     if linked:
         lines.extend(_link(document, repo_root) for document in linked)
     if earlier:
-        lines.append("Earlier revisions for these methods:")
+        lines.append("Earlier changes for these methods:")
         lines.extend(_link(document, repo_root) for document in earlier)
     if include_linked:
         for document in linked + earlier:

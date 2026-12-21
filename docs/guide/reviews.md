@@ -9,10 +9,10 @@ decision.
 
 | Checkpoint | Before | What is checked | Record |
 | --- | --- | --- | --- |
-| Pre-approval | The user approves a method revision | Method, code plan, contribution and novelty, literature rationale, and experiment briefs | `MethodRevision.pre_approval_review`; `Pre-approval review` section |
+| Pre-approval | The user approves a method change version | Method, code plan, contribution and novelty, literature rationale, and experiment briefs | `MethodChange.pre_approval_review`; `Pre-approval review` section; version `reviews` |
 | Design | The user ends the experiment-design loop | Detailed design, method code, baselines, leakage, feasibility, tests, and the confirmatory analysis | `Experiment.design_review`; `Design review` section |
 | Pre-run code | Execution | Actual experiment code, confirmatory analysis code, tests, commands, dependencies, reuse, vectorization, and concise documentation | `Experiment.code_review`; `Code review` section |
-| Finalization | The user finalizes a revision | Report, claims, evidence, code state, confirmatory-analysis review, and proposed current-view sync | `RevisionReport.finalization_review`; `Finalization review` section |
+| Finalization | The user finalizes a change version | Report, claims, evidence, code state, confirmatory-analysis review, and proposed current-view sync | `ChangeReport.finalization_review`; `Finalization review` section; version `reviews` |
 
 The pre-run code review is an execution checkpoint, not a user approval gate. It
 audits the existing repository standards in `AGENTS.md` and the relevant project
@@ -27,9 +27,9 @@ below remain necessary, and the user remains the approver.
 
 The user decides at three lifecycle points:
 
-1. whether to approve the revision and begin implementation;
+1. whether to approve the change and begin implementation;
 2. whether to end the experiment-design loop;
-3. whether to finalize the revision.
+3. whether to finalize the change.
 
 Reviews do not replace these decisions. A `revise` verdict can still be shown to
 the user; the user's lifecycle decision is separate.
@@ -59,6 +59,12 @@ before execution.
 The loader checks for the summary associated with the lifecycle stage, the
 matching review body section, and the author response; it does not require a
 `ready` verdict. The workflow skills enforce the content of the findings.
+
+Formal reviews attach to a numbered version. The first review is full; a delta
+verification only checks the prior blocking findings and the changes that
+resolved them. Non-independent peer checks are cheaper advisory checks and never
+fill these fields. The version manifest records the gate, round, reviewer,
+verdict, and time; the full findings and author response remain in the record.
 
 ## Go deeper
 

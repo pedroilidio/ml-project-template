@@ -102,16 +102,27 @@ def parse_document_file(path: Path) -> MarkdownDocument:
 
 
 def _load_yaml(source: str, *, path: Path) -> dict[str, object]:
+    return load_yaml_mapping(source, path=path, label="YAML frontmatter")
+
+
+def load_yaml_mapping(
+    source: str,
+    *,
+    path: Path,
+    label: str = "YAML",
+) -> dict[str, object]:
+    """Load one YAML mapping without accepting duplicate keys or non-mappings."""
+
     try:
         loaded = yaml.load(source, Loader=_UniqueKeyLoader)
     except yaml.YAMLError as error:
-        raise DocumentationError(f"invalid YAML frontmatter: {error}", path=path) from error
+        raise DocumentationError(f"invalid {label}: {error}", path=path) from error
     if loaded is None:
-        raise DocumentationError("YAML frontmatter is empty", path=path)
+        raise DocumentationError(f"{label} is empty", path=path)
     if not isinstance(loaded, dict):
-        raise DocumentationError("YAML frontmatter must be a mapping", path=path)
+        raise DocumentationError(f"{label} must be a mapping", path=path)
     if any(not isinstance(key, str) for key in loaded):
-        raise DocumentationError("YAML frontmatter keys must be strings", path=path)
+        raise DocumentationError(f"{label} keys must be strings", path=path)
     return cast("dict[str, object]", loaded)
 
 

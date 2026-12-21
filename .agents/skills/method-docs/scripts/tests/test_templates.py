@@ -16,10 +16,10 @@ _TEMPLATES = Path(__file__).resolve().parents[2] / "assets" / "templates"
         ("literature-positioning.md", "literature_positioning"),
         ("method-motivation.md", "method_motivation"),
         ("method-results.md", "method_results"),
-        ("method-revision.md", "method_revision"),
+        ("method-change.md", "method_change"),
         ("method-unit.md", "method_unit"),
         ("project-context.md", "project_context"),
-        ("revision-report.md", "revision_report"),
+        ("change-report.md", "change_report"),
     ],
 )
 def test_template_parses(filename: str, document_type: str) -> None:

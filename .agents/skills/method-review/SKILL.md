@@ -1,6 +1,6 @@
 ---
 name: method-review
-description: Use when independently reviewing a method revision, experiment design, implemented experiment code, or revision finalization before a user approval, execution, or finalization gate, checking methodological and code correctness, simplicity, scientific contribution, novelty, and naming.
+description: Use when independently reviewing a method change, experiment design, implemented experiment code, or change finalization before a user approval, execution, or finalization gate, checking methodological and code correctness, simplicity, scientific contribution, novelty, and naming.
 ---
 
 # Independent method review
@@ -13,34 +13,42 @@ the approver.
 
 Review before each of these user gates:
 
-- approving a method revision;
+- approving a method change;
 - ending an experiment design loop;
-- finalizing a method revision.
+- finalizing a method change.
 
 Also review implemented experiment code and the confirmatory analysis before it is
 executed. This is a pre-execution checkpoint, not a user approval gate. The user
 separately authorizes execution after the review.
 
-The authoring skill (`method-revisions` or `experiment-design`) must invoke a
+The authoring skill (`method-changes` or `experiment-design`) must invoke a
 fresh reviewer before asking the user for approval. Do not substitute a review by
 the authoring agent in the same context. Use a fresh subagent context, not a
 forked conversation, and do not disclose the author's reasoning. If the runtime
 cannot create a fresh reviewer, stop and ask the user to run the review in a
 separate session.
 
+Non-independent peer checks are a cheaper advisory layer and are never a review
+gate. They may be repeated on drafts and recorded as an advisory summary. They
+must not fill a review summary or authorize a gate.
+
 ## Reviewer inputs
+
+Give the reviewer a gate-scoped packet, not the entire record set. Use `outline`
+and `show --section` reads to include the relevant sections and prior blocking
+findings; the reviewer can ask for more.
 
 Give the reviewer:
 
 - the user's original request and the current scope;
 - the project context and the reporting guideline recorded there;
-- the revision record, experiment record, or revision report under review;
-- the relevant current method view and earlier accepted revisions;
+- the change record, experiment record, or change report under review;
+- the relevant current method view and earlier accepted changes;
 - code references, implementation diffs, tests, and relevant experiment assets;
 - the code or exact procedure for the confirmatory analysis, when reviewing a
   pre-execution package;
 - the literature rationale, verified sources, and contribution statement;
-- the previous review and author response, if this is a further round;
+- the previous blocking findings and author response, if this is a further round;
 - known constraints on data, compute, ethics, and time.
 
 The reviewer may read the repository, load other project skills, and run cheap
@@ -124,7 +132,7 @@ so. Do not claim compliance with a guideline you did not check.
 
 ### Finalization reviews
 
-- Check that the revision report, experiment reports, claim evidence, and current
+- Check that the change report, experiment reports, claim evidence, and current
   method view agree.
 - Check that the reported claims do not exceed the evidence, that failures and
   inconclusive results are reported, and that the contribution statement has not
@@ -151,9 +159,9 @@ so. Do not claim compliance with a guideline you did not check.
 ## Output
 
 Return a review section for the record. Use the matching section title:
-`Pre-approval review` in a revision record, `Design review` in an experiment
+`Pre-approval review` in a change record, `Design review` in an experiment
 record, `Code review` for a pre-execution review, and `Finalization review` in a
-revision report.
+change report.
 
 Return the structured summary separately:
 
@@ -166,6 +174,14 @@ reviewed_at: 2026-01-01T00:00:00+00:00
 The authoring agent records it under `pre_approval_review`, `design_review`,
 `code_review`, or `finalization_review`; it is not repeated as a body line. The
 verdict is `ready` or `revise`.
+
+Formal reviews attach to a numbered candidate version and its commit. Record the
+gate, round, reviewer, verdict, and time in that version's `reviews` list as well
+as the record summary. A full review is required for the first round. A
+blocker-only fix may receive one delta verification by the same independent
+reviewer (or a fresh reviewer given the prior blocking findings and the diff).
+New non-blocking suggestions do not create a new round. A scope change requires
+a new candidate and a full review.
 
 ```markdown
 ## Pre-approval review
@@ -206,7 +222,8 @@ verdict is `ready` or `revise`.
   (with reasons), or deferred (with why and when it will be revisited).
 - The authoring agent must resolve or explicitly decline every blocking finding
   before asking the user for approval. If the changes are substantial, run a fresh
-  review again.
+  review again. Do not turn a full review into an unbounded sequence of review
+  rounds; stop at the user gate and let the user decide whether to continue.
 
 ## Invocation
 
@@ -214,14 +231,16 @@ Before invoking, build the reviewer packet from the record under review:
 
 ```bash
 python .agents/skills/method-docs/scripts/method_docs_cli.py packet <record-id> \
-  --gate pre-approval|design|code|finalization --request "<user request and scope>"
+  --gate pre-approval|design|code|finalization \
+  --version vN --request "<user request and scope>"
 ```
 
 The command prints a packet path and a short invocation prompt. Pass both to the
 fresh reviewer instead of reading and copying all linked records yourself. The
-packet contains records and the explicit user request; it is ephemeral and must
-not be committed. The reviewer still loads this skill and may inspect repository
-code and linked paths.
+packet contains the version's records and the explicit user request; it is
+ephemeral and must not be committed. The reviewer still loads this skill and may
+inspect repository code and linked paths. The committed candidate is the
+immutable review input; the packet identifies its hash.
 
 The authoring agent starts a fresh subagent with this skill and a prompt like:
 

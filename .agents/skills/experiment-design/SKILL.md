@@ -1,6 +1,6 @@
 ---
 name: experiment-design
-description: Use when designing, reviewing, or interpreting a machine-learning experiment, including estimands, baselines, leakage, data splits, model evaluation, uncertainty, statistical inference, and exploratory versus confirmatory analysis, or when turning a method-revision brief into a detailed experiment design and independent design review for user approval.
+description: Use when designing, reviewing, or interpreting a machine-learning experiment, including estimands, baselines, leakage, data splits, model evaluation, uncertainty, statistical inference, and exploratory versus confirmatory analysis, or when turning a method-change brief into a detailed experiment design and independent design review for user approval.
 ---
 
 # Experiment design and evaluation
@@ -25,15 +25,17 @@ another researcher to reproduce and defend it.
 
 ## Detailed design workflow
 
-Detailed experiment design starts only after the method revision is approved and
-its method change is implemented.
+Detailed experiment design starts only after the method change version is
+approved and implemented.
 
-- Take one experiment brief from the revision. Reuse its ID as the experiment ID.
+- Take one experiment brief from the change. Reuse its ID as the experiment ID.
+  Record the change version under test as `change_version`.
 - Use `method-docs` to create the experiment record. Its initial status is
   `designing`.
-- After the revision is implemented, scaffold it with
-  `method-docs new experiment --from-brief <brief-id>`, which copies the brief's
-  id, title, claims, and method owners. It does not write the detailed design.
+- After the change is implemented, scaffold it with
+  `method-docs new experiment --from-brief <brief-id> [--version <version-id>]`,
+  which copies the brief's id, title, claims, method owners, and version. It does
+  not write the detailed design.
 - Write the detailed design in the record using the guidance below. Do not
   implement or run it yet.
 - Include the planned run and analysis commands in the Design section. Identify
@@ -58,12 +60,13 @@ its method change is implemented.
   substantial changes. Only then ask the user to end the design loop.
 - Use the read-only `method-docs context` and `schema` views for state and field
   lookups. Build the design-review input with
-  `method-docs packet <experiment-id> --gate design --request "..."`; pass the
-  printed packet path and prompt to the reviewer.
+  `method-docs packet <experiment-id> --gate design [--version <version-id>]
+  --request "..."`; pass the printed packet path and prompt to the reviewer.
 - `experiment-execution` owns implementation, running, analysis, and the report in
   the same record.
-- Do not create a new revision or change the method during the design loop; stop
-  and propose a revision if the design requires one.
+- Do not create a new change or change the method during the design loop; stop
+  and propose a new version if the method must change, or a new change if the
+  primary claim/decision changes.
 - If a material design change is needed after the design gate, before execution,
   return the experiment to `designing`: revise the design, rerun design review,
   and repeat the user design gate before implementation or execution.

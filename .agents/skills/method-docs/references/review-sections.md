@@ -6,10 +6,10 @@ criteria and output.
 
 | Record | Section | Gate |
 | --- | --- | --- |
-| revision record | `Pre-approval review` | before revision approval |
+| change record | `Pre-approval review` | before change approval |
 | experiment record | `Design review` | before ending the design loop |
 | experiment record | `Code review` | before execution |
-| revision report | `Finalization review` | before revision finalization |
+| change report | `Finalization review` | before change finalization |
 
 Each review section records the reviewer's findings. The author adds a separate
 `### Author response` stating what was changed, what was declined and why, or
@@ -32,6 +32,14 @@ the user's lifecycle decision is separate.
 The reviewer is a fresh independent context. It does not edit the record or
 approve a gate. The user remains the approver. Blocking findings must be resolved
 or explicitly declined before the next gate or before execution.
+
+Formal reviews attach to a numbered candidate version. The record's
+`pre_approval_review`, `design_review`, `code_review`, and `finalization_review`
+summaries remain the visible result; the version's `versions.yaml` entry also
+records the gate, round, reviewer, verdict, and time. The content commit is the
+immutable input. The first review is full; a blocker-only fix may receive one
+delta verification. Non-independent peer checks are advisory and are recorded
+under `advisory_checks`, never in the review fields.
 
 The loader requires the matching body section and its `### Author response` when
 the structured summary is present. The workflow skills enforce the quality and

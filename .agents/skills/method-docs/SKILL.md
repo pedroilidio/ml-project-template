@@ -1,6 +1,6 @@
 ---
 name: method-docs
-description: Use when creating, reading, validating, or updating method documentation records: method units, current method views, method revisions, experiment records, claims, and their shared contract.
+description: Use when creating, reading, validating, or updating method documentation records: method units, current method views, method changes, experiment records, claims, and their shared contract.
 ---
 
 # Method documentation
@@ -13,7 +13,7 @@ documentation validator.
 - The shared contract, templates, reference files, and validation tooling.
 - The current method view: `description.md`, `literature_positioning.md`, and
   `results.md`.
-- The document types for method revisions and experiments.
+- The document types for method changes and experiments.
 - Claim records and their evidence links.
 - Citation links to the global bibliography.
 
@@ -23,28 +23,32 @@ documentation validator.
   values. Do not invent fields.
 - Read the relevant reference before writing a record.
 - Validate after edits.
-- Keep the current method view and revision history separate. Do not move working
+- Keep the current method view and change history separate. Do not move working
   rationale into the current view.
 - Experiment records reference MLflow run IDs and the report manifest. Do not
   duplicate per-run artifacts or the manifest's curated file list.
 - Use the workflow skills for decisions and approval gates; this skill describes
   and validates records, not methodology.
-- Update the current method view only at revision finalization, under
-  `method-revisions`.
+- Update the current method view only at change finalization, under
+  `method-changes`.
 
 ## Current state and history
 
 - Current method view: description, literature positioning, and results.
-- History: method revisions, revision reports, experiment records, and experiment
+- History: method changes, change reports, experiment records, and experiment
   reports.
-- A revision record is the revision object; its report is a separate living
+- A change record is the change object; its report is a separate living
   attachment.
-- Experiment records reference the revision and reuse the experiment-brief ID.
+- A change has one primary claim or primary decision and optional secondary
+  claims. A version switches on method/design/analysis or implementation
+  changes within the same change identity; a new primary claim/decision starts a
+  new change. Formal versions live in `versions.yaml`; see `references/versions.md`.
+- Experiment records reference the change and reuse the experiment-brief ID.
 - Pre-approval, design, code, and finalization reviews have a structured
   frontmatter summary and a section inside the reviewed record; they are not
   separate document types.
 - Claims in `motivation.md` are a live register, not part of the finalization-only
-  current view. A revision may add or retire claims with a status-history event.
+  current view. A change may add or retire claims with a status-history event.
 
 ## Scripts and status
 
@@ -62,7 +66,7 @@ python .agents/skills/method-docs/scripts/generate_reference.py
 python .agents/skills/method-docs/scripts/generate_reference.py --check
 ```
 
-The method, revision, and experiment indexes are generated from the records:
+The method, change, and experiment indexes are generated from the records:
 
 ```bash
 python .agents/skills/method-docs/scripts/generate_indexes.py
@@ -81,11 +85,14 @@ Read-only views reduce the need to load many records and reference pages:
 
 ```bash
 python .agents/skills/method-docs/scripts/method_docs_cli.py context --method <method-id>
-python .agents/skills/method-docs/scripts/method_docs_cli.py context --revision <revision-id> --json
+python .agents/skills/method-docs/scripts/method_docs_cli.py context --change <change-id> --json
 python .agents/skills/method-docs/scripts/method_docs_cli.py packet <record-id> \
-  --gate pre-approval|design|code|finalization --request "<user request>"
+  --gate pre-approval|design|code|finalization [--version vN] \
+  --request "<user request>"
+python .agents/skills/method-docs/scripts/method_docs_cli.py version list
+python .agents/skills/method-docs/scripts/method_docs_cli.py version show <change-id>
 python .agents/skills/method-docs/scripts/method_docs_cli.py bib --check
-python .agents/skills/method-docs/scripts/method_docs_cli.py schema method_revision
+python .agents/skills/method-docs/scripts/method_docs_cli.py schema method_change
 python .agents/skills/method-docs/scripts/method_docs_cli.py workflow --json
 python .agents/skills/method-docs/scripts/method_docs_cli.py source \
   --path docs/methods/<method-id>/description.md --json
@@ -95,6 +102,9 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py source \
   statuses without dumping record bodies.
 - `packet` writes an ephemeral review packet and prompt for a fresh reviewer. It
   is not a record and must not be committed.
+- `version list/show` reads the formal version manifest; `version record` records
+  a committed candidate (the change must be `proposed`), and `version diff`
+  compares two version commits.
 - `bib` checks duplicate/unknown citation keys and basic BibTeX fields; it does
   not verify bibliographic truth.
 - `schema` prints one type's exact fields from the Pydantic models.
@@ -106,30 +116,60 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py source \
   manifest. It rejects paths outside that set, paths that leave the repository,
   non-UTF-8 files, and files over the inspection limit.
 
-These commands report facts. They do not set statuses, approve gates, or replace
-the workflow skills.
+Lazy views reduce context further:
+
+```bash
+python .agents/skills/method-docs/scripts/method_docs_cli.py outline <path>
+python .agents/skills/method-docs/scripts/method_docs_cli.py show <path> \
+  --section 1.3.2 --content
+python .agents/skills/method-docs/scripts/method_docs_cli.py recent --limit 10
+python .agents/skills/method-docs/scripts/method_docs_cli.py edit append <path> \
+  --section 1.3.2 --text "<paragraph>" --if-match <fingerprint>
+```
+
+- `outline` lists immediate children with index, stable slug, optional short
+  prefix, summary, child count, and a fingerprint. Summaries are capped at 200
+  characters and marked when truncated.
+- `show --section` follows the same tree; use `--content` for leaf text. The
+  first paragraph of each section is its summary. Lists are leaves.
+- Numeric paths are ephemeral to the fingerprint or version; use a pinned
+  `--version` or a stable slug for reuse. A changed tree is an error, not a silent
+  redirect.
+- `edit append` targets the section's own body before its first child heading. It
+  requires the fingerprint, is atomic, validates the tree, and rolls back on
+  failure. It never changes statuses, reviews, gates, or frozen commits.
+- `recent` is Git-derived; there is no manual `last_changed` field.
+
+These commands do not set statuses, approve gates, or replace the workflow
+skills. Only the explicit `version record`, `edit append`, and `new` commands
+write.
 
 ## Scaffolding
 
 Create empty shells without approving anything:
 
 ```bash
-python .agents/skills/method-docs/scripts/method_docs_cli.py new revision \
-  --id <revision-id> --method <method-id> [--method <method-id> ...] \
-  --title "<title>"
+python .agents/skills/method-docs/scripts/method_docs_cli.py new change \
+  --id <change-id> --method <method-id> [--method <method-id> ...] \
+  --title "<title>" --primary-claim <claim-id> \
+  [--secondary-claim <claim-id> ...]
 python .agents/skills/method-docs/scripts/method_docs_cli.py new experiment \
-  --from-brief <experiment-brief-id>
+  --from-brief <experiment-brief-id> [--version <version-id>]
 ```
 
-- `new revision` creates `revision.md` with status `proposed` and the paired
-  `report.md`.
+- `new change` creates `change.md` with status `proposed` and the paired
+  `report.md`. Provide exactly one of `--primary-claim` or
+  `--primary-decision`.
 - `new experiment` copies the brief's stable id, title, claims, and method owners
   into an experiment record with status `designing`. It requires the method
-  revision to be implemented or finalized.
+  change to be implemented or finalized. For a versioned change, pass the
+  version or let it default to the active implemented version.
 - Both commands validate the tree and roll back the new files if validation
   fails. They never set a user-approved status.
 - After scaffolding, fill the record and refresh generated indexes with
   `generate_indexes.py`.
+- Use `version record` after the user commits candidate content. Record only
+  formal candidates, not every draft.
 
 ## References
 
@@ -139,14 +179,17 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py new experiment \
 - `references/method-motivation.md`: claims and evidence.
 - `references/literature-positioning.md`: current literature view.
 - `references/method-results.md`: current results view.
-- `references/method-revision.md`: revision record, briefs, and review gates.
-- `references/revision-report.md`: living revision report.
+- `references/method-change.md`: change record, briefs, and review gates.
+- `references/change-report.md`: living change report.
+- `references/versions.md`: formal version manifest, peer checks, and reviews.
+- `references/summaries-and-edits.md`: section summaries, navigation handles,
+  fingerprints, and section-addressed edits.
 - `references/experiment.md`: experiment record, commands, and manifest.
 - `references/review-sections.md`: where independent reviews live.
 - `references/validation.md`: loader checks, limits, and commands.
 
 Starting templates live in `assets/templates/` for the project context, method
-unit, motivation, literature positioning, results, revision, revision report, and
+unit, motivation, literature positioning, results, change, change report, and
 experiment. Copy the relevant template, replace the placeholders, and validate
 the tree.
 

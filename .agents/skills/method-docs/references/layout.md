@@ -22,11 +22,12 @@ docs/
       motivation.md
       literature_positioning.md
       results.md
-  revisions/
+  changes/
     README.md
-    <revision-id>/
-      revision.md
+    <change-id>/
+      change.md
       report.md
+      versions.yaml
   experiments/
     README.md
     <experiment-id>.md
@@ -46,29 +47,32 @@ reports/
   changing the models; the generator has a `--check` mode.
 - `reference/status-values.md` is generated from the model literal types by the
   same script.
-- `methods/README.md`, `revisions/README.md`, and `experiments/README.md` are
+- `methods/README.md`, `changes/README.md`, and `experiments/README.md` are
   generated from the records by `scripts/generate_indexes.py`; that script also
   has a `--check` mode.
 - `description.md` is the method-unit record and the canonical description of
   the method. Its directory name matches the method id.
 - `motivation.md` holds the method's claims and their evidence status.
 - `literature_positioning.md` and `results.md` are the method's current accepted
-  view. They change at revision finalization, not while a revision is active.
-- Revisions are global records because one revision can affect several method
-  units. The method's history is the set of revisions whose `methods` list
+  view. They change at change finalization, not while a change is active.
+- Changes are global records because one change can affect several method
+  units. The method's history is the set of changes whose `methods` list
   includes that method.
-- A revision has one record file and one living report file. The report is not a
-  second revision and has no status.
+- A change has one record file and one living report file. The report is not a
+  second change and has no status. Formal version snapshots are listed in
+  `versions.yaml`; the active record describes the active candidate. A change
+  has one primary claim or primary decision; versions carry method, design, code,
+  and evidence changes.
 - Experiment records are global. Their id is the experiment-brief id from the
-  revision, and their `revision` field links back to that revision.
+  change, and their `change` field links back to that change.
 - `docs/examples/` holds illustrative notes that are not formal records. They have
   no required frontmatter and are ignored by the validator.
 - Curated tables and figures live under `reports/`. The experiment's
   `report_manifest` points to its manifest, which records the produced files and
   source MLflow runs.
 - `docs/project_context.md` is the singleton project context record.
-- The global bibliography is shared by all revisions; it is not copied per
-  revision.
+- The global bibliography is shared by all changes; it is not copied per
+  change.
 
 The loader is path-agnostic: it parses every Markdown file with frontmatter below
 the supplied root, so another layout is allowed. The paths above are the default

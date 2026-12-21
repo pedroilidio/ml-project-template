@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from method_docs import (
+    ChangeReport,
     ClaimStatusEvent,
     DocumentationError,
     Experiment,
@@ -13,13 +14,12 @@ from method_docs import (
     ExperimentStatusEvent,
     LiteraturePositioning,
     MarkdownDocument,
+    MethodChange,
     MethodMotivation,
     MethodResults,
-    MethodRevision,
     MethodUnit,
     ProjectContext,
     ReviewSummary,
-    RevisionReport,
     has_frontmatter,
     parse_document,
     parse_document_file,
@@ -112,7 +112,7 @@ type: experiment
 title: Example experiment
 created: 2026-01-01T10:00:00+01:00
 aliases: [exp-example]
-revision: revision-example
+change: change-example
 status: analysed
 status_history:
   - at: 2026-01-01T09:00:00+01:00
@@ -134,14 +134,15 @@ mlflow_runs: [run-1]
 """
 
 
-def _method_revision() -> str:
+def _method_change() -> str:
     return """
-id: revision-example
-type: method_revision
-title: Example method revision
+id: change-example
+type: method_change
+title: Example method change
 created: 2026-01-01T10:00:00+01:00
-aliases: [revision-example]
+aliases: [change-example]
 methods: [method-example]
+primary_claim: rq-example
 status: proposed
 status_history:
   - at: 2026-01-01T10:00:00+01:00
@@ -155,14 +156,14 @@ experiment_briefs:
 """
 
 
-def _revision_report() -> str:
+def _change_report() -> str:
     return """
-id: revision-report-example
-type: revision_report
-title: Example revision report
+id: change-report-example
+type: change_report
+title: Example change report
 created: 2026-01-02T10:00:00+01:00
-aliases: [revision-report-example]
-revision: revision-example
+aliases: [change-report-example]
+change: change-example
 """
 
 
@@ -173,7 +174,7 @@ type: experiment
 title: Designing experiment
 created: 2026-01-01T10:00:00+01:00
 aliases: [exp-designing]
-revision: revision-example
+change: change-example
 status: designing
 status_history:
   - at: 2026-01-01T10:00:00+01:00
@@ -192,8 +193,8 @@ claims: [rq-example]
         (_literature_positioning(), LiteraturePositioning),
         (_method_results(), MethodResults),
         (_experiment(), Experiment),
-        (_method_revision(), MethodRevision),
-        (_revision_report(), RevisionReport),
+        (_method_change(), MethodChange),
+        (_change_report(), ChangeReport),
     ],
 )
 def test_dispatches_every_object_type(
@@ -418,18 +419,18 @@ def test_code_paths_must_be_repo_relative() -> None:
         parse_document(_document(frontmatter), path=Path("description.md"))
 
 
-def test_method_revision_requires_a_method() -> None:
-    frontmatter = _method_revision().replace(
+def test_method_change_requires_a_method() -> None:
+    frontmatter = _method_change().replace(
         "methods: [method-example]",
         "methods: []",
     )
 
     with pytest.raises(DocumentationError, match="at least one method unit"):
-        parse_document(_document(frontmatter), path=Path("revision.md"))
+        parse_document(_document(frontmatter), path=Path("change.md"))
 
 
-def test_method_revision_rejects_duplicate_experiment_brief_ids() -> None:
-    frontmatter = _method_revision() + """
+def test_method_change_rejects_duplicate_experiment_brief_ids() -> None:
+    frontmatter = _method_change() + """
   - id: exp-example
     title: Duplicate experiment
     claims: [rq-example]
@@ -438,11 +439,11 @@ def test_method_revision_rejects_duplicate_experiment_brief_ids() -> None:
 """
 
     with pytest.raises(DocumentationError, match="experiment brief ids"):
-        parse_document(_document(frontmatter), path=Path("revision.md"))
+        parse_document(_document(frontmatter), path=Path("change.md"))
 
 
 def test_parses_experiment_brief() -> None:
-    document = parse_document(_document(_method_revision()), path=Path("revision.md"))
+    document = parse_document(_document(_method_change()), path=Path("change.md"))
 
     assert document.metadata.experiment_briefs[0] == ExperimentBrief(
         id="exp-example",
@@ -454,13 +455,13 @@ def test_parses_experiment_brief() -> None:
 
 
 def test_parses_review_summary() -> None:
-    frontmatter = _method_revision() + """
+    frontmatter = _method_change() + """
 pre_approval_review:
   reviewer: independent-subagent
   verdict: ready
   reviewed_at: 2026-01-01T10:30:00+01:00
 """
-    document = parse_document(_document(frontmatter), path=Path("revision.md"))
+    document = parse_document(_document(frontmatter), path=Path("change.md"))
 
     assert document.metadata.pre_approval_review == ReviewSummary(
         reviewer="independent-subagent",
@@ -470,7 +471,7 @@ pre_approval_review:
 
 
 def test_review_verdict_must_be_known() -> None:
-    frontmatter = _method_revision() + """
+    frontmatter = _method_change() + """
 pre_approval_review:
   reviewer: independent-subagent
   verdict: maybe
@@ -478,14 +479,14 @@ pre_approval_review:
 """
 
     with pytest.raises(DocumentationError, match="verdict"):
-        parse_document(_document(frontmatter), path=Path("revision.md"))
+        parse_document(_document(frontmatter), path=Path("change.md"))
 
 
 def test_experiment_brief_requires_a_claim() -> None:
-    frontmatter = _method_revision().replace("    claims: [rq-example]", "    claims: []")
+    frontmatter = _method_change().replace("    claims: [rq-example]", "    claims: []")
 
     with pytest.raises(DocumentationError, match="at least one claim"):
-        parse_document(_document(frontmatter), path=Path("revision.md"))
+        parse_document(_document(frontmatter), path=Path("change.md"))
 
 
 def test_designing_experiment_may_omit_commands() -> None:

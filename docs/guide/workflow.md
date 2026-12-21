@@ -11,25 +11,77 @@ understand the work. See [Positioning and borrowed practices](positioning.md).
 
 ## The short version
 
-1. **Triage.** Decide whether the request is a new method piece or a revision of
+1. **Triage.** Decide whether the request is a new method piece or a change of
    an existing method.
-2. **Draft.** Write the revision: contribution and novelty, literature rationale,
-   and experiment briefs.
+2. **Draft.** Write the change: contribution and novelty, literature rationale,
+   and experiment briefs. State one primary claim or primary decision; secondary
+   claims are allowed.
 3. **Review and approve.** An independent reviewer checks the package. The user
-   decides whether to approve the revision.
+   decides whether to approve the change.
 4. **Implement and design.** Implement the method and iterate the detailed
    experiment design through independent design review. The user ends the design
    loop, approving the design.
 5. **Execute.** Implement the experiment and its confirmatory analysis when the
    user asks, pass the pre-run code review, and then run and analyse when the user
    asks. Update claim evidence after analysis.
-6. **Report and finalize.** Update the revision report, pass the finalization
-   review, and let the user finalize the revision.
+6. **Report and finalize.** Update the change report, pass the finalization
+   review, and let the user finalize the change.
 7. **Sync.** Update the current method view: description, literature positioning,
    and results.
 
 The user remains the approver at every user gate. Reviews are independent and
 advisory.
+
+## Versions and review cadence
+
+**Method → change → version is not a strict folder hierarchy.** A method is the
+current accepted procedure; it points to a finalized change version. A change is
+a stable intended contribution to one or more methods; it lists the methods it
+affects. A version is a snapshot of that change. A method can be affected by many
+changes over time, and one change can affect several methods.
+
+Each change has one primary claim or decision (secondary claims are linked), and
+one active change is allowed per affected method. A change version carries the
+method, design, code, evidence, and review state; results stay tied to the
+version that produced them. A new version of the same change changes method,
+design, or analysis details without changing the change's primary identity.
+
+A change has one intended claim/contribution and one primary claim or decision.
+Method, design, code, and evidence details can change through versions of that
+change. A new primary claim, estimand, or primary comparison starts a new change.
+One active change is allowed per affected method; distinct methods can proceed
+in parallel.
+
+- Draft iterations are unnumbered. They use automated checks, author self-audit,
+  and one non-independent peer check.
+- A version is numbered only when it becomes a candidate for an independent
+  review or user gate. The candidate content is a Git commit; the version
+  manifest references that commit.
+- Each gate gets one fresh independent review of the frozen candidate. A
+  blocker-only fix may get one delta verification. A scope change requires a new
+  candidate and a full review.
+- A version that changes the approved method, design, or confirmatory analysis
+  must be re-reviewed and re-approved. Results stay tied to the version that
+  produced them.
+- A method's `current_change` and `current_version` point to its finalized
+  version. A new candidate does not move the current view.
+
+## Coordination
+
+- Use one coordinator session per active change. It owns the record, version
+  manifest, user gates, and integration.
+- Use subagents for bounded parallel work: implementation, design drafting,
+  tests and analysis code, literature, and one non-independent peer check. Use a
+  fresh subagent for each independent review.
+- Use separate sessions only for distinct changes or other independent streams
+  with disjoint file ownership. Do not use separate sessions to represent
+  versions of one change.
+- Use Git worktrees for competing implementations; only one candidate is
+  promoted. Keep one writer per record or version.
+- Method implementation and detailed design drafting may overlap. Multiple
+  experiment arms may run in parallel after design approval and run
+  authorization. Method approval, the design gate, review before its user gate,
+  code review before execution, and user run authorization remain sequential.
 
 ## Workflow
 
@@ -42,15 +94,15 @@ flowchart TD
   U(["User request"]) --> T{"Method work intended?"}
   T -->|"no"| OTHER(["Use another workflow"])
   T -->|"yes"| Q{"Scope clear?"}
-  Q -->|"no"| ASK["Ask: new method piece or revision of an existing method?"]
+  Q -->|"no"| ASK["Ask: new method piece or change of an existing method?"]
   ASK --> D
-  Q -->|"yes"| D["Draft revision<br/>contribution, literature rationale, experiment briefs<br/>method-revisions"]
+  Q -->|"yes"| D["Draft change<br/>contribution, literature rationale, experiment briefs<br/>method-changes"]
   D --> L["Literature review<br/>literature-review"]
   L --> PR(["Independent pre-approval review<br/>method-review"])
   PR -->|"blocking findings, author response"| D
-  PR -->|"findings answered"| G1{"User approves revision?"}
+  PR -->|"findings answered"| G1{"User approves change?"}
   G1 -->|"no"| D
-  G1 -->|"yes"| IM["Implement method revision<br/>method-revisions"]
+  G1 -->|"yes"| IM["Implement method change<br/>method-changes"]
   IM --> ED["Detailed experiment design loop<br/>experiment-design"]
   ED --> DR(["Independent design review<br/>method-review"])
   DR -->|"blocking findings, author response"| ED
@@ -69,11 +121,11 @@ flowchart TD
   WAIT_RUN --> GR
   GR -->|"yes"| RUN["Run and analyse<br/>experiment-execution"]
   RUN --> CE["Update claim evidence and status histories<br/>experiment-execution"]
-  CE --> RR["Update revision report after each analysed experiment<br/>method-revisions"]
+  CE --> RR["Update change report after each analysed experiment<br/>method-changes"]
   RR -->|"more experiments"| ED
   RR --> FR(["Finalization review<br/>method-review"])
   FR -->|"blocking findings, author response"| RR
-  FR -->|"findings answered"| G3{"User finalizes revision?"}
+  FR -->|"findings answered"| G3{"User finalizes change?"}
   G3 -->|"no"| ED
   G3 -->|"yes"| SYNC(["Sync current method view<br/>description, literature positioning, results<br/>method-docs"])
 ```
@@ -82,18 +134,18 @@ flowchart TD
 
 | Stage | Main output | Primary skill |
 | --- | --- | --- |
-| Triage and draft | Revision record with contribution, literature rationale, and experiment briefs. | `method-revisions`, `literature-review` |
+| Triage and draft | Change record with contribution, literature rationale, and experiment briefs. | `method-changes`, `literature-review` |
 | Pre-approval | Independent review summary and findings. | `method-review` |
-| User approval | Approved revision; design may begin. | user |
-| Implement method | Method code; the current method view is not changed yet. | `method-revisions` |
+| User approval | Approved change; design may begin. | user |
+| Implement method | Method code; the current method view is not changed yet. | `method-changes` |
 | Design loop | Detailed experiment design and independent design review. | `experiment-design`, `method-review` |
 | Execution | Experiment record, confirmatory-analysis code, code review, run, analysis, claim evidence, and report. | `experiment-execution`, `method-review` |
-| Finalization | Revision report, finalization review, and updated current method view. | `method-revisions`, `method-review`, `method-docs` |
+| Finalization | Change report, finalization review, and updated current method view. | `method-changes`, `method-review`, `method-docs` |
 
 ## Authorization, claims, and exceptional outcomes
 
-The lifecycle has three user approval gates: revision approval, ending the
-design loop, and revision finalization. Ending the design loop approves the
+The lifecycle has three user approval gates: change approval, ending the
+design loop, and change finalization. Ending the design loop approves the
 design; it does not by itself authorize implementation or execution.
 Implementation starts when the user asks for it, and execution starts when the
 user asks for it after the pre-run code review.
@@ -109,17 +161,17 @@ Claim status and evidence live in `motivation.md` and update after each analysed
 experiment. The finalization review checks the final claim register. The current
 method view (description, literature positioning, results) still changes only at
 finalization.
-A revision may add or retire claims in `motivation.md`; the pre-approval review
-and the user's revision approval cover that change.
+A change may add or retire claims in `motivation.md`; the pre-approval review
+and the user's change approval cover that change.
 
 The diagram shows the normal path, the review loops, and the implementation and
 run authorizations. The following outcomes complete the picture:
 
 | Outcome | Rule |
 | --- | --- |
-| Revision rejected or deferred | Record the status and reason in the revision history; do not update the current method view. A later attempt is a new revision. |
+| Change rejected or deferred | Record the status and reason in the change history; do not update the current method view. A later attempt is a new version if the primary claim/decision is unchanged, otherwise a new change. |
 | Experiment failed or abandoned | Record what happened; do not mark it executed or analysed. It remains in the experiment history and is accounted for in the report and finalization review. |
-| Method change needed after approval | Stop; do not edit the approved revision. Propose a new revision. |
+| Method change needed after approval | Stop; do not edit the approved version. Propose a new version; if the primary claim/decision changes, propose a new change. |
 | Approved design no longer fits | Return the experiment to `designing`; revise the design, rerun design review, and repeat the user design gate before implementation or execution. |
 | Analysis after seeing results | Record it as exploratory; it cannot serve as confirmatory evidence without a new approved design or experiment. |
 
@@ -138,4 +190,4 @@ run authorizations. The following outcomes complete the picture:
   stance, related work, and what the workflow borrows.
 - [Benchmark example](../examples/benchmark.md) is an illustrative project note.
 - The [method index](../methods/README.md) lists the current method and its
-  current revision.
+  current change.

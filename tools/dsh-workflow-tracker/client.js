@@ -10,14 +10,14 @@ window.__ModuleLoader__.load({
     const API_PATH = '/api/mlproject-workflows/status'
     const SOURCE_PATH = '/api/mlproject-workflows/source'
     const WORKSPACES_PATH = '/api/mlproject-workflows/workspaces'
-    const SCHEMA_VERSION = 2
+    const SCHEMA_VERSION = 3
     const COMPACT_WIDTH = 900
 
     const en = {
       'panel.label': 'Method workflows',
       'page.label': 'Method workflows',
       'page.title': 'Method workflows',
-      'page.description': 'A read-only explorer of method revisions and experiments in this repository.',
+      'page.description': 'A read-only explorer of method changes and experiments in this repository.',
       'repository': 'Repository: {name}',
       'workspace.label': 'Workspace',
       'workspace.configured': 'Configured repository — {name}',
@@ -50,21 +50,21 @@ window.__ModuleLoader__.load({
       'tree.expand': 'Expand {name}',
       'tree.collapse': 'Collapse {name}',
       'tree.shared': 'Shared',
-      'tree.currentRevision': 'Current revision:',
-      'tree.noRevision': 'No current revision',
+      'tree.currentChange': 'Current change:',
+      'tree.noChange': 'No current change',
       'overview.title': 'Overview',
-      'overview.description': 'Repository totals and every recorded revision.',
+      'overview.description': 'Repository totals and every recorded change.',
       'overview.totals': 'Repository totals',
       'overview.methods': 'Methods',
       'overview.status': 'Status',
-      'overview.revisionsByStatus': 'Revisions',
+      'overview.changesByStatus': 'Changes',
       'overview.experimentsByStatus': 'Experiments',
       'overview.projectContext': 'Project context',
-      'overview.noRevisions': 'No revisions have been recorded yet.',
+      'overview.noChanges': 'No changes have been recorded yet.',
       'overview.noExperimentsByStatus': 'No experiments have been recorded yet.',
-      'method.currentRevision': 'Current revision:',
-      'method.noCurrent': 'No current revision',
-      'method.description': 'Method record, revisions, and claims.',
+      'method.currentChange': 'Current change:',
+      'method.noCurrent': 'No current change',
+      'method.description': 'Method record, changes, and claims.',
       'method.composedOf': 'Composed of:',
       'method.usedBy': 'Used by:',
       'method.implementation': 'Implementation',
@@ -74,16 +74,22 @@ window.__ModuleLoader__.load({
       'method.id': 'ID:',
       'method.kind': 'Kind:',
       'methods.label': 'Methods:',
-      'revisions.title': 'Revisions',
-      'revisions.empty': 'No revisions have been recorded for this method.',
-      'revisions.filterNoMatch': 'No revisions match this filter.',
-      'revisions.current': 'Current revision',
-      'revisions.experimentCount': 'Experiment entries: {count}',
-      'revisions.methods': 'Methods:',
-      'revisions.report': 'Report:',
-      'revisions.sourceHistory': 'Status history and source',
+      'changes.title': 'Changes',
+      'changes.empty': 'No changes have been recorded for this method.',
+      'changes.filterNoMatch': 'No changes match this filter.',
+      'changes.current': 'Current change',
+      'changes.experimentCount': 'Experiment entries: {count}',
+      'changes.methods': 'Methods:',
+      'changes.report': 'Report:',
+      'changes.sourceHistory': 'Status history and source',
+      'versions.title': 'Versions',
+      'versions.empty': 'No formal versions are recorded.',
+      'versions.active': 'Active version:',
+      'versions.commit': 'Commit:',
+      'versions.changeClass': 'Class:',
+      'versions.manifest': 'Version manifest:',
       'experiments.title': 'Experiments',
-      'experiments.empty': 'No experiment records or briefs are recorded for this revision.',
+      'experiments.empty': 'No experiment records or briefs are recorded for this change.',
       'experiments.details': 'Experiment details',
       'experiments.methods': 'Methods:',
       'experiments.claims': 'Claims:',
@@ -104,8 +110,8 @@ window.__ModuleLoader__.load({
       'filter.placeholder': 'Filter by id or title',
       'filter.all': 'Showing all records.',
       'filter.allMethod': 'Showing all records for this method.',
-      'filter.revisions': 'Showing {shown} of {total} revisions.',
-      'filter.revisionsAndClaims': 'Showing {shown} of {total} revisions and {claims} of {totalClaims} claims.',
+      'filter.changes': 'Showing {shown} of {total} changes.',
+      'filter.changesAndClaims': 'Showing {shown} of {total} changes and {claims} of {totalClaims} claims.',
       'review.preApproval': 'Pre-approval review:',
       'review.finalization': 'Finalization review:',
       'review.design': 'Design review:',
@@ -1149,9 +1155,11 @@ window.__ModuleLoader__.load({
         case 'failed':
           return 'problem'
         case 'deferred':
+        case 'superseded':
         case 'abandoned':
         case 'retired':
           return 'quiet'
+        case 'candidate':
         case 'proposed':
         case 'approved':
         case 'implemented':
@@ -1257,9 +1265,9 @@ window.__ModuleLoader__.load({
       })
     }
 
-    function combineExperimentItems(revision, records) {
-      const briefs = Array.isArray(revision.experiment_briefs)
-        ? revision.experiment_briefs
+    function combineExperimentItems(change, records) {
+      const briefs = Array.isArray(change.experiment_briefs)
+        ? change.experiment_briefs
         : []
       const byId = new Map(records.map((record) => [record.id, record]))
       const seen = new Set()
@@ -1274,21 +1282,21 @@ window.__ModuleLoader__.load({
       return sortExperimentItems(items)
     }
 
-    function revisionCardFor(revision, records, methodsById, query) {
-      const allItems = combineExperimentItems(revision, records)
+    function changeCardFor(change, records, methodsById, query) {
+      const allItems = combineExperimentItems(change, records)
       if (normalizeQuery(query) === '') {
-        return { revision, items: allItems, autoOpen: false }
+        return { change, items: allItems, autoOpen: false }
       }
-      const revisionValues = [
-        revision.id,
-        revision.title,
-        ...(revision.methods ?? []).flatMap((methodId) => [
+      const changeValues = [
+        change.id,
+        change.title,
+        ...(change.methods ?? []).flatMap((methodId) => [
           methodId,
           methodsById.get(methodId)?.title,
         ]),
       ]
-      if (matchesQuery(query, revisionValues)) {
-        return { revision, items: allItems, autoOpen: false }
+      if (matchesQuery(query, changeValues)) {
+        return { change, items: allItems, autoOpen: false }
       }
       const matchingItems = allItems.filter(({ brief, record }) =>
         matchesQuery(query, [
@@ -1299,7 +1307,7 @@ window.__ModuleLoader__.load({
         ]),
       )
       if (matchingItems.length === 0) return null
-      return { revision, items: matchingItems, autoOpen: true }
+      return { change, items: matchingItems, autoOpen: true }
     }
 
     function buildScope({
@@ -1307,24 +1315,24 @@ window.__ModuleLoader__.load({
       selectedMethodId,
       query,
       methodsById,
-      experimentsByRevision,
+      experimentsByChange,
     }) {
       const selectedMethod =
         selectedMethodId !== null ? methodsById.get(selectedMethodId) ?? null : null
-      const allRevisions = sortRecent(
+      const allChanges = sortRecent(
         selectedMethod === null
-          ? view.revisions
-          : view.revisions.filter((revision) => (revision.methods ?? []).includes(selectedMethod.id)),
+          ? view.changes
+          : view.changes.filter((change) => (change.methods ?? []).includes(selectedMethod.id)),
       )
-      const revisions = []
-      for (const revision of allRevisions) {
-        const card = revisionCardFor(
-          revision,
-          sortRecent(experimentsByRevision.get(revision.id) ?? []),
+      const changes = []
+      for (const change of allChanges) {
+        const card = changeCardFor(
+          change,
+          sortRecent(experimentsByChange.get(change.id) ?? []),
           methodsById,
           query,
         )
-        if (card !== null) revisions.push(card)
+        if (card !== null) changes.push(card)
       }
       const allClaims =
         selectedMethod === null
@@ -1345,13 +1353,13 @@ window.__ModuleLoader__.load({
             )
       return {
         method: selectedMethod,
-        revisions,
+        changes,
         claims,
-        totalRevisions: allRevisions.length,
+        totalChanges: allChanges.length,
         totalClaims: allClaims.length,
-        autoOpenIds: revisions
+        autoOpenIds: changes
           .filter((card) => card.autoOpen)
-          .map((card) => card.revision.id),
+          .map((card) => card.change.id),
         hasQuery: normalizeQuery(query) !== '',
       }
     }
@@ -1428,7 +1436,7 @@ window.__ModuleLoader__.load({
         ['rect', { x: 13, y: 13, width: 7, height: 7, rx: 1.5 }],
         ['path', { d: 'M11 7.5h2a2 2 0 0 1 2 2V13M7.5 11v2a2 2 0 0 0 2 2H13' }],
       ],
-      revision: [
+      change: [
         ['path', { d: 'M4 12a8 8 0 1 0 2.4-5.7' }],
         ['path', { d: 'M4 4v4h4' }],
         ['path', { d: 'M12 8v4l3 2' }],
@@ -1822,7 +1830,7 @@ window.__ModuleLoader__.load({
       methods,
       methodsById,
       parents,
-      revisionById,
+      changeById,
       selectedMethodId,
       expanded,
       navOpen,
@@ -1850,8 +1858,8 @@ window.__ModuleLoader__.load({
           )
         const isExpanded = expanded.has(occurrenceKey)
         const current =
-          method.current_revision !== null
-            ? revisionById.get(method.current_revision) ?? null
+          method.current_change !== null
+            ? changeById.get(method.current_change) ?? null
             : null
         const shared = (parents.get(method.id) ?? []).length > 1
         const childrenId = `mlwt-tree-children-${occurrenceKey.replaceAll('/', '__')}`
@@ -1899,10 +1907,10 @@ window.__ModuleLoader__.load({
                   'span',
                   { className: 'mlwt-tree-meta' },
                   shared ? h('span', { className: 'mlwt-shared' }, t('tree.shared')) : null,
-                  h('span', { className: 'mlwt-tree-current-label' }, t('tree.currentRevision')),
+                  h('span', { className: 'mlwt-tree-current-label' }, t('tree.currentChange')),
                   current !== null
                     ? h(StatusBadge, { status: current.status })
-                    : h('span', { className: 'mlwt-tree-none' }, t('tree.noRevision')),
+                    : h('span', { className: 'mlwt-tree-none' }, t('tree.noChange')),
                 ),
               ),
             ),
@@ -1952,9 +1960,9 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function RevisionCard({
+    function ChangeCard({
       t,
-      revision,
+      change,
       items,
       methodsById,
       canOpenFile,
@@ -1965,18 +1973,18 @@ window.__ModuleLoader__.load({
       onToggleExperiment,
       current,
     }) {
-      const bodyId = `mlwt-revision-content-${revision.id}`
-      const names = methodNames(revision.methods, methodsById)
+      const bodyId = `mlwt-change-content-${change.id}`
+      const names = methodNames(change.methods, methodsById)
       const reviewBadges = reviewBadgeNodes(t, [
-        ['review.preApprovalShort', revision.pre_approval_review],
-        ['review.finalizationShort', revision.finalization_review],
+        ['review.preApprovalShort', change.pre_approval_review],
+        ['review.finalizationShort', change.finalization_review],
       ])
-      const allowed = transitionLabel(revision)
+      const allowed = transitionLabel(change)
 
       return h(
         'article',
         {
-          className: `mlwt-record-card mlwt-revision-card mlwt-tone-${statusTone(revision.status)}`,
+          className: `mlwt-record-card mlwt-change-card mlwt-tone-${statusTone(change.status)}`,
         },
         h(
           'button',
@@ -1993,17 +2001,17 @@ window.__ModuleLoader__.load({
             h(
               'span',
               { className: 'mlwt-summary-title-row' },
-              h('span', { className: 'mlwt-summary-title' }, revision.title),
+              h('span', { className: 'mlwt-summary-title' }, change.title),
               current
                 ? h(Badge, {
-                    icon: 'revision',
-                    label: t('revisions.current'),
+                    icon: 'change',
+                    label: t('changes.current'),
                     className: 'mlwt-inline-badge',
                   })
                 : null,
-              h(StatusBadge, { status: revision.status }),
+              h(StatusBadge, { status: change.status }),
             ),
-            h('span', { className: 'mlwt-id mlwt-block' }, revision.id),
+            h('span', { className: 'mlwt-id mlwt-block' }, change.id),
             names.length > 0
               ? h(
                   'span',
@@ -2025,7 +2033,7 @@ window.__ModuleLoader__.load({
               h(
                 'span',
                 { className: 'mlwt-meta' },
-                t('revisions.experimentCount', { count: items.length }),
+                t('changes.experimentCount', { count: items.length }),
               ),
             ),
           ),
@@ -2037,26 +2045,72 @@ window.__ModuleLoader__.load({
               { id: bodyId, className: 'mlwt-card-body' },
               h(ReviewFact, {
                 label: t('review.preApproval'),
-                review: revision.pre_approval_review,
+                review: change.pre_approval_review,
               }),
               h(ReviewFact, {
                 label: t('review.finalization'),
-                review: revision.finalization_review,
+                review: change.finalization_review,
               }),
-              h(LatestChange, { label: t('latest.change'), record: revision }),
-              revision.report
+              h(Fact, {
+                label: t('versions.active'),
+              }, change.active_version ?? t('none')),
+              h(
+                'div',
+                { className: 'mlwt-card-section' },
+                h(
+                  'h4',
+                  { className: 'mlwt-subheading' },
+                  h(Icon, { name: 'change', size: 14 }),
+                  t('versions.title'),
+                ),
+                (change.versions ?? []).length === 0
+                  ? h('p', { className: 'mlwt-empty' }, t('versions.empty'))
+                  : (change.versions ?? []).map((version) =>
+                      h(
+                        'div',
+                        { key: version.id, className: 'mlwt-meta' },
+                        h(
+                          'span',
+                          { className: 'mlwt-inline-badge' },
+                          version.id,
+                        ),
+                        ' ',
+                        h(StatusBadge, { status: version.state }),
+                        ' ',
+                        t('versions.changeClass'),
+                        ' ',
+                        version.change_class,
+                        ' · ',
+                        version.summary,
+                      ),
+                    ),
+              ),
+              change.versions_path
                 ? h(
                     Fact,
-                    { label: t('revisions.report') },
+                    { label: t('versions.manifest') },
                     h(SourceLink, {
                       t,
-                      path: revision.report,
-                      canOpen: canOpenFile(revision.report),
+                      path: change.versions_path,
+                      canOpen: canOpenFile(change.versions_path),
                       onOpen: onOpenSource,
                     }),
                   )
                 : null,
-              h(Notes, { title: t('notes.title'), notes: revision.structural_notes }),
+              h(LatestChange, { label: t('latest.change'), record: change }),
+              change.report
+                ? h(
+                    Fact,
+                    { label: t('changes.report') },
+                    h(SourceLink, {
+                      t,
+                      path: change.report,
+                      canOpen: canOpenFile(change.report),
+                      onOpen: onOpenSource,
+                    }),
+                  )
+                : null,
+              h(Notes, { title: t('notes.title'), notes: change.structural_notes }),
               h(
                 'div',
                 { className: 'mlwt-card-section' },
@@ -2070,7 +2124,7 @@ window.__ModuleLoader__.load({
                   ? h('p', { className: 'mlwt-empty' }, t('experiments.empty'))
                   : items.map(({ brief, record }) => {
                       const itemId = record?.id ?? brief?.id
-                      const expansionId = `${revision.id}__${itemId}`
+                      const expansionId = `${change.id}__${itemId}`
                       return h(ExperimentItem, {
                         key: expansionId,
                         t,
@@ -2091,18 +2145,18 @@ window.__ModuleLoader__.load({
                 h(
                   'h4',
                   { className: 'mlwt-subheading' },
-                  h(Icon, { name: 'revision', size: 14 }),
+                  h(Icon, { name: 'change', size: 14 }),
                   t('history.title'),
                 ),
-                h(StatusTimeline, { t, history: revision.status_history }),
+                h(StatusTimeline, { t, history: change.status_history }),
                 h(DefinitionGrid, {
                   rows: [
                     [
                       t('source.label'),
                       h(SourceLink, {
                         t,
-                        path: revision.path,
-                        canOpen: canOpenFile(revision.path),
+                        path: change.path,
+                        canOpen: canOpenFile(change.path),
                         onOpen: onOpenSource,
                       }),
                     ],
@@ -2340,19 +2394,19 @@ window.__ModuleLoader__.load({
       method,
       methodsById,
       parents,
-      revisionById,
+      changeById,
       scope,
       canOpenFile,
       onOpenSource,
       onSelectMethod,
-      expandedRevisions,
-      onToggleRevision,
+      expandedChanges,
+      onToggleChange,
       expandedExperiments,
       onToggleExperiment,
     }) {
       const current =
-        method.current_revision !== null
-          ? revisionById.get(method.current_revision) ?? null
+        method.current_change !== null
+          ? changeById.get(method.current_change) ?? null
           : null
       const implementation = Array.isArray(method.implementation)
         ? method.implementation
@@ -2413,7 +2467,7 @@ window.__ModuleLoader__.load({
         current !== null
           ? h(
               Fact,
-              { label: t('method.currentRevision') },
+              { label: t('method.currentChange') },
               current.title,
               ' ',
               h(StatusBadge, { status: current.status }),
@@ -2459,27 +2513,27 @@ window.__ModuleLoader__.load({
           h(
             'h3',
             { className: 'mlwt-section-title' },
-            h(Icon, { name: 'revision', size: 16 }),
-            t('revisions.title'),
+            h(Icon, { name: 'change', size: 16 }),
+            t('changes.title'),
           ),
-          scope.totalRevisions === 0
-            ? h('p', { className: 'mlwt-empty' }, t('revisions.empty'))
-            : scope.revisions.length === 0 && scope.hasQuery
-              ? h('p', { className: 'mlwt-empty' }, t('revisions.filterNoMatch'))
-              : scope.revisions.map(({ revision, items }) =>
-                  h(RevisionCard, {
-                    key: revision.id,
+          scope.totalChanges === 0
+            ? h('p', { className: 'mlwt-empty' }, t('changes.empty'))
+            : scope.changes.length === 0 && scope.hasQuery
+              ? h('p', { className: 'mlwt-empty' }, t('changes.filterNoMatch'))
+              : scope.changes.map(({ change, items }) =>
+                  h(ChangeCard, {
+                    key: change.id,
                     t,
-                    revision,
+                    change,
                     items,
                     methodsById,
                     canOpenFile,
                     onOpenSource,
-                    expanded: expandedRevisions.has(revision.id),
-                    onToggle: () => onToggleRevision(revision.id),
+                    expanded: expandedChanges.has(change.id),
+                    onToggle: () => onToggleChange(change.id),
                     expandedExperiments,
                     onToggleExperiment,
-                    current: method.current_revision === revision.id,
+                    current: method.current_change === change.id,
                   }),
                 ),
         ),
@@ -2549,8 +2603,8 @@ window.__ModuleLoader__.load({
       methodsById,
       canOpenFile,
       onOpenSource,
-      expandedRevisions,
-      onToggleRevision,
+      expandedChanges,
+      onToggleChange,
       expandedExperiments,
       onToggleExperiment,
     }) {
@@ -2570,9 +2624,9 @@ window.__ModuleLoader__.load({
               value: view.methods.length,
             }),
             h(SummaryTile, {
-              icon: 'revision',
-              label: t('overview.revisionsByStatus'),
-              value: view.revisions.length,
+              icon: 'change',
+              label: t('overview.changesByStatus'),
+              value: view.changes.length,
             }),
             h(SummaryTile, {
               icon: 'experiment',
@@ -2586,15 +2640,15 @@ window.__ModuleLoader__.load({
             }),
           ),
         ),
-        view.revisions.length > 0 || view.experiments.length > 0
+        view.changes.length > 0 || view.experiments.length > 0
           ? h(
               'section',
               { className: 'mlwt-overview-status' },
               h('h3', { className: 'mlwt-section-title' }, t('overview.status')),
               h(StatusCounts, {
                 t,
-                label: t('overview.revisionsByStatus'),
-                records: view.revisions,
+                label: t('overview.changesByStatus'),
+                records: view.changes,
               }),
               h(StatusCounts, {
                 t,
@@ -2623,24 +2677,24 @@ window.__ModuleLoader__.load({
           h(
             'h3',
             { className: 'mlwt-section-title' },
-            h(Icon, { name: 'revision', size: 16 }),
-            t('revisions.title'),
+            h(Icon, { name: 'change', size: 16 }),
+            t('changes.title'),
           ),
-          scope.totalRevisions === 0
-            ? h('p', { className: 'mlwt-empty' }, t('overview.noRevisions'))
-            : scope.revisions.length === 0 && scope.hasQuery
-              ? h('p', { className: 'mlwt-empty' }, t('revisions.filterNoMatch'))
-              : scope.revisions.map(({ revision, items }) =>
-                  h(RevisionCard, {
-                    key: revision.id,
+          scope.totalChanges === 0
+            ? h('p', { className: 'mlwt-empty' }, t('overview.noChanges'))
+            : scope.changes.length === 0 && scope.hasQuery
+              ? h('p', { className: 'mlwt-empty' }, t('changes.filterNoMatch'))
+              : scope.changes.map(({ change, items }) =>
+                  h(ChangeCard, {
+                    key: change.id,
                     t,
-                    revision,
+                    change,
                     items,
                     methodsById,
                     canOpenFile,
                     onOpenSource,
-                    expanded: expandedRevisions.has(revision.id),
-                    onToggle: () => onToggleRevision(revision.id),
+                    expanded: expandedChanges.has(change.id),
+                    onToggle: () => onToggleChange(change.id),
                     expandedExperiments,
                     onToggleExperiment,
                     current: false,
@@ -2736,7 +2790,7 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('')
       const [selectedMethodId, setSelectedMethodId] = useState(null)
       const [expandedTree, setExpandedTree] = useState(() => new Set())
-      const [expandedRevisions, setExpandedRevisions] = useState(() => new Set())
+      const [expandedChanges, setExpandedChanges] = useState(() => new Set())
       const [expandedExperiments, setExpandedExperiments] = useState(() => new Set())
       const [sourceTarget, setSourceTarget] = useState(null)
       const [sourceState, setSourceState] = useState({
@@ -2941,20 +2995,20 @@ window.__ModuleLoader__.load({
         () => new Map((view?.methods ?? []).map((method) => [method.id, method])),
         [view],
       )
-      const revisionById = useMemo(
-        () => new Map((view?.revisions ?? []).map((revision) => [revision.id, revision])),
+      const changeById = useMemo(
+        () => new Map((view?.changes ?? []).map((change) => [change.id, change])),
         [view],
       )
       const parents = useMemo(
         () => methodParentsOf(view?.methods ?? []),
         [view],
       )
-      const experimentsByRevision = useMemo(() => {
+      const experimentsByChange = useMemo(() => {
         const result = new Map()
         for (const experiment of view?.experiments ?? []) {
-          const records = result.get(experiment.revision) ?? []
+          const records = result.get(experiment.change) ?? []
           records.push(experiment)
-          result.set(experiment.revision, records)
+          result.set(experiment.change, records)
         }
         return result
       }, [view])
@@ -2971,9 +3025,9 @@ window.__ModuleLoader__.load({
                 selectedMethodId,
                 query,
                 methodsById,
-                experimentsByRevision,
+                experimentsByChange,
               }),
-        [view, selectedMethodId, query, methodsById, experimentsByRevision],
+        [view, selectedMethodId, query, methodsById, experimentsByChange],
       )
       const selectedMethod = scope?.method ?? null
       const effectiveSelectedMethodId = selectedMethod?.id ?? null
@@ -3002,12 +3056,12 @@ window.__ModuleLoader__.load({
         if (scope === null || autoOpenKeyRef.current === filterKey) return
         autoOpenKeyRef.current = filterKey
         if (scope.autoOpenIds.length === 0) return
-        setExpandedRevisions((previous) => {
+        setExpandedChanges((previous) => {
           let changed = false
           const next = new Set(previous)
-          for (const revisionId of scope.autoOpenIds) {
-            if (!next.has(revisionId)) {
-              next.add(revisionId)
+          for (const changeId of scope.autoOpenIds) {
+            if (!next.has(changeId)) {
+              next.add(changeId)
               changed = true
             }
           }
@@ -3021,7 +3075,7 @@ window.__ModuleLoader__.load({
           const hadSource = sourceTarget !== null
           setSelectedMethodId(null)
           setSourceTarget(null)
-          setExpandedRevisions(new Set())
+          setExpandedChanges(new Set())
           setExpandedExperiments(new Set())
           setNotice('notice.selectionGone')
           restoreSourceFocusRef.current = false
@@ -3170,8 +3224,8 @@ window.__ModuleLoader__.load({
         const method = methodsById.get(methodId)
         setSelectedMethodId(methodId)
         setSourceTarget(null)
-        setExpandedRevisions(
-          new Set(method?.current_revision ? [method.current_revision] : []),
+        setExpandedChanges(
+          new Set(method?.current_change ? [method.current_change] : []),
         )
         setExpandedExperiments(new Set())
         setNotice(null)
@@ -3198,7 +3252,7 @@ window.__ModuleLoader__.load({
         }
         setSelectedMethodId(null)
         setSourceTarget(null)
-        setExpandedRevisions(new Set())
+        setExpandedChanges(new Set())
         setExpandedExperiments(new Set())
         setNotice(null)
         restoreSourceFocusRef.current = false
@@ -3222,7 +3276,7 @@ window.__ModuleLoader__.load({
         setQuery('')
         setSelectedMethodId(null)
         setExpandedTree(new Set())
-        setExpandedRevisions(new Set())
+        setExpandedChanges(new Set())
         setExpandedExperiments(new Set())
         setSourceTarget(null)
         setSourceState({ status: 'idle', content: '', error: null })
@@ -3248,11 +3302,11 @@ window.__ModuleLoader__.load({
         })
       }
 
-      function toggleRevision(revisionId) {
-        setExpandedRevisions((previous) => {
+      function toggleChange(changeId) {
+        setExpandedChanges((previous) => {
           const next = new Set(previous)
-          if (next.has(revisionId)) next.delete(revisionId)
-          else next.add(revisionId)
+          if (next.has(changeId)) next.delete(changeId)
+          else next.add(changeId)
           return next
         })
       }
@@ -3294,16 +3348,16 @@ window.__ModuleLoader__.load({
           filterLiveText =
             selectedMethod !== null ? t('filter.allMethod') : t('filter.all')
         } else if (selectedMethod !== null) {
-          filterLiveText = t('filter.revisionsAndClaims', {
-            shown: scope.revisions.length,
-            total: scope.totalRevisions,
+          filterLiveText = t('filter.changesAndClaims', {
+            shown: scope.changes.length,
+            total: scope.totalChanges,
             claims: scope.claims.length,
             totalClaims: scope.totalClaims,
           })
         } else {
-          filterLiveText = t('filter.revisions', {
-            shown: scope.revisions.length,
-            total: scope.totalRevisions,
+          filterLiveText = t('filter.changes', {
+            shown: scope.changes.length,
+            total: scope.totalChanges,
           })
         }
       }
@@ -3477,7 +3531,7 @@ window.__ModuleLoader__.load({
                     methods: view.methods,
                     methodsById,
                     parents,
-                    revisionById,
+                    changeById,
                     selectedMethodId: effectiveSelectedMethodId,
                     expanded: expandedTree,
                     navOpen,
@@ -3543,14 +3597,14 @@ window.__ModuleLoader__.load({
                             method: selectedMethod,
                             methodsById,
                             parents,
-                            revisionById,
+                            changeById,
                             scope,
                             canOpenFile,
                             onOpenSource: openSource,
                             onSelectMethod: (methodId) =>
                               selectMethod(methodId, { focusDetail: true }),
-                            expandedRevisions,
-                            onToggleRevision: toggleRevision,
+                            expandedChanges,
+                            onToggleChange: toggleChange,
                             expandedExperiments,
                             onToggleExperiment: toggleExperiment,
                           })
@@ -3561,8 +3615,8 @@ window.__ModuleLoader__.load({
                             methodsById,
                             canOpenFile,
                             onOpenSource: openSource,
-                            expandedRevisions,
-                            onToggleRevision: toggleRevision,
+                            expandedChanges,
+                            onToggleChange: toggleChange,
                             expandedExperiments,
                             onToggleExperiment: toggleExperiment,
                           }),

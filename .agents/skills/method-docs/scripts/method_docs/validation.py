@@ -4,30 +4,34 @@ from __future__ import annotations
 
 import itertools
 import json
+import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from .errors import DocumentationIssue
 from .frontmatter import MarkdownDocument
-from .lifecycle import EXPERIMENT_TRANSITIONS, REVISION_TRANSITIONS
+from .lifecycle import CHANGE_TRANSITIONS, EXPERIMENT_TRANSITIONS
 from .links import validate_markdown_links
 from .models import (
+    ChangeReport,
     Experiment,
     ExperimentBrief,
     LiteraturePositioning,
+    MethodChange,
     MethodMotivation,
     MethodResults,
-    MethodRevision,
     MethodUnit,
     ProjectContext,
-    RevisionReport,
+    VersionManifest,
 )
+from .versioning import VersionManifestDocument
 
 
 def validate_documents(
     documents: Sequence[MarkdownDocument],
     *,
     repo_root: Path | None = None,
+    version_manifests: Sequence[VersionManifestDocument] = (),
 ) -> tuple[DocumentationIssue, ...]:
     """Report cross-file inconsistencies in a set of documentation records."""
 
@@ -35,20 +39,20 @@ def validate_documents(
     _validate_identity(documents, issues)
 
     methods: dict[str, tuple[MarkdownDocument, MethodUnit]] = {}
-    revisions: dict[str, tuple[MarkdownDocument, MethodRevision]] = {}
+    changes: dict[str, tuple[MarkdownDocument, MethodChange]] = {}
     experiments: dict[str, tuple[MarkdownDocument, Experiment]] = {}
-    reports: list[tuple[MarkdownDocument, RevisionReport]] = []
+    reports: list[tuple[MarkdownDocument, ChangeReport]] = []
     motivations: list[tuple[MarkdownDocument, MethodMotivation]] = []
     project_contexts: list[MarkdownDocument] = []
     for document in documents:
         metadata = document.metadata
         if isinstance(metadata, MethodUnit):
             methods[metadata.id] = (document, metadata)
-        elif isinstance(metadata, MethodRevision):
-            revisions[metadata.id] = (document, metadata)
+        elif isinstance(metadata, MethodChange):
+            changes[metadata.id] = (document, metadata)
         elif isinstance(metadata, Experiment):
             experiments[metadata.id] = (document, metadata)
-        elif isinstance(metadata, RevisionReport):
+        elif isinstance(metadata, ChangeReport):
             reports.append((document, metadata))
         elif isinstance(metadata, MethodMotivation):
             motivations.append((document, metadata))
@@ -63,15 +67,38 @@ def validate_documents(
             )
         )
 
-    _validate_method_units(methods, revisions, repo_root=repo_root, issues=issues)
+    manifests, manifest_paths = _index_version_manifests(
+        version_manifests,
+        issues,
+    )
+
+    _validate_method_units(
+        methods,
+        changes,
+        manifests,
+        manifest_paths,
+        repo_root=repo_root,
+        issues=issues,
+    )
     _validate_method_notes(documents, methods, issues)
     claim_methods = _validate_claims(motivations, methods, experiments, issues)
-    briefs = _validate_revisions(revisions, methods, claim_methods, issues)
-    _validate_reports(revisions, reports, issues)
+    briefs = _validate_changes(changes, methods, claim_methods, issues)
+    _validate_reports(changes, reports, manifests, issues)
     _validate_experiments(
         experiments,
-        revisions,
+        changes,
         briefs,
+        manifests,
+        manifest_paths,
+        repo_root=repo_root,
+        issues=issues,
+    )
+    _validate_versions(
+        changes,
+        manifests,
+        manifest_paths,
+        reports,
+        experiments,
         repo_root=repo_root,
         issues=issues,
     )
@@ -89,20 +116,20 @@ def _validate_review_bodies(
 ) -> None:
     for document in documents:
         metadata = document.metadata
-        if isinstance(metadata, MethodRevision) and metadata.pre_approval_review is not None:
+        if isinstance(metadata, MethodChange) and metadata.pre_approval_review is not None:
             _require_review_section(
                 document,
                 "Pre-approval review",
                 "pre-approval review",
-                "revision",
+                "change",
                 issues,
             )
-        if isinstance(metadata, RevisionReport) and metadata.finalization_review is not None:
+        if isinstance(metadata, ChangeReport) and metadata.finalization_review is not None:
             _require_review_section(
                 document,
                 "Finalization review",
                 "finalization review",
-                "revision report",
+                "change report",
                 issues,
             )
         if isinstance(metadata, Experiment):
@@ -172,12 +199,12 @@ def _validate_status_transitions(
 ) -> None:
     for document in documents:
         metadata = document.metadata
-        if isinstance(metadata, MethodRevision):
+        if isinstance(metadata, MethodChange):
             _check_history(
                 document,
                 [event.status for event in metadata.status_history],
-                REVISION_TRANSITIONS,
-                "revision",
+                CHANGE_TRANSITIONS,
+                "change",
                 issues,
             )
         elif isinstance(metadata, Experiment):
@@ -245,9 +272,32 @@ def _validate_identity(
                 aliases[alias] = document
 
 
+def _index_version_manifests(
+    documents: Sequence[VersionManifestDocument],
+    issues: list[DocumentationIssue],
+) -> tuple[dict[str, VersionManifest], dict[str, Path]]:
+    manifests: dict[str, VersionManifest] = {}
+    paths: dict[str, Path] = {}
+    for document in documents:
+        change_id = document.manifest.change
+        if change_id in manifests:
+            issues.append(
+                DocumentationIssue(
+                    message=f"change {change_id!r} has more than one version manifest",
+                    path=document.path,
+                )
+            )
+            continue
+        manifests[change_id] = document.manifest
+        paths[change_id] = document.path
+    return manifests, paths
+
+
 def _validate_method_units(
     methods: Mapping[str, tuple[MarkdownDocument, MethodUnit]],
-    revisions: Mapping[str, tuple[MarkdownDocument, MethodRevision]],
+    changes: Mapping[str, tuple[MarkdownDocument, MethodChange]],
+    manifests: Mapping[str, VersionManifest],
+    manifest_paths: Mapping[str, Path],
     *,
     repo_root: Path | None,
     issues: list[DocumentationIssue],
@@ -280,34 +330,92 @@ def _validate_method_units(
                             path=document.path,
                         )
                     )
-        if method.current_revision is None:
+        if method.current_change is None:
+            if method.current_version is not None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"current version {method.current_version!r} is "
+                            "set without a current change"
+                        ),
+                        path=document.path,
+                    )
+                )
             continue
-        revision = revisions.get(method.current_revision)
-        if revision is None:
+        change = changes.get(method.current_change)
+        if change is None:
             issues.append(
                 DocumentationIssue(
-                    message=f"current revision {method.current_revision!r} does not exist",
+                    message=f"current change {method.current_change!r} does not exist",
                     path=document.path,
                 )
             )
             continue
-        _, revision_metadata = revision
-        if method.id not in revision_metadata.methods:
+        _, change_metadata = change
+        if method.id not in change_metadata.methods:
             issues.append(
                 DocumentationIssue(
                     message=(
-                        f"current revision {method.current_revision!r} does not "
+                        f"current change {method.current_change!r} does not "
                         "include this method"
                     ),
                     path=document.path,
                 )
             )
-        if revision_metadata.status != "finalized":
+        manifest = manifests.get(change_metadata.id)
+        if manifest is None:
+            if method.current_version is not None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"current version {method.current_version!r} is set "
+                            f"but change {change_metadata.id!r} has no version manifest"
+                        ),
+                        path=document.path,
+                    )
+                )
+            if change_metadata.status != "finalized":
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"current change {method.current_change!r} is "
+                            f"{change_metadata.status!r}, not 'finalized'"
+                        ),
+                        path=document.path,
+                    )
+                )
+            continue
+        if method.current_version is None:
             issues.append(
                 DocumentationIssue(
                     message=(
-                        f"current revision {method.current_revision!r} is "
-                        f"{revision_metadata.status!r}, not 'finalized'"
+                        f"current change {method.current_change!r} is versioned; "
+                        "current_version must name a finalized version"
+                    ),
+                    path=document.path,
+                )
+            )
+            continue
+        version = next(
+            (item for item in manifest.versions if item.id == method.current_version),
+            None,
+        )
+        if version is None:
+            issues.append(
+                DocumentationIssue(
+                    message=(
+                        f"current version {method.current_version!r} does not "
+                        f"exist for change {change_metadata.id!r}"
+                    ),
+                    path=manifest_paths[change_metadata.id],
+                )
+            )
+        elif version.state != "finalized":
+            issues.append(
+                DocumentationIssue(
+                    message=(
+                        f"current version {method.current_version!r} of change "
+                        f"{change_metadata.id!r} is {version.state!r}, not 'finalized'"
                     ),
                     path=document.path,
                 )
@@ -409,26 +517,70 @@ def _validate_claims(
     return claim_methods
 
 
-def _validate_revisions(
-    revisions: Mapping[str, tuple[MarkdownDocument, MethodRevision]],
+def _validate_changes(
+    changes: Mapping[str, tuple[MarkdownDocument, MethodChange]],
     methods: Mapping[str, tuple[MarkdownDocument, MethodUnit]],
     claim_methods: Mapping[str, str],
     issues: list[DocumentationIssue],
 ) -> dict[str, dict[str, ExperimentBrief]]:
-    briefs_by_revision: dict[str, dict[str, ExperimentBrief]] = {}
-    for document, revision in revisions.values():
+    briefs_by_change: dict[str, dict[str, ExperimentBrief]] = {}
+    for document, change in changes.values():
         if (
-            revision.status in {"approved", "implemented", "finalized"}
-            and revision.pre_approval_review is None
+            change.status in {"approved", "implemented", "finalized"}
+            and change.pre_approval_review is None
         ):
             issues.append(
                 DocumentationIssue(
-                    message=f"revision {revision.id!r} must record a pre-approval review",
+                    message=f"change {change.id!r} must record a pre-approval review",
                     path=document.path,
                 )
             )
+        if change.primary_claim is not None:
+            method_id = claim_methods.get(change.primary_claim)
+            if method_id is None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"primary claim {change.primary_claim!r} for change "
+                            f"{change.id!r} is unknown"
+                        ),
+                        path=document.path,
+                    )
+                )
+            elif method_id not in change.methods:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"primary claim {change.primary_claim!r} belongs to "
+                            f"method {method_id!r} outside change {change.id!r}"
+                        ),
+                        path=document.path,
+                    )
+                )
+        for claim_id in change.secondary_claims:
+            method_id = claim_methods.get(claim_id)
+            if method_id is None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"secondary claim {claim_id!r} for change "
+                            f"{change.id!r} is unknown"
+                        ),
+                        path=document.path,
+                    )
+                )
+            elif method_id not in change.methods:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"secondary claim {claim_id!r} belongs to method "
+                            f"{method_id!r} outside change {change.id!r}"
+                        ),
+                        path=document.path,
+                    )
+                )
         briefs: dict[str, ExperimentBrief] = {}
-        for method_id in revision.methods:
+        for method_id in change.methods:
             if method_id not in methods:
                 issues.append(
                     DocumentationIssue(
@@ -436,7 +588,7 @@ def _validate_revisions(
                         path=document.path,
                     )
                 )
-        for brief in revision.experiment_briefs:
+        for brief in change.experiment_briefs:
             briefs[brief.id] = brief
             for claim_id in brief.claims:
                 method_id = claim_methods.get(claim_id)
@@ -450,58 +602,73 @@ def _validate_revisions(
                             path=document.path,
                         )
                     )
-                elif method_id not in revision.methods:
+                elif method_id not in change.methods:
                     issues.append(
                         DocumentationIssue(
                             message=(
                                 f"experiment brief {brief.id!r} references claim "
                                 f"{claim_id!r} from method {method_id!r} outside "
-                                "this revision"
+                                "this change"
                             ),
                             path=document.path,
                         )
                     )
-        briefs_by_revision[revision.id] = briefs
-    return briefs_by_revision
+        briefs_by_change[change.id] = briefs
+    return briefs_by_change
 
 
 def _validate_reports(
-    revisions: Mapping[str, tuple[MarkdownDocument, MethodRevision]],
-    reports: Sequence[tuple[MarkdownDocument, RevisionReport]],
+    changes: Mapping[str, tuple[MarkdownDocument, MethodChange]],
+    reports: Sequence[tuple[MarkdownDocument, ChangeReport]],
+    manifests: Mapping[str, VersionManifest],
     issues: list[DocumentationIssue],
 ) -> None:
-    reported_revisions: dict[str, tuple[MarkdownDocument, RevisionReport]] = {}
+    reported_changes: dict[str, tuple[MarkdownDocument, ChangeReport]] = {}
     for document, report in reports:
-        if report.revision not in revisions:
+        if report.change not in changes:
             issues.append(
                 DocumentationIssue(
-                    message=f"unknown revision {report.revision!r}",
+                    message=f"unknown change {report.change!r}",
                     path=document.path,
                 )
             )
-        if report.revision in reported_revisions:
+        if report.change in reported_changes:
             issues.append(
                 DocumentationIssue(
-                    message=f"revision {report.revision!r} has more than one report",
+                    message=f"change {report.change!r} has more than one report",
                     path=document.path,
                 )
             )
         else:
-            reported_revisions[report.revision] = (document, report)
-    for revision_id, (document, revision) in revisions.items():
-        reported = reported_revisions.get(revision_id)
-        if revision.status == "finalized" and reported is None:
+            reported_changes[report.change] = (document, report)
+    for change_id, (document, change) in changes.items():
+        reported = reported_changes.get(change_id)
+        manifest = manifests.get(change_id)
+        active_class = (
+            next(
+                version.change_class
+                for version in manifest.versions
+                if version.id == manifest.active_version
+            )
+            if manifest is not None
+            else None
+        )
+        if change.status == "finalized" and reported is None:
             issues.append(
                 DocumentationIssue(
-                    message=f"finalized revision {revision_id!r} has no report",
+                    message=f"finalized change {change_id!r} has no report",
                     path=document.path,
                 )
             )
-        elif revision.status == "finalized" and reported[1].finalization_review is None:
+        elif (
+            change.status == "finalized"
+            and reported[1].finalization_review is None
+            and active_class not in {"implementation", "presentation"}
+        ):
             issues.append(
                 DocumentationIssue(
                     message=(
-                        f"finalized revision {revision_id!r} has no finalization review"
+                        f"finalized change {change_id!r} has no finalization review"
                     ),
                     path=reported[0].path,
                 )
@@ -510,8 +677,10 @@ def _validate_reports(
 
 def _validate_experiments(
     experiments: Mapping[str, tuple[MarkdownDocument, Experiment]],
-    revisions: Mapping[str, tuple[MarkdownDocument, MethodRevision]],
+    changes: Mapping[str, tuple[MarkdownDocument, MethodChange]],
     briefs: Mapping[str, dict[str, ExperimentBrief]],
+    manifests: Mapping[str, VersionManifest],
+    manifest_paths: Mapping[str, Path],
     *,
     repo_root: Path | None,
     issues: list[DocumentationIssue],
@@ -537,33 +706,89 @@ def _validate_experiments(
                     path=document.path,
                 )
             )
-        revision = revisions.get(experiment.revision)
-        if revision is None:
+        change = changes.get(experiment.change)
+        if change is None:
             issues.append(
                 DocumentationIssue(
-                    message=f"unknown revision {experiment.revision!r}",
+                    message=f"unknown change {experiment.change!r}",
                     path=document.path,
                 )
             )
             continue
-        _, revision_metadata = revision
-        if revision_metadata.status not in {"implemented", "finalized"}:
-            issues.append(
-                DocumentationIssue(
-                    message=(
-                        f"experiment revision {experiment.revision!r} is "
-                        f"{revision_metadata.status!r}, not implemented"
-                    ),
-                    path=document.path,
+        _, change_metadata = change
+        manifest = manifests.get(change_metadata.id)
+        if manifest is None:
+            if experiment.change_version is not None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"experiment {experiment.id!r} records change version "
+                            f"{experiment.change_version!r}, but change "
+                            f"{change_metadata.id!r} has no version manifest"
+                        ),
+                        path=document.path,
+                    )
                 )
-            )
-        brief = briefs.get(experiment.revision, {}).get(experiment.id)
+            if change_metadata.status not in {"implemented", "finalized"}:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"experiment change {experiment.change!r} is "
+                            f"{change_metadata.status!r}, not implemented"
+                        ),
+                        path=document.path,
+                    )
+                )
+        else:
+            if experiment.change_version is None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"experiment {experiment.id!r} must name the change "
+                            f"version it tests for change {change_metadata.id!r}"
+                        ),
+                        path=document.path,
+                    )
+                )
+            else:
+                version = next(
+                    (
+                        item
+                        for item in manifest.versions
+                        if item.id == experiment.change_version
+                    ),
+                    None,
+                )
+                if version is None:
+                    issues.append(
+                        DocumentationIssue(
+                            message=(
+                                f"experiment {experiment.id!r} names unknown "
+                                f"version {experiment.change_version!r} of change "
+                                f"{change_metadata.id!r}"
+                            ),
+                            path=manifest_paths[change_metadata.id],
+                        )
+                    )
+                elif version.state not in {"approved", "implemented", "finalized"}:
+                    issues.append(
+                        DocumentationIssue(
+                            message=(
+                                f"experiment {experiment.id!r} tests version "
+                                f"{experiment.change_version!r} of change "
+                                f"{change_metadata.id!r}, whose state is "
+                                f"{version.state!r}"
+                            ),
+                            path=document.path,
+                        )
+                    )
+        brief = briefs.get(experiment.change, {}).get(experiment.id)
         if brief is None:
             issues.append(
                 DocumentationIssue(
                     message=(
                         f"experiment id {experiment.id!r} does not match an "
-                        f"experiment brief in revision {experiment.revision!r}"
+                        f"experiment brief in change {experiment.change!r}"
                     ),
                     path=document.path,
                 )
@@ -580,19 +805,243 @@ def _validate_experiments(
                         path=document.path,
                     )
                 )
-        unknown_methods = set(experiment.methods) - set(revision_metadata.methods)
+        unknown_methods = set(experiment.methods) - set(change_metadata.methods)
         if unknown_methods:
             issues.append(
                 DocumentationIssue(
                     message=(
                         f"experiment {experiment.id!r} uses methods outside its "
-                        "revision: " + ", ".join(sorted(unknown_methods))
+                        "change: " + ", ".join(sorted(unknown_methods))
                     ),
                     path=document.path,
                 )
             )
         if repo_root is not None:
             _validate_experiment_assets(experiment, document, repo_root, issues)
+
+
+def _validate_versions(
+    changes: Mapping[str, tuple[MarkdownDocument, MethodChange]],
+    manifests: Mapping[str, VersionManifest],
+    manifest_paths: Mapping[str, Path],
+    reports: Sequence[tuple[MarkdownDocument, ChangeReport]],
+    experiments: Mapping[str, tuple[MarkdownDocument, Experiment]],
+    *,
+    repo_root: Path | None,
+    issues: list[DocumentationIssue],
+) -> None:
+    report_by_change = {report.change: (document, report) for document, report in reports}
+    expected_state = {
+        "proposed": "candidate",
+        "approved": "approved",
+        "implemented": "implemented",
+        "finalized": "finalized",
+        "rejected": "rejected",
+        "deferred": "deferred",
+    }
+    for change_id, manifest in manifests.items():
+        path = manifest_paths[change_id]
+        change_pair = changes.get(change_id)
+        if change_pair is None:
+            issues.append(
+                DocumentationIssue(
+                    message=f"version manifest references unknown change {change_id!r}",
+                    path=path,
+                )
+            )
+            continue
+        _change_document, change = change_pair
+        active = next(
+            version for version in manifest.versions if version.id == manifest.active_version
+        )
+        expected = expected_state[change.status]
+        if active.state != expected:
+            issues.append(
+                DocumentationIssue(
+                    message=(
+                        f"change {change_id!r} is {change.status!r}, but its active "
+                        f"version {active.id!r} is {active.state!r} (expected {expected!r})"
+                    ),
+                    path=path,
+                )
+            )
+        commits_available = _git_commits_available(repo_root)
+        for version in manifest.versions:
+            if (
+                version.state in {"approved", "implemented", "finalized"}
+                and version.approved_at is None
+            ):
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"version {version.id!r} of change {change_id!r} is "
+                            f"{version.state!r} without approved_at"
+                        ),
+                        path=path,
+                    )
+                )
+            if version.state == "finalized" and version.finalized_at is None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"finalized version {version.id!r} of change "
+                            f"{change_id!r} has no finalized_at"
+                        ),
+                        path=path,
+                    )
+                )
+            if commits_available and not _git_commit_exists(repo_root, version.commit):
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"version {version.id!r} of change {change_id!r} names "
+                            f"unknown Git commit {version.commit!r}"
+                        ),
+                        path=path,
+                    )
+                )
+            if (
+                version.state in {"approved", "implemented", "finalized"}
+                and version.change_class in {"method", "design", "analysis"}
+                and not any(review.gate == "pre-approval" for review in version.reviews)
+            ):
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"version {version.id!r} of change {change_id!r} has no "
+                            "pre-approval review"
+                        ),
+                        path=path,
+                    )
+                )
+            if version.state == "finalized":
+                if version.change_class in {"implementation", "presentation"}:
+                    if not any(
+                        review.gate == "code" for review in version.reviews
+                    ):
+                        issues.append(
+                            DocumentationIssue(
+                                message=(
+                                    f"finalized {version.change_class} version "
+                                    f"{version.id!r} of change {change_id!r} has no "
+                                    "code review"
+                                ),
+                                path=path,
+                            )
+                        )
+                    continue
+                report = report_by_change.get(change_id)
+                has_finalization_review = any(
+                    review.gate == "finalization" for review in version.reviews
+                ) or (
+                    report is not None
+                    and report[1].finalization_review is not None
+                    and report[1].version == version.id
+                )
+                if not has_finalization_review:
+                    issues.append(
+                        DocumentationIssue(
+                            message=(
+                                f"finalized version {version.id!r} of change "
+                                f"{change_id!r} has no finalization review"
+                            ),
+                            path=path,
+                        )
+                    )
+                if not version.evidence and version.evidence_waiver is None:
+                    issues.append(
+                        DocumentationIssue(
+                            message=(
+                                f"finalized version {version.id!r} of change "
+                                f"{change_id!r} has no analysed experiment evidence "
+                                "or explicit waiver"
+                            ),
+                            path=path,
+                        )
+                    )
+                for experiment_id in version.evidence:
+                    experiment = experiments.get(experiment_id)
+                    if experiment is None:
+                        issues.append(
+                            DocumentationIssue(
+                                message=(
+                                    f"version {version.id!r} of change "
+                                    f"{change_id!r} references unknown experiment "
+                                    f"{experiment_id!r}"
+                                ),
+                                path=path,
+                            )
+                        )
+                    elif (
+                        experiment[1].change != change_id
+                        or experiment[1].change_version != version.id
+                    ):
+                        issues.append(
+                            DocumentationIssue(
+                                message=(
+                                    f"experiment {experiment_id!r} does not belong "
+                                    f"to change {change_id!r} version {version.id!r}"
+                                ),
+                                path=path,
+                            )
+                        )
+                    elif experiment[1].status != "analysed":
+                        issues.append(
+                            DocumentationIssue(
+                                message=(
+                                    f"evidence experiment {experiment_id!r} for "
+                                    f"version {version.id!r} is not analysed"
+                                ),
+                                path=path,
+                            )
+                        )
+        report_pair = report_by_change.get(change_id)
+        if report_pair is not None:
+            report_document, report = report_pair
+            if report.version is not None and not any(
+                version.id == report.version for version in manifest.versions
+            ):
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"report for change {change_id!r} names version "
+                            f"{report.version!r}, which is not in its manifest"
+                        ),
+                        path=report_document.path,
+                    )
+                )
+    for change_id, (_document, _change) in changes.items():
+        if change_id in manifests:
+            continue
+        change_reports = [pair for pair in reports if pair[1].change == change_id]
+        for report_document, report in change_reports:
+            if report.version is not None:
+                issues.append(
+                    DocumentationIssue(
+                        message=(
+                            f"report for unversioned change {change_id!r} must not "
+                            "name a version"
+                        ),
+                        path=report_document.path,
+                    )
+                )
+
+
+def _git_commits_available(repo_root: Path | None) -> bool:
+    return repo_root is not None and (repo_root / ".git").exists()
+
+
+def _git_commit_exists(repo_root: Path | None, commit: str) -> bool:
+    if repo_root is None:
+        return False
+    result = subprocess.run(
+        ["git", "cat-file", "-e", f"{commit}^{{commit}}"],
+        cwd=repo_root,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    return result.returncode == 0
 
 
 def _validate_experiment_assets(

@@ -42,7 +42,7 @@ project prefix in every import.
 │   ├── project_context.md
 │   ├── bibliography.bib
 │   ├── methods/            # current method views
-│   ├── revisions/          # revision records and reports
+│   ├── changes/          # change records and reports
 │   ├── experiments/        # formal experiment records
 │   └── examples/           # illustrative notes, not formal records
 ├── data/

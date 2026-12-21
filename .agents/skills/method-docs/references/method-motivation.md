@@ -27,8 +27,8 @@ A tested claim must have a non-`none` evidence outcome. Status-history events ma
 cite experiment ids. Claims may update after each analysed experiment; they are
 not part of the finalization-only current view sync.
 
-A revision may add new claims or retire existing claims in this record, using a
+A change may add new claims or retire existing claims in this record, using a
 status-history event. The pre-approval review checks the change and the user
-approves the revision with it. A retired claim remains in history.
+approves the change with it. A retired claim remains in history.
 
 The loader validates that `method`, `addressed_by`, and cited experiments exist.

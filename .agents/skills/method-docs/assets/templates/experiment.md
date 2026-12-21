@@ -2,9 +2,11 @@
 id: exp-example
 type: experiment
 title: Example experiment
+summary: One or two sentences describing this experiment.
 created: 2026-01-01T00:00:00+00:00
 aliases: [exp-example]
-revision: revision-example
+change: change-example
+# change_version: v1
 status: designing
 status_history:
   - at: 2026-01-01T00:00:00+00:00
@@ -29,6 +31,8 @@ mlflow_runs: []
 
 ## Design
 
+One or two sentences summarizing the design.
+
 ### Question and estimand
 
 ### Baselines and metrics
@@ -41,6 +45,8 @@ mlflow_runs: []
 
 ## Design review
 
+One or two sentences summarizing the design review.
+
 ### Blocking findings
 
 ### Checked without findings
@@ -48,6 +54,8 @@ mlflow_runs: []
 ### Author response
 
 ## Code review
+
+One or two sentences summarizing the code review.
 
 ### Blocking findings
 
@@ -57,4 +65,8 @@ mlflow_runs: []
 
 ## Execution
 
+One or two sentences summarizing the execution.
+
 ## Report
+
+One or two sentences summarizing the result.

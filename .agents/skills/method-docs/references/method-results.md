@@ -8,10 +8,10 @@ File: `docs/methods/<method-id>/results.md`
 | `method` | Method-unit id |
 
 This is the accepted synthesis of the method's evidence. It is part of the
-current method view and is synchronized only at revision finalization, alongside
+current method view and is synchronized only at change finalization, alongside
 the description and literature positioning.
 
-The live, revision-specific evidence belongs in the revision report and the
+The live, change-specific evidence belongs in the change report and the
 experiment reports. Link to those records, report manifests, and curated assets
 instead of copying their contents. Keep the body honest about failures,
 uncertainty, and inconclusive results.

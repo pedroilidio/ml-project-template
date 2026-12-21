@@ -1,7 +1,7 @@
 # DSH method workflow tracker
 
 This local DSH bundle adds a read-only **Method workflows** page for the method
-revisions and experiments in this repository. See
+changes, versions, and experiments in this repository. See
 [the detail document](docs/DETAIL.md) for the visible behavior and limits.
 
 ## Data source
@@ -65,8 +65,10 @@ the previously loaded text remains visible with a stale notice and a retry
 action.
 
 The page uses two columns: a method composition tree and a detail pane. Selecting
-a method shows its current revision, files, revisions, experiments, and claims.
-Revision and experiment summaries unfold in place. Colour-coded status badges
+a method shows its current change and version, files, changes, versions,
+experiments, and claims. Change and experiment summaries unfold in place.
+Each change shows its active version and the formal versions in its manifest;
+the version rows include their state, change class, and summary. Colour-coded status badges
 always include an icon and text label. The in-page source viewer shows exact text
 with line numbers; it does not render Markdown or open files in another
 application.
