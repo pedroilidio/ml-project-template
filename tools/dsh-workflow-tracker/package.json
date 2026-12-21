@@ -1,8 +1,8 @@
 {
   "name": "@local/mlproject-workflow-tracker",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "Read-only inspector for the repository's method changes and experiments.",
+  "description": "Read-only method-change inspector with session-scoped workflow views in DSH chat.",
   "type": "module",
   "engines": {
     "dsh": "^0.3.0-rc.4"
@@ -30,10 +30,14 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-chat",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-ui-sidebar"
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session"
       ]
     }
   }

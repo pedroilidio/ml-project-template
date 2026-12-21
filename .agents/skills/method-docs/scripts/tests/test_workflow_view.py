@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from test_loader import _build_valid_tree, _write
+from test_versions import _manifest, _versioned_tree
 
 from method_docs.cli import main
 from method_docs.workflow import (
@@ -75,6 +76,121 @@ def test_workflow_view_exposes_record_facts(tmp_path: Path, capsys) -> None:
         for item in view[collection]
     ]
     assert all(not Path(path).is_absolute() for path in paths)
+
+
+def test_workflow_view_exposes_version_reviews(tmp_path: Path, capsys) -> None:
+    manifest = _manifest()
+    manifest["versions"][0]["reviews"] = [
+        {
+            "gate": "pre-approval",
+            "round": 1,
+            "reviewer": "independent-subagent",
+            "verdict": "revise",
+            "reviewed_at": "2026-01-01T10:15:00+01:00",
+            "note": "Add a baseline comparison.",
+        },
+        {
+            "gate": "pre-approval",
+            "round": 2,
+            "reviewer": "independent-subagent",
+            "verdict": "ready",
+            "reviewed_at": "2026-01-01T10:30:00+01:00",
+        },
+        {
+            "gate": "finalization",
+            "round": 1,
+            "reviewer": "independent-subagent",
+            "verdict": "ready",
+            "reviewed_at": "2026-01-02T09:00:00+01:00",
+            "note": "Ready for finalization.",
+        },
+    ]
+    manifest["versions"].append(
+        {
+            "id": "v2",
+            "parent": "v1",
+            "commit": "b" * 40,
+            "state": "candidate",
+            "change_class": "implementation",
+            "summary": "Implementation refinement",
+            "created_at": "2026-01-03T10:00:00+01:00",
+            "reviews": [
+                {
+                    "gate": "code",
+                    "round": 1,
+                    "reviewer": "independent-subagent",
+                    "verdict": "revise",
+                    "reviewed_at": "2026-01-03T10:30:00+01:00",
+                    "note": "Tighten the loop bound.",
+                },
+            ],
+        }
+    )
+    _versioned_tree(tmp_path, manifest=manifest)
+
+    assert _run(tmp_path, "workflow", "--json") == 0
+    view = json.loads(capsys.readouterr().out)
+
+    change = view["changes"][0]
+    assert change["active_version"] == "v1"
+    assert change["versions"] == [
+        {
+            "id": "v1",
+            "parent": None,
+            "commit": "a" * 40,
+            "state": "finalized",
+            "change_class": "method",
+            "summary": "Final method version",
+            "review_count": 3,
+            "reviews": [
+                {
+                    "gate": "pre-approval",
+                    "round": 1,
+                    "reviewer": "independent-subagent",
+                    "verdict": "revise",
+                    "reviewed_at": "2026-01-01T10:15:00+01:00",
+                    "note": "Add a baseline comparison.",
+                },
+                {
+                    "gate": "pre-approval",
+                    "round": 2,
+                    "reviewer": "independent-subagent",
+                    "verdict": "ready",
+                    "reviewed_at": "2026-01-01T10:30:00+01:00",
+                    "note": None,
+                },
+                {
+                    "gate": "finalization",
+                    "round": 1,
+                    "reviewer": "independent-subagent",
+                    "verdict": "ready",
+                    "reviewed_at": "2026-01-02T09:00:00+01:00",
+                    "note": "Ready for finalization.",
+                },
+            ],
+            "active": True,
+        },
+        {
+            "id": "v2",
+            "parent": "v1",
+            "commit": "b" * 40,
+            "state": "candidate",
+            "change_class": "implementation",
+            "summary": "Implementation refinement",
+            "review_count": 1,
+            "reviews": [
+                {
+                    "gate": "code",
+                    "round": 1,
+                    "reviewer": "independent-subagent",
+                    "verdict": "revise",
+                    "reviewed_at": "2026-01-03T10:30:00+01:00",
+                    "note": "Tighten the loop bound.",
+                },
+            ],
+            "active": False,
+        },
+    ]
 
 
 def test_workflow_view_exposes_method_composition(tmp_path: Path, capsys) -> None:

@@ -1,0 +1,2244 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Workflow in chat — versioned change mockup</title>
+  <style>
+    /* Approximate DSH theme tokens for a standalone design mockup. The real plugin should use live tokens. */
+    :root {
+      color-scheme: dark;
+      --page-bg: #0b0c0f;
+      --page-glow: rgba(86, 134, 254, 0.12);
+      --dsw-alias-bg-base: #15161a;
+      --dsw-alias-bg-layer-1: #1d1e23;
+      --dsw-alias-bg-layer-2: #27282e;
+      --dsw-alias-bg-overlay: #2b2c33;
+      --dsw-alias-border-l1: rgba(255, 255, 255, 0.075);
+      --dsw-alias-border-l2: rgba(255, 255, 255, 0.14);
+      --dsw-alias-label-primary: #f2f3f5;
+      --dsw-alias-label-secondary: #a7aab4;
+      --dsw-alias-label-tertiary: #9498a3;
+      --dsw-alias-brand-primary: #f2f3f5;
+      --success: #4ed17e;
+      --warn: #f3b24b;
+      --error: #ff7c7c;
+      --idle: #8e919c;
+      --info: #7ab3ff;
+      --info-bg: rgba(122, 179, 255, 0.12);
+      --success-bg: rgba(78, 209, 126, 0.11);
+      --warn-bg: rgba(243, 178, 75, 0.12);
+      --error-bg: rgba(255, 124, 124, 0.11);
+      --idle-bg: rgba(142, 145, 156, 0.12);
+      --rail-fill: #101115;
+      --chat-fill: #15161a;
+      --side-fill: #15161a;
+      --user-bubble: #2a2c33;
+      --composer-fill: #1d1e23;
+      --cta-bg: #f0f1f4;
+      --cta-label: #14151a;
+      --input-border: rgba(255, 255, 255, 0.09);
+      --focus-ring: #8bbaff;
+      --shadow-card: 0 18px 44px rgba(0, 0, 0, 0.22);
+      --shadow-pop: 0 24px 64px rgba(0, 0, 0, 0.35);
+      --avatar-fill: #2a2c33;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --page-bg: #eef0f4;
+      --page-glow: rgba(86, 134, 254, 0.07);
+      --dsw-alias-bg-base: #f8f9fb;
+      --dsw-alias-bg-layer-1: #ffffff;
+      --dsw-alias-bg-layer-2: #f3f5f8;
+      --dsw-alias-bg-overlay: #ffffff;
+      --dsw-alias-border-l1: rgba(15, 23, 42, 0.07);
+      --dsw-alias-border-l2: rgba(15, 23, 42, 0.13);
+      --dsw-alias-label-primary: #15171c;
+      --dsw-alias-label-secondary: #636a77;
+      --dsw-alias-label-tertiary: #646b78;
+      --dsw-alias-brand-primary: #15171c;
+      --success: #15803d;
+      --warn: #b45309;
+      --error: #b91c1c;
+      --idle: #6b7280;
+      --info: #2563eb;
+      --info-bg: rgba(37, 99, 235, 0.08);
+      --success-bg: rgba(21, 128, 61, 0.08);
+      --warn-bg: rgba(180, 83, 9, 0.09);
+      --error-bg: rgba(185, 28, 28, 0.08);
+      --idle-bg: rgba(107, 114, 128, 0.08);
+      --rail-fill: #f1f3f7;
+      --chat-fill: #f8f9fb;
+      --side-fill: #f8f9fb;
+      --user-bubble: #e9edf3;
+      --composer-fill: #ffffff;
+      --cta-bg: #15171c;
+      --cta-label: #ffffff;
+      --input-border: rgba(15, 23, 42, 0.12);
+      --focus-ring: #2563eb;
+      --shadow-card: 0 20px 48px rgba(15, 23, 42, 0.10);
+      --shadow-pop: 0 28px 70px rgba(15, 23, 42, 0.16);
+      --avatar-fill: #e9edf3;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(900px 420px at 50% -180px, var(--page-glow), transparent 70%),
+        var(--page-bg);
+      color: var(--dsw-alias-label-primary);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; }
+    button, [role="button"] { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, [tabindex]:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+    .icon { flex: 0 0 auto; display: block; }
+    .mono { font-family: var(--mono); font-size: 0.93em; letter-spacing: -0.01em; }
+    .muted { color: var(--dsw-alias-label-secondary); }
+    .tertiary { color: var(--dsw-alias-label-tertiary); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ---------- Mockup controls, above the DSH frame ---------- */
+
+    .mock-page {
+      width: 100%;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 18px clamp(16px, 2.5vw, 32px) 42px;
+    }
+    .mock-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 22px;
+      margin-bottom: 8px;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 12px;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+    }
+    .brand-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .brand-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+    .brand-sub { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+    .mock-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 999px;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-secondary);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .top-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .concept-switch {
+      display: flex;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 11px;
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .concept-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .concept-btn.is-active {
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-primary);
+      box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l1);
+    }
+    .concept-letter {
+      display: inline-grid;
+      place-items: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .concept-btn.is-active .concept-letter { background: var(--cta-bg); color: var(--cta-label); }
+    .control-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 9px;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .control-btn .icon { color: currentColor; }
+    .concept-note {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-height: 22px;
+      margin: 4px 2px 16px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 12.5px;
+    }
+    .guardrail {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent);
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--dsw-alias-label-primary);
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+    .guardrail .icon { color: var(--warn); }
+
+    /* ---------- The simulated DSH frame ---------- */
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) 380px;
+      width: 100%;
+      height: clamp(640px, calc(100vh - 172px), 870px);
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 20px;
+      background: var(--chat-fill);
+      box-shadow: var(--shadow-card);
+    }
+    .rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 0;
+      border-right: 1px solid var(--dsw-alias-border-l1);
+      background: var(--rail-fill);
+    }
+    .rail-logo {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      margin-bottom: 2px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 10px;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+    }
+    .rail-rule { width: 23px; height: 1px; margin: 5px 0; background: var(--dsw-alias-border-l1); }
+    .rail-item {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .rail-item.is-active { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+    .rail-avatar {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      margin-top: auto;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 50%;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .chat {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--chat-fill);
+    }
+    .chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 26px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+    }
+    .chat-head-copy { min-width: 0; }
+    .chat-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
+    .chat-sub {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+      overflow: hidden;
+      color: var(--dsw-alias-label-tertiary);
+      font-size: 11.5px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .chat-head-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+    .chat-scroll {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 18px;
+      overflow: auto;
+      padding: 26px 32px 14px;
+      scrollbar-color: var(--dsw-alias-border-l2) transparent;
+    }
+    .chat-scroll::-webkit-scrollbar, .side-scroll::-webkit-scrollbar { width: 8px; }
+    .chat-scroll::-webkit-scrollbar-thumb, .side-scroll::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 999px;
+      background: var(--dsw-alias-border-l2);
+      background-clip: content-box;
+    }
+    .msg-user { display: flex; flex-direction: column; align-items: flex-end; align-self: flex-end; gap: 5px; max-width: min(580px, 82%); }
+    .msg-label { color: var(--dsw-alias-label-tertiary); font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+    .user-bubble {
+      padding: 10px 14px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 16px 16px 6px 16px;
+      background: var(--user-bubble);
+      color: var(--dsw-alias-label-primary);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .msg-assistant { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 11px; align-items: start; }
+    .assistant-avatar {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 9px;
+      background: var(--avatar-fill);
+      color: var(--dsw-alias-label-primary);
+    }
+    .assistant-copy { min-width: 0; }
+    .assistant-name { margin-bottom: 4px; color: var(--dsw-alias-label-tertiary); font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+    .assistant-text { max-width: 760px; }
+    .assistant-text p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.65; }
+    .assistant-text p:last-child { margin-bottom: 0; }
+    .assistant-text strong { font-weight: 600; }
+    .turn-tail { display: flex; flex-direction: column; gap: 12px; margin-left: 41px; min-width: 0; }
+    .composer-wrap {
+      padding: 12px 26px 16px;
+      border-top: 1px solid var(--dsw-alias-border-l1);
+      background: var(--chat-fill);
+    }
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 44px;
+      padding: 7px 8px 7px 10px;
+      border: 1px solid var(--input-border);
+      border-radius: 15px;
+      background: var(--composer-fill);
+    }
+    .composer-plus {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .composer-placeholder { flex: 1; color: var(--dsw-alias-label-tertiary); font-size: 12.5px; }
+    .send-btn {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--cta-bg);
+      color: var(--cta-label);
+      opacity: 0.55;
+      cursor: default;
+    }
+    .composer-note { margin-top: 6px; color: var(--dsw-alias-label-tertiary); font-size: 10.5px; text-align: center; }
+
+    /* ---------- Right sidebar ---------- */
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      border-left: 1px solid var(--dsw-alias-border-l1);
+      background: var(--side-fill);
+    }
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 51px;
+      padding: 0 13px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+    }
+    .side-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 8px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 8px;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      font-size: 12px;
+      font-weight: 600;
+      outline-offset: 2px;
+    }
+    .side-tab > .icon { color: var(--dsw-alias-label-secondary); }
+    .tab-count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 10.5px;
+      font-weight: 650;
+      line-height: 1;
+    }
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      cursor: pointer;
+    }
+    .side-scroll {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: 18px;
+      overflow: auto;
+      padding: 16px 14px 24px;
+      scrollbar-color: var(--dsw-alias-border-l2) transparent;
+    }
+    .side-section { min-width: 0; }
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 8px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: 0.085em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+    .section-label .section-count {
+      display: inline-grid;
+      place-items: center;
+      min-width: 15px;
+      height: 15px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 9.5px;
+      letter-spacing: 0;
+    }
+    .side-card {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 14px;
+      background: var(--dsw-alias-bg-layer-1);
+    }
+    .side-card + .side-card { margin-top: 8px; }
+    .side-card.gate { border-color: color-mix(in srgb, var(--warn) 32%, var(--dsw-alias-border-l1)); }
+    .side-card.approved { border-color: color-mix(in srgb, var(--success) 28%, var(--dsw-alias-border-l1)); }
+    .review-gate-card { margin-top: 17px; }
+    .gate-head { display: flex; align-items: flex-start; gap: 10px; }
+    .gate-icon {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 33px;
+      height: 33px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .gate-icon.success { background: var(--success-bg); color: var(--success); }
+    .gate-copy { min-width: 0; }
+    .gate-kicker { color: var(--dsw-alias-label-secondary); font-size: 10.5px; font-weight: 650; letter-spacing: 0.075em; text-transform: uppercase; }
+    .gate-title { margin-top: 1px; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+    .gate-meta { margin-top: 3px; color: var(--dsw-alias-label-secondary); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+    .side-copy { margin: 10px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.55; }
+    .small-copy { margin: 6px 0 0; color: var(--dsw-alias-label-secondary); font-size: 11.5px; line-height: 1.5; }
+    .chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
+    .badge {
+      --tone: var(--idle);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      padding: 2px 7px;
+      border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--tone) 11%, transparent);
+      color: var(--dsw-alias-label-primary);
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.55;
+      white-space: nowrap;
+    }
+    .badge .icon { color: var(--tone); }
+    .badge-success { --tone: var(--success); }
+    .badge-warn { --tone: var(--warn); }
+    .badge-info { --tone: var(--info); }
+    .badge-idle { --tone: var(--idle); }
+    .badge-error { --tone: var(--error); }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 12px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 31px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 550;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .btn .icon { color: currentColor; }
+    .btn-primary { background: var(--cta-bg); color: var(--cta-label); }
+    .btn-secondary { border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--dsw-alias-label-secondary); }
+    .btn[disabled] { opacity: 0.44; cursor: default; }
+    .btn-gate {
+      border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+      background: color-mix(in srgb, var(--warn) 11%, transparent);
+      color: var(--dsw-alias-label-primary);
+    }
+    .btn-gate .icon { color: var(--warn); }
+    .text-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 11.5px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .text-btn:hover { color: var(--dsw-alias-label-primary); }
+    .link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+    .object-row { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+    .object-icon {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 10px;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+    }
+    .object-icon.method { color: var(--info); background: var(--info-bg); border-color: color-mix(in srgb, var(--info) 24%, transparent); }
+    .object-main { min-width: 0; }
+    .object-title { color: var(--dsw-alias-label-primary); font-size: 12.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+    .object-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 1.4; }
+    .kind-pill {
+      padding: 0 5px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 5px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 10px;
+      letter-spacing: 0.02em;
+    }
+    .side-card.compact { padding: 10px; }
+    .side-card.compact .object-icon { width: 28px; height: 28px; border-radius: 9px; }
+    .side-card.compact .object-title { font-size: 12px; }
+    .working {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      margin-top: 10px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 11.5px;
+      line-height: 1.5;
+      outline-offset: 3px;
+    }
+    .working .spinner {
+      flex: 0 0 auto;
+      width: 12px;
+      height: 12px;
+      margin-top: 2px;
+      border: 1.5px solid color-mix(in srgb, var(--info) 28%, transparent);
+      border-top-color: var(--info);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    .working.is-done .icon { color: var(--success); margin-top: 2px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .attention-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .attention-intro .side-title { font-size: 18px; }
+    .attention-intro .kicker { margin-bottom: 2px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+    .side-title { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+    .attention-intro .side-copy { margin: 0; max-width: 230px; font-size: 11.5px; }
+    .verdict-strip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 11px;
+      padding: 9px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 11px;
+      background: var(--dsw-alias-bg-layer-2);
+    }
+    .verdict-seal {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+    .verdict-seal.warn { background: var(--warn-bg); color: var(--warn); }
+    .verdict-strip.warn {
+      border-color: color-mix(in srgb, var(--warn) 24%, var(--dsw-alias-border-l1));
+      background: color-mix(in srgb, var(--warn-bg) 50%, var(--dsw-alias-bg-layer-2));
+    }
+    .verdict-name { font-size: 11.5px; font-weight: 600; line-height: 1.35; }
+    .verdict-detail { color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 1.4; }
+    .approved-card .gate-head { align-items: center; }
+    .approved-copy { margin: 9px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.5; }
+
+    /* ---------- Stage rail concept ---------- */
+
+    .rail-card { min-width: 0; padding: 12px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 14px; background: var(--dsw-alias-bg-layer-1); }
+    .rail-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .rail-card-kicker { color: var(--dsw-alias-label-secondary); font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+    .rail-card-title { margin-top: 2px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+    .stage-rail { display: flex; flex-direction: column; gap: 0; margin: 14px 0 0; padding: 0; list-style: none; }
+    .stage-item { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 9px; min-height: 37px; }
+    .stage-item::before {
+      content: "";
+      position: absolute;
+      top: 18px;
+      bottom: 0;
+      left: 9px;
+      width: 1px;
+      background: var(--dsw-alias-border-l2);
+    }
+    .stage-item:last-child::before { display: none; }
+    .stage-dot {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 19px;
+      height: 19px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 50%;
+      background: var(--side-fill);
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .stage-item.done .stage-dot { border-color: color-mix(in srgb, var(--success) 40%, transparent); background: var(--success-bg); color: var(--success); }
+    .stage-item.current .stage-dot { border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: var(--warn-bg); color: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 10%, transparent); }
+    .stage-item.approved .stage-dot { border-color: color-mix(in srgb, var(--success) 55%, transparent); background: var(--success-bg); color: var(--success); }
+    .stage-label { padding-top: 1px; font-size: 12px; font-weight: 550; line-height: 1.4; }
+    .stage-note { margin-top: 1px; color: var(--dsw-alias-label-tertiary); font-size: 10.5px; line-height: 1.35; }
+    .stage-item.current .stage-label { color: var(--dsw-alias-label-primary); font-weight: 600; }
+    .stage-item.done .stage-label, .stage-item.approved .stage-label { color: var(--dsw-alias-label-secondary); }
+    .stage-next { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
+    .stage-next p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11.5px; line-height: 1.5; }
+    .stage-rail-footnote { margin: 12px 0 0; color: var(--dsw-alias-label-tertiary); font-size: 10.5px; line-height: 1.45; }
+
+    /* ---------- The turn-tail workflow card ---------- */
+
+    .workflow-card {
+      min-width: 0;
+      padding: 15px 17px 16px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 16px;
+      background: var(--dsw-alias-bg-layer-1);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.10);
+    }
+    .workflow-card.decision { border-color: color-mix(in srgb, var(--warn) 26%, var(--dsw-alias-border-l2)); }
+    .workflow-card.stage { border-color: color-mix(in srgb, var(--info) 22%, var(--dsw-alias-border-l2)); }
+    .card-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .card-kicker { display: inline-flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+    .card-kicker .icon { color: var(--dsw-alias-label-secondary); }
+    .not-now { border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 11.5px; cursor: pointer; padding: 2px 0; }
+    .not-now:hover { color: var(--dsw-alias-label-primary); }
+    .card-title { margin: 10px 0 0; color: var(--dsw-alias-label-primary); font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; }
+    .card-copy { margin: 5px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.6; }
+    .card-delta { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--dsw-alias-label-secondary); font-size: 11.5px; line-height: 1.45; }
+    .card-delta .icon { color: var(--success); }
+    .card-delta.warn .icon { color: var(--warn); }
+    .card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 8px; margin-top: 13px; }
+    .card-footer .not-now { margin-left: auto; }
+    .decision-verdict {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 11px;
+      padding: 10px 11px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 11px;
+      background: var(--dsw-alias-bg-layer-2);
+    }
+    .decision-verdict .verdict-seal { width: 30px; height: 30px; }
+    .decision-verdict.warn {
+      border-color: color-mix(in srgb, var(--warn) 24%, var(--dsw-alias-border-l1));
+      background: color-mix(in srgb, var(--warn-bg) 50%, var(--dsw-alias-bg-layer-2));
+    }
+    .decision-verdict-name { font-size: 12px; font-weight: 600; line-height: 1.35; }
+    .decision-verdict-detail { margin-top: 1px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.4; }
+    .decision-verdict .badge { margin-left: auto; }
+    .stage-change {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 4px 8px;
+      border: 1px solid color-mix(in srgb, var(--info) 22%, transparent);
+      border-radius: 7px;
+      background: var(--info-bg);
+      color: var(--dsw-alias-label-primary);
+      font-size: 10.5px;
+      line-height: 1.4;
+    }
+    .stage-change .icon { color: var(--info); }
+    .card-working { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-l1); }
+
+    /* ---------- Existing DSH changed-files card ---------- */
+
+    .changed-card {
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--dsw-alias-bg-layer-1) 66%, transparent);
+    }
+    .changed-head { display: flex; align-items: center; gap: 7px; color: var(--dsw-alias-label-secondary); font-size: 11.5px; }
+    .changed-head .count { color: var(--dsw-alias-label-primary); font-weight: 550; }
+    .changed-head .add { margin-left: auto; color: var(--success); font-variant-numeric: tabular-nums; }
+    .changed-head .del { color: var(--error); font-variant-numeric: tabular-nums; }
+    .changed-list { display: flex; flex-direction: column; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+    .changed-row { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 10.5px; }
+    .changed-row .icon { color: var(--dsw-alias-label-tertiary); }
+    .changed-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 10.5px; }
+    .changed-row .add { margin-left: auto; color: var(--success); font-variant-numeric: tabular-nums; }
+    .changed-row .del { color: var(--error); font-variant-numeric: tabular-nums; }
+
+    /* ---------- Detail views inside the sidebar ---------- */
+
+    .detail-back { display: inline-flex; align-items: center; gap: 3px; margin: 0 0 13px; padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font-size: 11.5px; cursor: pointer; }
+    .detail-back:hover { color: var(--dsw-alias-label-primary); }
+    .detail-kicker { display: flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+    .detail-kicker .icon { color: var(--warn); }
+    .detail-title { margin: 6px 0 0; color: var(--dsw-alias-label-primary); font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; outline-offset: 3px; }
+    .detail-subtitle { margin: 4px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.5; }
+    .review-verdict-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 11px;
+      border: 1px solid color-mix(in srgb, var(--success) 25%, var(--dsw-alias-border-l1));
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--success-bg) 55%, var(--dsw-alias-bg-layer-1));
+    }
+    .review-verdict-card .verdict-seal { width: 30px; height: 30px; }
+    .review-verdict-card.recorded {
+      border-color: color-mix(in srgb, var(--warn) 26%, var(--dsw-alias-border-l1));
+      background: color-mix(in srgb, var(--warn-bg) 45%, var(--dsw-alias-bg-layer-1));
+    }
+    .review-verdict-main { min-width: 0; }
+    .review-verdict-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; }
+    .review-verdict-meta { margin-top: 2px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 1.45; }
+    .detail-section { margin-top: 17px; }
+    .detail-section h3 { margin: 0 0 6px; color: var(--dsw-alias-label-secondary); font-size: 10.5px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; }
+    .detail-section p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; }
+    .review-notes { margin: 0; padding-left: 17px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; }
+    .review-notes li + li { margin-top: 4px; }
+    .detail-meta-list { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+    .detail-meta-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; font-size: 11.5px; line-height: 1.45; }
+    .detail-meta-row dt { color: var(--dsw-alias-label-tertiary); }
+    .detail-meta-row dd { margin: 0; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+    .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 16px; }
+
+    /* ---------- Gate dialog and toast ---------- */
+
+    .modal-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(4, 6, 10, 0.62);
+      backdrop-filter: blur(3px);
+    }
+    .dialog {
+      position: relative;
+      width: min(450px, 100%);
+      max-height: min(620px, calc(100vh - 40px));
+      overflow: auto;
+      padding: 22px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 18px;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      box-shadow: var(--shadow-pop);
+    }
+    .dialog-close { position: absolute; top: 13px; right: 13px; }
+    .dialog-icon {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      margin-bottom: 14px;
+      border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent);
+      border-radius: 12px;
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .dialog-title { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -0.015em; }
+    .dialog-copy { margin: 8px 0 0; color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.6; }
+    .dialog-review { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+    .dialog-note { margin: 14px 0 0; padding-top: 13px; border-top: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; }
+    .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .dialog-footnote { margin: 13px 0 0; color: var(--dsw-alias-label-tertiary); font-size: 10.5px; line-height: 1.45; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      z-index: 90;
+      max-width: min(520px, calc(100vw - 32px));
+      padding: 10px 14px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 11px;
+      background: var(--dsw-alias-bg-overlay);
+      color: var(--dsw-alias-label-primary);
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: var(--shadow-pop);
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 10px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ---------- Responsive and motion ---------- */
+
+    @media (hover: hover) {
+      .control-btn:hover, .icon-btn:hover, .concept-btn:hover:not(.is-active) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+      .btn-primary:hover:not([disabled]) { filter: brightness(0.96); }
+      .btn-gate:hover:not([disabled]) { border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+      .btn-secondary:hover:not([disabled]), .btn-ghost:hover:not([disabled]) { background: var(--dsw-alias-bg-overlay); }
+      .workflow-card:hover { border-color: var(--dsw-alias-border-l2); }
+    }
+    @media (max-width: 1120px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr) 350px; }
+      .rail { display: none; }
+    }
+    @media (max-width: 860px) {
+      .mock-page { padding-top: 14px; }
+      .app-shell { display: flex; flex-direction: column; height: auto; }
+      .chat { min-height: 640px; }
+      .side { min-height: 460px; border-top: 1px solid var(--dsw-alias-border-l1); border-left: 0; }
+      .chat-scroll { padding: 20px 18px 12px; }
+      .chat-head { padding: 13px 18px; }
+      .composer-wrap { padding: 11px 18px 14px; }
+      .turn-tail { margin-left: 0; }
+      .side-scroll { max-height: 560px; }
+    }
+    @media (max-width: 560px) {
+      .concept-switch { flex-wrap: wrap; }
+      .concept-btn { padding: 6px 8px; }
+      .msg-user { max-width: 94%; }
+      .chat-scroll { padding: 17px 14px 10px; }
+      .chat-head { padding: 12px 14px; }
+      .composer-wrap { padding: 10px 14px 13px; }
+      .assistant-text p { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+    }
+
+    /* ---------- Versioned change: one Workflow tab, three internal modes ---------- */
+
+    .side-head {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 0;
+      height: auto;
+      padding: 0;
+      border-bottom: 0;
+    }
+    .side-tab-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 51px;
+      padding: 0 13px;
+    }
+    .side-modes {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+      padding: 1px 9px 8px;
+      border-bottom: 1px solid var(--dsw-alias-border-l1);
+    }
+    .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+      padding: 6px 5px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .mode-btn > .icon { color: currentColor; }
+    .mode-btn:hover:not(.is-active) { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
+    .mode-btn.is-active {
+      border-color: var(--dsw-alias-border-l1);
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .mode-btn .tab-count { min-width: 15px; height: 15px; padding: 0 4px; font-size: 9.5px; }
+
+    /* Work: compact active navigation */
+    .work-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 12px;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-primary);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .work-item:hover { border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); }
+    .work-item-main { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+    .work-item-title { color: var(--dsw-alias-label-primary); font-size: 12.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+    .work-item-meta { color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 1.4; }
+    .work-item-meta .warn-text { color: var(--warn); }
+    .work-item-chevron { flex: 0 0 auto; color: var(--dsw-alias-label-tertiary); }
+    .all-methods {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: 5px;
+      margin-top: 2px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--dsw-alias-label-secondary);
+      font: inherit;
+      font-size: 11.5px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .all-methods:hover { color: var(--dsw-alias-label-primary); }
+
+    /* Focus: the vertical rail carries the item's journey */
+    .rail-card-kicker { display: flex; align-items: center; gap: 5px; }
+    .rail-card-title { margin: 2px 0 0; font-size: 14px; outline-offset: 3px; }
+    .rail-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 11px;
+      margin-top: 13px;
+      color: var(--dsw-alias-label-tertiary);
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .rail-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .rail-legend .icon { color: var(--dsw-alias-label-secondary); }
+    .rail-legend .lg-gate .icon { color: var(--warn); }
+    .focus-claim {
+      margin-top: 12px;
+      padding: 9px 10px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 10px;
+      background: var(--dsw-alias-bg-layer-2);
+    }
+    .focus-claim-label {
+      color: var(--dsw-alias-label-secondary);
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+    .focus-claim-text {
+      margin-top: 3px;
+      color: var(--dsw-alias-label-secondary);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .focus-claim-text .mono { color: var(--dsw-alias-label-primary); }
+    .rail-card-change { margin-top: 3px; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.4; }
+    .version-trail {
+      margin-top: 12px;
+      padding: 9px 10px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 11px;
+      background: var(--dsw-alias-bg-layer-2);
+    }
+    .version-trail-row { display: flex; align-items: stretch; gap: 6px; }
+    .version-item {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 0;
+      padding: 5px 7px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 6px;
+      background: var(--dsw-alias-bg-layer-1);
+      color: var(--dsw-alias-label-secondary);
+      font-size: 10px;
+      line-height: 1.45;
+      white-space: normal;
+    }
+    .version-item .mono { color: var(--dsw-alias-label-primary); font-weight: 600; }
+    .version-state { display: inline-flex; align-items: center; gap: 5px; }
+    .version-summary { color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 1.4; }
+    .version-item.is-current { border-color: color-mix(in srgb, var(--success) 26%, var(--dsw-alias-border-l1)); }
+    .version-item.is-active {
+      border-color: color-mix(in srgb, var(--warn) 30%, var(--dsw-alias-border-l1));
+      background: color-mix(in srgb, var(--warn-bg) 50%, var(--dsw-alias-bg-layer-1));
+      color: var(--dsw-alias-label-primary);
+    }
+    .version-arrow { display: inline-flex; align-items: center; align-self: center; color: var(--dsw-alias-label-tertiary); }
+    .version-trail .text-btn { margin-top: 7px; }
+    .object-icon.change { color: var(--warn); background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 24%, transparent); }
+    .stage-item { min-height: 38px; }
+    .stage-markers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .stage-marker {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 5px;
+      border: 1px solid var(--dsw-alias-border-l1);
+      border-radius: 5px;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-secondary);
+      font-size: 9.5px;
+      line-height: 1.45;
+    }
+    .stage-marker .icon { color: var(--dsw-alias-label-secondary); }
+    .stage-marker.gate .icon { color: var(--warn); }
+    .stage-marker.request .icon { color: var(--info); }
+
+    /* Summarized horizontal rail inside the decision card */
+    .mini-rail {
+      display: flex;
+      align-items: center;
+      margin: 13px 11px 0;
+      padding: 0;
+      list-style: none;
+    }
+    .mini-rail-step {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      color: var(--dsw-alias-label-tertiary);
+      font-size: 10.5px;
+      font-weight: 550;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .mini-dot {
+      display: grid;
+      flex: 0 0 auto;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--dsw-alias-border-l2);
+      border-radius: 50%;
+      background: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-tertiary);
+    }
+    .mini-rail-step.done { color: var(--dsw-alias-label-secondary); }
+    .mini-rail-step.done .mini-dot { border-color: color-mix(in srgb, var(--success) 40%, transparent); background: var(--success-bg); color: var(--success); }
+    .mini-rail-step.current { color: var(--dsw-alias-label-primary); font-weight: 600; }
+    .mini-rail-step.current .mini-dot { border-color: color-mix(in srgb, var(--warn) 60%, transparent); background: var(--warn-bg); color: var(--warn); }
+    .mini-rail-step.working .mini-dot { border-color: color-mix(in srgb, var(--info) 45%, transparent); background: var(--info-bg); color: var(--info); }
+    .mini-rail-connector { flex: 1; min-width: 10px; height: 1px; margin: 0 7px; background: var(--dsw-alias-border-l2); }
+
+    .guardrail > [aria-hidden="true"] { color: var(--warn); }
+    @media (max-width: 600px) {
+      .mini-rail { flex-wrap: wrap; gap: 6px 0; }
+      .mini-rail-connector { display: none; }
+      .mini-rail-step { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mock-page">
+    <header class="mock-top">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5" cy="6" r="2"></circle>
+            <path d="M7 6h4a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2"></path>
+            <circle cx="5" cy="12" r="2"></circle>
+            <path d="M7 12h4a2 2 0 0 1 2 2"></path>
+            <circle cx="5" cy="18" r="2"></circle>
+            <path d="M7 18h9"></path>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <div class="brand-title">Workflow in chat <span class="mock-pill">Versioned change</span></div>
+          <div class="brand-sub">Interactive mockup · fake data · live state in the card and sidebar; transcript stays fixed</div>
+        </div>
+      </div>
+      <div class="top-controls">
+        <button class="control-btn" type="button" data-action="toggle-theme" id="theme-toggle">
+          <span id="theme-icon" aria-hidden="true"></span>
+          <span id="theme-label">Light theme</span>
+        </button>
+        <button class="control-btn" type="button" data-action="reset-demo">Reset demo</button>
+      </div>
+    </header>
+    <div class="concept-note" id="concept-note">
+      <span><strong>Versioned workflow:</strong> one Workflow tab with Decisions, Work, and Focus. The candidate v2 is separate from the current method v1; gate actions apply to the candidate.</span>
+      <span class="guardrail"><span aria-hidden="true">◆</span> Gate actions ask first</span>
+    </div>
+    <main id="mock-root"></main>
+  </div>
+  <div id="modal-root"></div>
+  <div id="workflow-announcer" class="sr-only" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const DATA = {
+        repo: 'ml_project_template',
+        method: {
+          id: 'nested-cv-optuna',
+          title: 'Nested cross-validation with per-fold Optuna tuning',
+          kind: 'Method',
+          currentChange: 'nested-cv-optuna-protocol',
+          currentVersion: 'v1',
+        },
+        change: {
+          id: 'nested-cv-optuna-protocol',
+          title: 'Nested cross-validation protocol',
+          primaryClaim: 'rq-nested-cv',
+          primaryClaimStatement: 'Provide a leakage-safe nested cross-validation protocol that tunes within each outer training fold and estimates the performance of the full training-and-tuning procedure.',
+          activeVersion: 'v2',
+          versionsPath: 'docs/changes/nested-cv-optuna-protocol/versions.yaml',
+        },
+        versions: [
+          {
+            id: 'v1',
+            state: 'finalized',
+            changeClass: 'method',
+            summary: 'Nested CV with Optuna tuning',
+            commit: '8f3a2c1d9e4b6a7c0d1e2f3a4b5c6d7e8f9a0b1c',
+            createdAt: '17 Dec 2026',
+            finalizedAt: '18 Dec 2026',
+            current: true,
+            active: false,
+          },
+          {
+            id: 'v2',
+            state: 'candidate',
+            changeClass: 'method',
+            summary: 'Per-fold inner Optuna budgets',
+            commit: 'b41d7e9c2f6a8d0e1b3c4d5f6a7b8c9d0e1f2a3b',
+            createdAt: '20 Dec 2026',
+            review: {
+              gate: 'pre-approval',
+              round: 1,
+              verdict: 'ready',
+              reviewer: 'Independent reviewer',
+              reviewedAt: '20 Dec 2026',
+              blocking: 0,
+              notes: [
+                'Clarify why the inner trial budget is fixed per fold rather than tuned per outer fold.',
+                'Name the exact parameter grid in the change report.',
+              ],
+              response: 'Both notes are addressed in the draft report.',
+            },
+            current: false,
+            active: true,
+          },
+        ],
+        files: [
+          { path: 'docs/changes/nested-cv-optuna-protocol/change.md', added: 28, deleted: 4 },
+          { path: 'docs/changes/nested-cv-optuna-protocol/report.md', added: 14, deleted: 2 },
+          { path: 'docs/changes/nested-cv-optuna-protocol/versions.yaml', added: 18, deleted: 0 },
+        ],
+      };
+
+      const CURRENT_VERSION = DATA.versions.find((version) => version.current);
+      const ACTIVE_VERSION = DATA.versions.find((version) => version.active);
+
+      const STAGES = [
+        { key: 'draft', label: 'Draft', note: 'Change record' },
+        { key: 'preapproval', label: 'Pre-approval review', note: 'Independent review' },
+        { key: 'approval', label: 'Approve method change', note: 'User gate' },
+        { key: 'implementation', label: 'Method implementation', note: 'Method code' },
+        { key: 'design', label: 'Design', note: 'Experiment design', markers: [['review', 'Design review'], ['gate', 'End design loop']] },
+        { key: 'execution', label: 'Execution', note: 'Experiments and analysis', markers: [['request', 'Experiment implementation request'], ['review', 'Code review'], ['request', 'Run request']] },
+        { key: 'finalization', label: 'Finalization', note: 'Report and current view', markers: [['review', 'Finalization review'], ['gate', 'Finalize change']] },
+      ];
+
+      const ICONS = {
+        workflow: '<circle cx="5" cy="6" r="2"></circle><path d="M7 6h4a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h2"></path><circle cx="5" cy="12" r="2"></circle><path d="M7 12h4a2 2 0 0 1 2 2"></path><circle cx="5" cy="18" r="2"></circle><path d="M7 18h9"></path>',
+        method: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"></path><path d="M4 7.5 12 12l8-4.5M12 12v9"></path>',
+        change: '<path d="M4 7h11"></path><path d="m12 4 3 3-3 3"></path><path d="M20 17H9"></path><path d="m12 14-3 3 3 3"></path>',
+        shield: '<path d="M12 3 5 6v5c0 4.2 2.7 7.5 7 10 4.3-2.5 7-5.8 7-10V6l-7-3Z"></path><path d="m9 12 2 2 4-4"></path>',
+        check: '<path d="m5 12 4.5 4.5L19 6.5"></path>',
+        warning: '<path d="M12 4 3 20h18L12 4Z"></path><path d="M12 9v5"></path><circle cx="12" cy="17" r=".7" fill="currentColor" stroke="none"></circle>',
+        clock: '<circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path>',
+        file: '<path d="M7 3h7l4 4v14H7V3Z"></path><path d="M14 3v5h4"></path>',
+        external: '<path d="M14 5h5v5"></path><path d="M19 5 11 13"></path><path d="M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"></path>',
+        chevronLeft: '<path d="m14.5 6-5 6 5 6"></path>',
+        chevronRight: '<path d="m9.5 6 5 6-5 6"></path>',
+        sun: '<circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>',
+        moon: '<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 7 7 0 1 0 20 15.5Z"></path>',
+        spark: '<path d="M12 2.8c.8 5.4 3 7.7 8.4 8.4-5.4.7-7.6 3-8.4 8.4-.8-5.4-3-7.7-8.4-8.4 5.4-.7 7.6-3 8.4-8.4Z"></path>',
+        search: '<circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path>',
+        grid: '<rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><rect x="14" y="14" width="6" height="6" rx="1.5"></rect>',
+        settings: '<circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.4 2.4-.1-.1a1.7 1.7 0 0 0-1.9-.2 1.7 1.7 0 0 0-1 1.5V21h-2.8v-.4a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.2l-.1.1L7.2 17l.1-.1A1.7 1.7 0 0 0 7.6 15a1.7 1.7 0 0 0-1.5-1H5.7v-2.8h.4a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L7.2 8.2l1.4-2.4.1.1a1.7 1.7 0 0 0 1.9.2 1.7 1.7 0 0 0 1-1.5V4h2.8v.4a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.2l.1-.1 1.4 2.4-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.4V14h-.4a1.7 1.7 0 0 0-1.5 1Z"></path>',
+        plus: '<path d="M12 5v14M5 12h14"></path>',
+        send: '<path d="M12 19V5"></path><path d="m6 11 6-6 6 6"></path>',
+        close: '<path d="m6 6 12 12M18 6 6 18"></path>',
+        lock: '<rect x="5" y="10" width="14" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path>',
+        dot: '<circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"></circle>',
+        target: '<circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>',
+        arrowRight: '<path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path>',
+        review: '<path d="M5 4h14v16H5z"></path><path d="M8 8h8M8 12h8M8 16h5"></path>',
+      };
+
+      const state = {
+        theme: 'dark',
+        sidebarMode: 'decisions',
+        focusView: 'rail',
+        gate: 'pending',
+        agentAction: null,
+        cardVisible: true,
+        modal: null,
+        modalReturnFocus: null,
+      };
+
+      let toastTimer = null;
+      let modalBackdropPointerDown = false;
+
+      function icon(name, size = 16) {
+        const body = ICONS[name] || ICONS.dot;
+        return '<svg class="icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + '</svg>';
+      }
+
+      function badge(label, tone, iconName) {
+        return '<span class="badge badge-' + tone + '">' + (iconName ? icon(iconName, 11) : '') + '<span>' + label + '</span></span>';
+      }
+
+      function button(action, label, options = {}) {
+        const variant = options.variant || 'secondary';
+        const disabled = options.disabled ? ' disabled' : '';
+        const title = options.title ? ' title="' + options.title + '"' : '';
+        const iconName = options.icon ? icon(options.icon, 14) : '';
+        return '<button class="btn btn-' + variant + '" type="button" data-action="' + action + '"' + disabled + title + '>' + iconName + '<span>' + label + '</span></button>';
+      }
+
+      function textButton(action, label) {
+        return '<button class="text-btn" type="button" data-action="' + action + '">' + label + '</button>';
+      }
+
+      function isPending() {
+        return state.gate === 'pending';
+      }
+
+      function isRevising() {
+        return state.agentAction === 'revise';
+      }
+
+      function isImplementing() {
+        return state.agentAction === 'implement';
+      }
+
+      function activeVersionStateLabel() {
+        return state.gate === 'approved' ? 'approved' : 'candidate';
+      }
+
+      function activeVersionStateTone() {
+        return state.gate === 'approved' ? 'success' : 'idle';
+      }
+
+      function activeVersionBadge() {
+        return badge(
+          ACTIVE_VERSION.id + ' ' + activeVersionStateLabel(),
+          activeVersionStateTone(),
+          state.gate === 'approved' ? 'check' : 'dot'
+        );
+      }
+
+      function waitingOnUser() {
+        return isPending() && !isRevising();
+      }
+
+      function reviewStatusBadges() {
+        return isRevising()
+          ? badge('Re-review pending', 'warn', 'clock')
+          : badge('Pre-approval review complete', 'success', 'check') + badge('No blocking findings', 'success', 'check');
+      }
+
+      function workingLine(kind, id) {
+        if (state.agentAction === 'implement') {
+          return '<div class="working is-done" id="' + id + '" tabindex="-1">' + icon('check', 13) + '<span>Method implementation request sent for v2.</span></div>';
+        }
+        return '<div class="working" id="' + id + '" tabindex="-1"><span class="spinner" aria-hidden="true"></span><span>Agent asked to prepare the next candidate version. The v2 pre-approval review stays recorded until that version is reviewed.</span></div>';
+      }
+
+      function approvedLine() {
+        return state.agentAction === 'implement' ? workingLine('implement', 'side-agent-working') : '';
+      }
+
+      /* ---------- Sidebar ---------- */
+
+      function renderReviewButton() {
+        return button('open-review', 'Open review', { variant: 'secondary' });
+      }
+
+      function renderGateActions(options = {}) {
+        const includeReview = options.includeReview !== false;
+        const includeRevise = options.includeRevise === true;
+        const parts = [];
+        if (state.gate === 'pending') {
+          parts.push(button('open-approve-implement', 'Approve and implement', {
+            variant: 'gate',
+            icon: 'shield',
+            disabled: isRevising(),
+            title: isRevising() ? 'Approval of the method change is paused while the next candidate version is being prepared.' : 'Record your approval of method change v2 and start method implementation.',
+          }));
+          parts.push(button('open-approve-only', 'Approve only', {
+            variant: 'secondary',
+            icon: 'shield',
+            disabled: isRevising(),
+            title: isRevising() ? 'Approval of the method change is paused while the next candidate version is being prepared.' : 'Record your approval of method change v2 without starting method implementation.',
+          }));
+          if (includeReview) parts.push(renderReviewButton());
+          if (includeRevise) {
+            parts.push(button('ask-revise', 'Ask agent to revise', {
+              variant: 'ghost',
+              disabled: isRevising(),
+            }));
+          }
+        } else {
+          if (!isImplementing()) {
+            parts.push(button('ask-implement', 'Ask agent to implement', {
+              variant: 'primary',
+              icon: 'spark',
+            }));
+          }
+          if (includeReview) parts.push(renderReviewButton());
+        }
+        return '<div class="actions">' + parts.join('') + '</div>';
+      }
+
+      function miniRailSteps() {
+        if (isRevising()) {
+          return [
+            { label: 'Next version', cls: 'current', icon: 'clock', status: 'Current step' },
+            { label: 'Re-review', cls: 'future', icon: 'dot', status: 'Upcoming' },
+            { label: 'Approve method change', cls: 'future', icon: 'dot', status: 'Upcoming' },
+          ];
+        }
+        if (isPending()) {
+          return [
+            { label: 'Pre-approval review', cls: 'done', icon: 'check', status: 'Completed' },
+            { label: 'Approve method change', cls: 'current', icon: 'shield', status: 'Current step' },
+            { label: 'Method implementation', cls: 'future', icon: 'dot', status: 'Upcoming' },
+          ];
+        }
+        return [
+          { label: 'Pre-approval review', cls: 'done', icon: 'check', status: 'Completed' },
+          { label: 'Approve method change', cls: 'done', icon: 'check', status: 'Completed' },
+          { label: 'Method implementation', cls: isImplementing() ? 'current working' : 'current', icon: 'arrowRight', status: 'Current step' },
+        ];
+      }
+
+      function renderMiniRail() {
+        const steps = miniRailSteps();
+        return '<div class="mini-rail" role="list" aria-label="Change progress">' + steps.map((step, index) => {
+          return (index ? '<span class="mini-rail-connector" aria-hidden="true"></span>' : '') +
+            '<div class="mini-rail-step ' + step.cls + '" role="listitem"' + (step.cls.indexOf('current') !== -1 ? ' aria-current="step"' : '') + '>' +
+              '<span class="mini-dot" aria-hidden="true">' + icon(step.icon, 10) + '</span>' +
+              '<span>' + step.label + '<span class="sr-only">, ' + step.status + '</span></span>' +
+            '</div>';
+        }).join('') + '</div>';
+      }
+
+      function renderStageNext() {
+        if (state.gate === 'pending') {
+          return '<div class="stage-next"><p>' + (isRevising()
+            ? 'The agent is preparing the next candidate version. The gate for approving the method change waits for its review.'
+            : 'The v2 pre-approval review is complete with no blocking findings. Approve the method change and begin method implementation, or approve only to pause the start.') + '</p>' + renderGateActions({ includeReview: true, includeRevise: !isRevising() }) + (isRevising() ? workingLine('revise', 'side-agent-working') : '') + '</div>';
+        }
+        return '<div class="stage-next"><p>' + (isImplementing()
+          ? 'Method implementation requested. The design loop and later user gates still apply.'
+          : 'Method implementation has not started. Ask the agent when you are ready.') + '</p>' + renderGateActions({ includeReview: true }) + approvedLine() + '</div>';
+      }
+
+      function renderMethodCard(compact) {
+        return '<article class="side-card method-card' + (compact ? ' compact' : '') + '">' +
+          '<div class="object-row">' +
+            '<span class="object-icon method">' + icon('method', 17) + '</span>' +
+            '<div class="object-main">' +
+              '<div class="object-title">' + DATA.method.title + '</div>' +
+              '<div class="object-meta">' +
+                '<span class="kind-pill">' + DATA.method.kind + '</span>' +
+                '<span class="mono">' + DATA.method.currentChange + '</span>' +
+                '<span class="mono">' + DATA.method.currentVersion + '</span>' +
+                badge('finalized', 'success', 'check') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }
+
+      function renderGateCard(variant) {
+        const pending = isPending();
+        const blocked = isRevising();
+        const title = pending ? (blocked ? 'Approval paused' : 'Approve method change') : 'Method change approved';
+        const kicker = pending ? (blocked ? 'Next version' : 'Your next decision') : 'User gate recorded';
+        const copy = pending
+          ? (blocked
+            ? 'The agent was asked to prepare the next candidate version. Approval of the method change is paused until it is reviewed.'
+            : 'The v2 pre-approval review is complete with no blocking findings.')
+          : (isImplementing()
+            ? 'The method change is approved at v2. The agent was asked to implement it.'
+            : 'The method change is approved at v2. Method implementation has not started.');
+        return '<article class="side-card gate' + (variant === 'decision' ? ' decision-card' : '') + '">' +
+          '<div class="gate-head">' +
+            '<span class="gate-icon' + (pending ? '' : ' success') + '">' + icon(pending ? 'shield' : 'check', 17) + '</span>' +
+            '<div class="gate-copy">' +
+              '<div class="gate-kicker">' + kicker + '</div>' +
+              '<div class="gate-title">' + title + '</div>' +
+              '<div class="gate-meta"><span class="mono">' + DATA.change.id + '</span> · <span class="mono">' + ACTIVE_VERSION.id + '</span> · ' + ACTIVE_VERSION.summary + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="chip-row">' +
+            activeVersionBadge() +
+          '</div>' +
+          (variant === 'decision' && pending
+            ? (blocked
+              ? '<div class="verdict-strip warn">' +
+                  '<span class="verdict-seal warn">' + icon('clock', 15) + '</span>' +
+                  '<div>' +
+                    '<div class="verdict-name">Next version in progress</div>' +
+                    '<div class="verdict-detail">The v2 review waits for the next candidate version</div>' +
+                  '</div>' +
+                '</div>'
+              : '<div class="verdict-strip">' +
+                  '<span class="verdict-seal">' + icon('check', 15) + '</span>' +
+                  '<div>' +
+                    '<div class="verdict-name">Pre-approval review complete</div>' +
+                    '<div class="verdict-detail">No blocking findings · v2 · Author response recorded</div>' +
+                  '</div>' +
+                '</div>')
+            : '') +
+          '<p class="side-copy">' + copy + '</p>' +
+          renderGateActions({ includeReview: true, includeRevise: variant === 'decision' && pending && !blocked }) +
+          (blocked && variant === 'decision' ? workingLine('revise', 'side-agent-working') : '') +
+        '</article>';
+      }
+
+      function renderReviewDecisionCard() {
+        const pending = isPending();
+        const blocked = isRevising();
+        const gateIcon = pending ? (blocked ? 'clock' : 'shield') : 'check';
+        const gateTitle = pending
+          ? (blocked ? 'Approval paused' : 'Approve method change')
+          : (isImplementing() ? 'Method implementation requested' : 'Method change approved');
+        const gateKicker = pending
+          ? (blocked ? 'Next version' : 'Your next decision')
+          : 'User gate recorded';
+        return '<article class="side-card ' + (pending ? 'gate' : 'approved') + ' review-gate-card">' +
+          '<div class="gate-head">' +
+            '<span class="gate-icon' + (pending ? '' : ' success') + '">' + icon(gateIcon, 17) + '</span>' +
+            '<div class="gate-copy">' +
+              '<div class="gate-kicker">' + gateKicker + '</div>' +
+              '<div class="gate-title">' + gateTitle + '</div>' +
+              '<div class="gate-meta"><span class="mono">' + DATA.change.id + '</span> · <span class="mono">' + ACTIVE_VERSION.id + '</span> · ' + ACTIVE_VERSION.summary + '</div>' +
+            '</div>' +
+          '</div>' +
+          renderGateActions({ includeReview: false, includeRevise: true }) +
+          (blocked ? workingLine('revise', 'side-agent-working') : '') +
+          approvedLine() +
+        '</article>';
+      }
+
+      function renderApprovedSideCard() {
+        return '<article class="side-card approved">' +
+          '<div class="gate-head">' +
+            '<span class="gate-icon success">' + icon('check', 17) + '</span>' +
+            '<div class="gate-copy">' +
+              '<div class="gate-kicker">User gate recorded</div>' +
+              '<div class="gate-title">' + (isImplementing() ? 'Method implementation requested' : 'Method change approved') + '</div>' +
+              '<div class="gate-meta"><span class="mono">' + DATA.change.id + '</span> · <span class="mono">' + ACTIVE_VERSION.id + '</span> · ' + ACTIVE_VERSION.summary + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<p class="approved-copy">' + (isImplementing()
+            ? 'Method implementation requested. The design loop and later gates still apply.'
+            : 'Method implementation has not started. Ask the agent when you are ready.') + '</p>' +
+          renderGateActions({ includeReview: true }) +
+          approvedLine() +
+          '<div class="link-row">' + textButton('open-focus', 'Open focus') + '</div>' +
+        '</article>';
+      }
+
+      function renderStageRail() {
+        const items = STAGES.map((stage) => {
+          const key = stage.key;
+          const label = stage.label;
+          const note = stage.note;
+          let cls = 'future';
+          if (key === 'draft') cls = 'done';
+          if (key === 'preapproval') cls = isRevising() ? 'current' : 'done';
+          if (key === 'approval') {
+            if (state.gate === 'approved') cls = 'approved';
+            else if (isRevising()) cls = 'future';
+            else cls = 'current';
+          }
+          if (key === 'implementation' && state.gate === 'approved') cls = 'current';
+          let itemNote = note;
+          if (key === 'preapproval' && isRevising()) itemNote = 'Next version in progress';
+          if (key === 'approval') {
+            if (state.gate === 'approved') itemNote = 'Recorded';
+            else if (isRevising()) itemNote = 'Pending after re-review';
+            else itemNote = 'Pending your approval';
+          }
+          if (key === 'implementation' && state.gate === 'approved') itemNote = isImplementing() ? 'Requested' : 'Awaiting your request';
+          const statusText = cls === 'current' ? 'Current step' : (cls === 'done' || cls === 'approved') ? 'Completed' : 'Upcoming';
+          let dot = icon('dot', 8);
+          if (cls === 'done' || cls === 'approved') dot = icon('check', 11);
+          else if (cls === 'current') {
+            if (key === 'preapproval' && isRevising()) dot = icon('clock', 11);
+            else if (key === 'implementation' && state.gate === 'approved') dot = icon('arrowRight', 11);
+            else dot = icon('shield', 11);
+          }
+          const markers = (stage.markers || []).map(([kind, markerLabel]) => {
+            const markerIcon = kind === 'review' ? 'check' : kind === 'gate' ? 'shield' : 'arrowRight';
+            return '<span class="stage-marker ' + kind + '">' + icon(markerIcon, 10) + '<span>' + markerLabel + '</span></span>';
+          }).join('');
+          return '<li class="stage-item ' + cls + '"' + (cls === 'current' ? ' aria-current="step"' : '') + '>' +
+            '<span class="stage-dot" aria-hidden="true">' + dot + '</span>' +
+            '<div><div class="stage-label">' + label + '<span class="sr-only">, ' + statusText + '</span></div>' +
+              '<div class="stage-note">' + itemNote + '</div>' +
+              (markers ? '<div class="stage-markers">' + markers + '</div>' : '') +
+            '</div>' +
+          '</li>';
+        }).join('');
+        return '<ol class="stage-rail" aria-label="Change lifecycle stages">' + items + '</ol>';
+      }
+
+      function renderModeSwitch(count) {
+        const modes = [
+          ['decisions', 'Decisions', 'shield', count],
+          ['work', 'Work', 'grid', 0],
+          ['focus', 'Focus', 'target', 0],
+        ];
+        return '<div class="side-modes" role="group" aria-label="Workflow view">' + modes.map(([mode, label, iconName, badgeCount]) => {
+          const active = state.sidebarMode === mode;
+          return '<button class="mode-btn' + (active ? ' is-active' : '') + '" type="button" data-action="set-mode" data-mode="' + mode + '" aria-pressed="' + active + '" aria-controls="workflow-panel">' +
+            icon(iconName, 13) + '<span>' + label + '</span>' +
+            (badgeCount ? '<span class="tab-count">' + badgeCount + '</span><span class="sr-only"> pending decision</span>' : '') +
+          '</button>';
+        }).join('') + '</div>';
+      }
+
+      function renderDecisionsView() {
+        if (isPending()) {
+          return '<div class="attention-intro"><div><div class="kicker">' + (isRevising() ? 'Next version' : 'Your decisions') + '</div><h2 class="side-title">' + (isRevising() ? 'Next version in progress' : '1 waiting on you') + '</h2></div></div>' +
+            renderGateCard('decision') +
+            '<section class="side-section"><div class="section-label">Current method</div>' + renderMethodCard(true) + '</section>';
+        }
+        return '<div class="attention-intro"><div><div class="kicker">Your decisions</div><h2 class="side-title">Nothing waiting on you</h2></div></div>' +
+          renderApprovedSideCard() +
+          '<section class="side-section"><div class="section-label">Current method</div>' + renderMethodCard(true) + '</section>';
+      }
+
+      function workItemMeta() {
+        if (isRevising()) return 'Next version in progress';
+        if (isPending()) return 'Waiting on your approval';
+        if (isImplementing()) return 'Method implementation requested';
+        return 'Method change approved · method implementation not started';
+      }
+
+      function renderWorkView() {
+          return '<div class="attention-intro"><div><div class="kicker">Work</div><h2 class="side-title">Work in flight</h2></div></div>' +
+          '<section class="side-section"><div class="section-label">Current method</div>' + renderMethodCard(true) + '</section>' +
+          '<section class="side-section"><div class="section-label">In flight <span class="section-count">1</span></div>' +
+            '<button class="work-item" type="button" data-action="focus-change">' +
+              '<span class="object-icon change">' + icon('change', 17) + '</span>' +
+              '<span class="work-item-main">' +
+                '<span class="work-item-title"><span class="mono">' + ACTIVE_VERSION.id + '</span> · ' + ACTIVE_VERSION.summary + '</span>' +
+                '<span class="work-item-meta"><span class="mono">' + DATA.change.id + '</span> · ' + workItemMeta() + '</span>' +
+              '</span>' +
+              '<span class="work-item-chevron" aria-hidden="true">' + icon('chevronRight', 15) + '</span>' +
+              '<span class="sr-only">Open focus</span>' +
+            '</button>' +
+          '</section>' +
+          '<button class="all-methods" type="button" data-action="open-full">' + icon('method', 13) + '<span>All methods</span>' + icon('external', 13) + '</button>';
+      }
+
+      function renderRailLegend() {
+        return '<div class="rail-legend" aria-label="Rail marker legend">' +
+          '<span><span class="icon" aria-hidden="true">' + icon('check', 11) + '</span>Review checkpoint</span>' +
+          '<span class="lg-gate"><span class="icon" aria-hidden="true">' + icon('shield', 11) + '</span>Your gate</span>' +
+          '<span><span class="icon" aria-hidden="true">' + icon('arrowRight', 11) + '</span>Your request</span>' +
+        '</div>';
+      }
+
+      function renderVersionTrail() {
+        return '<div class="version-trail" role="group" aria-label="Version trail">' +
+          '<div class="version-trail-row">' +
+            '<div class="version-item is-current" title="' + CURRENT_VERSION.id + ' · ' + CURRENT_VERSION.summary + '">' +
+              '<div class="version-state"><span class="mono">' + CURRENT_VERSION.id + '</span><span>finalized · current</span></div>' +
+              '<div class="version-summary">' + CURRENT_VERSION.summary + '</div>' +
+            '</div>' +
+            '<span class="version-arrow" aria-hidden="true">' + icon('arrowRight', 11) + '</span>' +
+            '<div class="version-item is-active" title="' + ACTIVE_VERSION.id + ' · ' + ACTIVE_VERSION.summary + '">' +
+              '<div class="version-state"><span class="mono">' + ACTIVE_VERSION.id + '</span><span>' + activeVersionStateLabel() + '</span></div>' +
+              '<div class="version-summary">' + ACTIVE_VERSION.summary + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<button class="text-btn" type="button" data-action="open-manifest" title="' + DATA.change.versionsPath + '">' + icon('file', 12) + 'Version manifest</button>' +
+        '</div>';
+      }
+
+      function renderPrimaryClaim() {
+        return '<div class="focus-claim">' +
+          '<div class="focus-claim-label">Primary claim</div>' +
+          '<div class="focus-claim-text"><span class="mono">' + DATA.change.primaryClaim + '</span> · ' + DATA.change.primaryClaimStatement + '</div>' +
+        '</div>';
+      }
+
+      function renderFocusView() {
+        return '<section class="side-section"><div class="section-label">Current method</div>' + renderMethodCard(true) + '</section>' +
+          '<article class="rail-card">' +
+            '<div class="rail-card-head">' +
+              '<div>' +
+                '<div class="rail-card-kicker">' + icon('change', 12) + 'Change <span class="mono">' + DATA.change.id + '</span></div>' +
+                '<h2 class="rail-card-title" id="focus-title" tabindex="-1">' + ACTIVE_VERSION.summary + '</h2>' +
+                '<div class="rail-card-change">' + DATA.change.title + '</div>' +
+              '</div>' +
+              activeVersionBadge() +
+            '</div>' +
+            '<div class="chip-row">' + reviewStatusBadges() + '</div>' +
+            renderPrimaryClaim() +
+            renderVersionTrail() +
+            renderStageRail() +
+            renderRailLegend() +
+            renderStageNext() +
+            '<p class="stage-rail-footnote">Seven major stages; review checkpoints and your gates are marked. The current method view stays on ' + CURRENT_VERSION.id + ' until ' + ACTIVE_VERSION.id + ' is finalized.</p>' +
+          '</article>';
+      }
+
+      function renderReviewDetail() {
+        const stale = isRevising();
+        const review = ACTIVE_VERSION.review;
+        return '<button class="detail-back" type="button" data-action="back-to-focus">' + icon('chevronLeft', 14) + 'Focus</button>' +
+          '<div class="detail-kicker">' + icon('shield', 13) + 'Pre-approval review</div>' +
+          '<h2 class="detail-title" id="detail-title" tabindex="-1">Review for <span class="mono">' + ACTIVE_VERSION.id + '</span></h2>' +
+          '<p class="detail-subtitle">' + DATA.change.title + ' · <span class="mono">' + DATA.change.id + '</span></p>' +
+          '<div class="review-verdict-card' + (stale ? ' recorded' : '') + '">' +
+            '<span class="verdict-seal' + (stale ? ' warn' : '') + '">' + icon(stale ? 'clock' : 'check', 15) + '</span>' +
+            '<div class="review-verdict-main">' +
+              '<div class="review-verdict-title">' + (stale ? 'Recorded review' : 'Pre-approval review complete') + '</div>' +
+              '<div class="review-verdict-meta">' + ACTIVE_VERSION.id + ' · round ' + review.round + ' · ' + review.reviewer + ' · ' + review.reviewedAt + '</div>' +
+              '<div class="chip-row">' +
+                badge('Verdict: ' + review.verdict, stale ? 'idle' : 'success', stale ? 'clock' : 'check') +
+                badge('No blocking findings', stale ? 'idle' : 'success', stale ? 'clock' : 'check') +
+                (stale ? badge('Re-review pending', 'warn', 'clock') : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<section class="detail-section"><h3>What the reviewer checked</h3><p>The method change, contribution and novelty, literature rationale, code plan, experiment briefs, and the frozen ' + ACTIVE_VERSION.id + ' snapshot.</p></section>' +
+          '<section class="detail-section"><h3>Version</h3><p><span class="mono">' + ACTIVE_VERSION.id + '</span> ' + activeVersionStateLabel() + ' · <span class="mono">' + ACTIVE_VERSION.commit.slice(0, 7) + '</span> · ' + ACTIVE_VERSION.changeClass + ' change</p></section>' +
+          '<section class="detail-section"><h3>Non-blocking findings</h3><ul class="review-notes">' + review.notes.map((note) => '<li>' + note + '</li>').join('') + '</ul></section>' +
+          '<section class="detail-section"><h3>Author response</h3><p>' + review.response + '</p></section>' +
+          renderReviewDecisionCard();
+      }
+
+      function renderSideBody() {
+        if (state.sidebarMode === 'work') return renderWorkView();
+        if (state.sidebarMode === 'focus') {
+          return state.focusView === 'review' ? renderReviewDetail() : renderFocusView();
+        }
+        return renderDecisionsView();
+      }
+
+      function renderSide() {
+        const count = waitingOnUser() ? 1 : 0;
+        return '<aside class="side" aria-label="Workflow sidebar">' +
+          '<div class="side-head">' +
+            '<div class="side-tab-row">' +
+              '<div class="side-tab" id="sidebar-tab" tabindex="-1">' + icon('workflow', 14) + '<span>Workflow</span></div>' +
+              '<button class="icon-btn" type="button" data-action="open-full" aria-label="Open the full Method workflows page" title="Open the full Method workflows page">' + icon('external', 15) + '</button>' +
+            '</div>' +
+            renderModeSwitch(count) +
+          '</div>' +
+          '<div class="side-scroll" id="workflow-panel">' + renderSideBody() + '</div>' +
+        '</aside>';
+      }
+
+      /* ---------- Conversation ---------- */
+
+      function renderChatBadge() {
+        if (isPending()) {
+          return isRevising()
+            ? badge('Next version in progress', 'warn', 'clock')
+            : badge('1 pending gate', 'warn', 'shield');
+        }
+        if (isImplementing()) return badge('Method implementation requested', 'info', 'spark');
+        return badge('Method change approved', 'success', 'check');
+      }
+
+      function renderUserMessage() {
+        return '<div class="msg-user">' +
+          '<div class="msg-label">You</div>' +
+          '<div class="user-bubble">Run the independent pre-approval review for v2 of the Nested cross-validation protocol and tell me what the next gate is.</div>' +
+        '</div>';
+      }
+
+      function renderAssistantMessage() {
+        return '<div class="msg-assistant">' +
+          '<div class="assistant-avatar">' + icon('spark', 15) + '</div>' +
+          '<div class="assistant-copy">' +
+            '<div class="assistant-name">DSH</div>' +
+            '<div class="assistant-text">' +
+              '<p>The pre-approval review for <strong>v2</strong> of <strong>nested-cv-optuna-protocol</strong> is complete with no blocking findings. Both non-blocking findings are addressed in the author response.</p>' +
+              '<p>The review recorded the next step as approving the method change. You can approve the method change and start method implementation together, or approve only to keep method implementation paused.</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderWorkflowCard() {
+        if (!state.cardVisible) return '';
+        const pending = isPending();
+        const blocked = isRevising();
+        const title = !pending
+          ? (isImplementing() ? 'Method implementation requested' : 'Method change approved')
+          : blocked
+            ? 'Next version requested'
+            : 'Pre-approval review complete';
+        const copy = !pending
+          ? (isImplementing()
+            ? 'The agent was asked to implement the method change at v2. The design loop and later gates still apply.'
+            : 'The method change is approved at v2. Method implementation has not started; ask the agent when you are ready.')
+          : blocked
+            ? 'The agent was asked to prepare the next candidate version. The v2 review stays recorded until it is reviewed.'
+            : 'The v2 pre-approval review is complete with no blocking findings. Approve the method change and begin method implementation, or approve only to pause the start.';
+        const actionParts = [];
+        if (pending) {
+          actionParts.push(button('open-approve-implement', 'Approve and implement', {
+            variant: 'gate',
+            icon: 'shield',
+            disabled: blocked,
+            title: blocked ? 'Approval of the method change is paused while the next candidate version is being prepared.' : 'Record your approval of method change v2 and start method implementation.',
+          }));
+          actionParts.push(button('open-approve-only', 'Approve only', {
+            variant: 'secondary',
+            icon: 'shield',
+            disabled: blocked,
+            title: blocked ? 'Approval of the method change is paused while the next candidate version is being prepared.' : 'Record your approval of method change v2 without starting method implementation.',
+          }));
+          actionParts.push(renderReviewButton());
+          actionParts.push(button('ask-revise', 'Ask agent to revise', { variant: 'ghost', disabled: blocked }));
+        } else {
+          if (!isImplementing()) {
+            actionParts.push(button('ask-implement', 'Ask agent to implement', { variant: 'primary', icon: 'spark' }));
+          }
+          actionParts.push(renderReviewButton());
+        }
+        return '<article class="workflow-card decision" aria-label="Workflow update">' +
+          '<div class="card-topline">' +
+            '<div class="card-kicker">' + icon('workflow', 13) + 'Workflow update · ' + ACTIVE_VERSION.id + '</div>' +
+            '<button class="not-now" type="button" data-action="dismiss-card">Not now</button>' +
+          '</div>' +
+          '<h3 class="card-title">' + title + '</h3>' +
+          '<p class="card-copy">' + copy + '</p>' +
+          (pending
+            ? (blocked
+              ? '<div class="decision-verdict warn">' +
+                  '<span class="verdict-seal warn">' + icon('clock', 15) + '</span>' +
+                  '<div>' +
+                    '<div class="decision-verdict-name">Next version in progress</div>' +
+                    '<div class="decision-verdict-detail">The v2 review waits for the next candidate version</div>' +
+                  '</div>' +
+                '</div>'
+              : '<div class="decision-verdict">' +
+                  '<span class="verdict-seal">' + icon('check', 15) + '</span>' +
+                  '<div>' +
+                    '<div class="decision-verdict-name">Pre-approval review complete</div>' +
+                    '<div class="decision-verdict-detail">No blocking findings · v2 · Author response recorded</div>' +
+                  '</div>' +
+                '</div>')
+            : '') +
+          renderMiniRail() +
+          '<div class="card-footer">' + actionParts.join('') + '</div>' +
+          (blocked || isImplementing()
+            ? '<div class="card-working">' + (isImplementing() ? workingLine('implement', 'agent-working') : workingLine('revise', 'agent-working')) + '</div>'
+            : '') +
+        '</article>';
+      }
+
+      function renderChangedFiles() {
+        const rows = DATA.files.map((file) => '<li class="changed-row">' + icon('file', 12) + '<span class="changed-path">' + file.path + '</span><span class="add">+' + file.added + '</span>' + (file.deleted ? '<span class="del">-' + file.deleted + '</span>' : '') + '</li>').join('');
+        const added = DATA.files.reduce((total, file) => total + file.added, 0);
+        const deleted = DATA.files.reduce((total, file) => total + file.deleted, 0);
+        const count = DATA.files.length + (DATA.files.length === 1 ? ' file changed' : ' files changed');
+        return '<section class="changed-card" aria-label="Changed files">' +
+          '<div class="changed-head">' + icon('file', 13) + '<span class="count">' + count + '</span><span class="add">+' + added + '</span><span class="del">-' + deleted + '</span></div>' +
+          '<ul class="changed-list">' + rows + '</ul>' +
+        '</section>';
+      }
+
+      function renderComposer() {
+        return '<footer class="composer-wrap">' +
+          '<div class="composer" aria-label="Message composer (mock)">' +
+            '<span class="composer-plus" aria-hidden="true">' + icon('plus', 16) + '</span>' +
+            '<span class="composer-placeholder">Message DSH…</span>' +
+            '<button class="send-btn" type="button" disabled aria-label="Send (mock)">' + icon('send', 14) + '</button>' +
+          '</div>' +
+          '<div class="composer-note">Mockup only — no message is sent.</div>' +
+        '</footer>';
+      }
+
+      function renderChat() {
+        return '<section class="chat" aria-label="Mock conversation">' +
+          '<header class="chat-head">' +
+            '<div class="chat-head-copy">' +
+              '<div class="chat-title">Pre-approval review · v2</div>' +
+              '<div class="chat-sub">' + icon('grid', 11) + DATA.repo + '</div>' +
+            '</div>' +
+            '<div class="chat-head-actions">' + renderChatBadge() + '</div>' +
+          '</header>' +
+          '<div class="chat-scroll">' +
+            renderUserMessage() +
+            renderAssistantMessage() +
+            '<div class="turn-tail">' + renderWorkflowCard() + renderChangedFiles() + '</div>' +
+          '</div>' +
+          renderComposer() +
+        '</section>';
+      }
+
+      function renderRail() {
+        return '<aside class="rail" aria-hidden="true">' +
+          '<span class="rail-logo">' + icon('spark', 16) + '</span>' +
+          '<span class="rail-rule"></span>' +
+          '<span class="rail-item is-active" title="Conversation">' + icon('workflow', 17) + '</span>' +
+          '<span class="rail-item" title="Search">' + icon('search', 17) + '</span>' +
+          '<span class="rail-item" title="History">' + icon('clock', 17) + '</span>' +
+          '<span class="rail-rule"></span>' +
+          '<span class="rail-item" title="Workspace">' + icon('grid', 16) + '</span>' +
+          '<span class="rail-item" title="Settings">' + icon('settings', 17) + '</span>' +
+          '<span class="rail-avatar">MP</span>' +
+        '</aside>';
+      }
+
+      function renderApp() {
+        return '<div class="app-shell">' + renderRail() + renderChat() + renderSide() + '</div>';
+      }
+
+      function renderModal() {
+        if (!state.modal) return '';
+        const implement = state.modal === 'approve-implement';
+        const title = implement ? 'Approve and implement method change v2?' : 'Approve method change v2 only?';
+        const copy = implement
+          ? 'You are approving method change <strong>v2</strong> of nested-cv-optuna-protocol and asking the agent to start method implementation.'
+          : 'You are approving method change <strong>v2</strong> of nested-cv-optuna-protocol without starting method implementation.';
+        const note = implement
+          ? 'This starts method implementation, not experiment execution. The design loop and later review gates still apply.'
+          : 'Method implementation will not start until you ask the agent.';
+        const confirmLabel = implement ? 'Approve and implement' : 'Approve only';
+        const confirmAction = implement ? 'confirm-approve-implement' : 'confirm-approve-only';
+        return '<div class="modal-layer" data-modal-backdrop="true">' +
+          '<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="gate-modal-title">' +
+            '<button class="icon-btn dialog-close" type="button" data-action="close-modal" aria-label="Close approval dialog">' + icon('close', 15) + '</button>' +
+            '<div class="dialog-icon" aria-hidden="true">' + icon('shield', 20) + '</div>' +
+            '<h2 class="dialog-title" id="gate-modal-title">' + title + '</h2>' +
+            '<p class="dialog-copy">' + copy + '</p>' +
+            '<div class="dialog-review">' + badge('Pre-approval review complete', 'success', 'check') + badge('No blocking findings', 'idle', 'dot') + '</div>' +
+            '<p class="dialog-note">' + note + '</p>' +
+            '<div class="dialog-actions">' +
+              '<button class="btn btn-secondary" id="gate-cancel" type="button" data-action="close-modal">Cancel</button>' +
+              '<button class="btn ' + (implement ? 'btn-gate' : 'btn-secondary') + '" type="button" data-action="' + confirmAction + '">' + icon('shield', 14) + '<span>' + confirmLabel + '</span></button>' +
+            '</div>' +
+            '<p class="dialog-footnote">Mockup only — no record is changed.</p>' +
+          '</div>' +
+        '</div>';
+      }
+
+      function renderMock(options = {}) {
+        const previousSide = document.querySelector('.side-scroll') ? document.querySelector('.side-scroll').scrollTop : 0;
+        const previousChat = document.querySelector('.chat-scroll') ? document.querySelector('.chat-scroll').scrollTop : 0;
+        const root = document.getElementById('mock-root');
+        root.innerHTML = renderApp();
+        const sideScroller = root.querySelector('.side-scroll');
+        if (sideScroller) sideScroller.scrollTop = options.freshSide ? 0 : previousSide;
+        const chatScroller = root.querySelector('.chat-scroll');
+        if (chatScroller) chatScroller.scrollTop = options.freshChat ? 0 : previousChat;
+        document.getElementById('modal-root').innerHTML = renderModal();
+        document.documentElement.dataset.theme = state.theme;
+        document.getElementById('mock-root').inert = state.modal !== null;
+        document.querySelector('.mock-top').inert = state.modal !== null;
+        updateTopbar();
+        if (options.focus) {
+          requestAnimationFrame(() => {
+            const target = document.querySelector(options.focus);
+            if (target) target.focus({ preventScroll: false });
+          });
+        }
+      }
+
+      function updateTopbar() {
+        const themeIcon = document.getElementById('theme-icon');
+        const themeLabel = document.getElementById('theme-label');
+        const themeButton = document.getElementById('theme-toggle');
+        if (themeIcon) themeIcon.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon', 15);
+        if (themeLabel) themeLabel.textContent = state.theme === 'dark' ? 'Light theme' : 'Dark theme';
+        if (themeButton) themeButton.setAttribute('aria-label', state.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('is-visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('is-visible');
+          toastTimer = null;
+        }, 3200);
+      }
+
+      function hideToast() {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.classList.remove('is-visible');
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+      }
+
+      function announceMode(mode) {
+        const announcer = document.getElementById('workflow-announcer');
+        if (!announcer) return;
+        const messages = {
+          decisions: waitingOnUser()
+            ? 'Decisions view. 1 pending decision.'
+            : (isRevising() ? 'Decisions view. Next version in progress.' : 'Decisions view. Nothing waiting on you.'),
+          work: 'Work view. Work in flight.',
+          focus: 'Focus view. ' + DATA.change.id + ' ' + ACTIVE_VERSION.id + ' ' + activeVersionStateLabel() + '.',
+        };
+        announcer.textContent = messages[mode] || '';
+      }
+
+      function setSidebarMode(mode) {
+        if (!['decisions', 'work', 'focus'].includes(mode)) return;
+        state.sidebarMode = mode;
+        if (mode === 'focus') state.focusView = 'rail';
+        renderMock({
+          freshSide: true,
+          focus: '[data-action="set-mode"][data-mode="' + mode + '"]',
+        });
+        announceMode(mode);
+      }
+
+      function openFocus() {
+        state.sidebarMode = 'focus';
+        state.focusView = 'rail';
+        renderMock({ freshSide: true, focus: '#focus-title' });
+        announceMode('focus');
+      }
+
+      function openReview() {
+        state.sidebarMode = 'focus';
+        state.focusView = 'review';
+        renderMock({ freshSide: true, focus: '#detail-title' });
+        announceMode('focus');
+      }
+
+      function backToFocus() {
+        state.sidebarMode = 'focus';
+        state.focusView = 'rail';
+        renderMock({ freshSide: true, focus: '#focus-title' });
+        announceMode('focus');
+      }
+
+      function openApproval(kind, trigger) {
+        if (!isPending() || isRevising()) return;
+        hideToast();
+        const scope = trigger && trigger.closest('.workflow-card') ? '.workflow-card' : '.side';
+        const action = kind === 'implement' ? 'open-approve-implement' : 'open-approve-only';
+        state.modal = kind === 'implement' ? 'approve-implement' : 'approve-only';
+        state.modalReturnFocus = scope + ' [data-action="' + action + '"]';
+        renderMock({ focus: '#gate-cancel' });
+      }
+
+      function closeModal() {
+        if (!state.modal) return;
+        const returnFocus = state.modalReturnFocus || '[data-action="set-mode"][data-mode="focus"]';
+        state.modal = null;
+        state.modalReturnFocus = null;
+        renderMock({ focus: returnFocus });
+      }
+
+      function confirmApproval() {
+        if (!isPending() || isRevising() || !state.modal) return;
+        const kind = state.modal === 'approve-implement' ? 'implement' : 'only';
+        const fromCard = state.modalReturnFocus && state.modalReturnFocus.indexOf('.workflow-card') === 0;
+        state.modal = null;
+        state.modalReturnFocus = null;
+        state.gate = 'approved';
+        state.agentAction = kind === 'implement' ? 'implement' : null;
+        const focus = kind === 'implement'
+          ? (fromCard ? '#agent-working' : '#side-agent-working')
+          : (fromCard ? '.workflow-card [data-action="ask-implement"]' : '.side [data-action="ask-implement"]');
+        renderMock({ focus });
+        showToast(kind === 'implement'
+          ? 'Mock: method change approved at v2 and method implementation requested.'
+          : 'Mock: method change approved at v2.');
+      }
+
+      function askRevise(trigger) {
+        if (!isPending() || isRevising()) return;
+        const fromCard = trigger && trigger.closest('.workflow-card');
+        state.agentAction = 'revise';
+        renderMock({ focus: fromCard ? '#agent-working' : '#side-agent-working' });
+        showToast('Mock: agent asked to prepare the next candidate version.');
+      }
+
+      function askImplement(trigger) {
+        if (state.gate !== 'approved' || isImplementing()) return;
+        const fromCard = trigger && trigger.closest('.workflow-card');
+        state.agentAction = 'implement';
+        renderMock({ focus: fromCard ? '#agent-working' : '#side-agent-working' });
+        showToast('Mock: method implementation request sent for v2.');
+      }
+
+      function dismissCard() {
+        state.cardVisible = false;
+        renderMock({ focus: '[data-action="set-mode"][data-mode="' + state.sidebarMode + '"]' });
+        showToast('Update dismissed. The method change decision remains in Decisions and Focus.');
+      }
+
+      function resetDemo() {
+        state.gate = 'pending';
+        state.agentAction = null;
+        state.cardVisible = true;
+        state.sidebarMode = 'decisions';
+        state.focusView = 'rail';
+        state.modal = null;
+        state.modalReturnFocus = null;
+        renderMock({ freshSide: true, freshChat: true });
+        announceMode('decisions');
+        showToast('Demo reset.');
+      }
+
+      function trapFocus(event) {
+        const dialog = document.querySelector('.dialog');
+        if (!dialog) return;
+        const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+          .filter((element) => element.offsetParent !== null);
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!dialog.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+
+      document.addEventListener('pointerdown', (event) => {
+        modalBackdropPointerDown = event.target instanceof Element && event.target.matches('[data-modal-backdrop]');
+      });
+
+      document.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.matches('[data-modal-backdrop]') && modalBackdropPointerDown) {
+          modalBackdropPointerDown = false;
+          closeModal();
+          return;
+        }
+        modalBackdropPointerDown = false;
+        const actionButton = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+        if (!actionButton || actionButton.disabled) return;
+        const action = actionButton.dataset.action;
+        switch (action) {
+          case 'toggle-theme':
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = state.theme;
+            updateTopbar();
+            break;
+          case 'reset-demo':
+            resetDemo();
+            break;
+          case 'set-mode':
+            setSidebarMode(actionButton.dataset.mode);
+            break;
+          case 'focus-change':
+          case 'open-focus':
+            openFocus();
+            break;
+          case 'open-approve-implement':
+            openApproval('implement', actionButton);
+            break;
+          case 'open-approve-only':
+            openApproval('only', actionButton);
+            break;
+          case 'open-review':
+            openReview();
+            break;
+          case 'back-to-focus':
+            backToFocus();
+            break;
+          case 'ask-revise':
+            askRevise(actionButton);
+            break;
+          case 'ask-implement':
+            askImplement(actionButton);
+            break;
+          case 'dismiss-card':
+            dismissCard();
+            break;
+          case 'open-full':
+            showToast('Mock: opens the full Method workflows page.');
+            break;
+          case 'open-manifest':
+            showToast('Mock: opens the versions manifest for ' + DATA.change.id + '.');
+            break;
+          case 'close-modal':
+            closeModal();
+            break;
+          case 'confirm-approve-implement':
+          case 'confirm-approve-only':
+            confirmApproval();
+            break;
+          default:
+            break;
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (!state.modal) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeModal();
+        } else if (event.key === 'Tab') {
+          trapFocus(event);
+        }
+      });
+
+      renderMock();
+    })();
+  </script>
+</body>
+</html>

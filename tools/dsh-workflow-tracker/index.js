@@ -17,6 +17,7 @@ const READER_TIMEOUT_MS = 20_000
 const READER_MAX_BUFFER = 4 * 1024 * 1024
 const SOURCE_PATH_MAX = 4_096
 const WORKSPACE_ID_MAX = 256
+const SESSION_ID_MAX = 256
 
 export const inject = ['webServer']
 
@@ -213,7 +214,7 @@ function readerFailure(result) {
   return failure(result.status, result.code, result.message)
 }
 
-async function readWorkflow(reader) {
+async function readWorkflow(reader, metadata = {}) {
   const result = await runReader(reader, ['workflow', '--json'])
   if (!result.ok) return readerFailure(result)
 
@@ -223,6 +224,7 @@ async function readWorkflow(reader) {
       fetched_at: new Date().toISOString(),
       repository: basename(reader.repoRoot),
       view,
+      ...metadata,
     })
   } catch {
     return failure(
@@ -294,6 +296,22 @@ function workspaceQueryOf(request) {
   return { ok: true, workspaceId: values[0] }
 }
 
+function sessionQueryOf(request) {
+  const values = new URL(request.url).searchParams.getAll('session')
+  if (values.length === 0) return { ok: true, sessionId: null }
+  if (values.length !== 1 || values[0] === '' || values[0].length > SESSION_ID_MAX) {
+    return {
+      ok: false,
+      response: failure(
+        400,
+        'invalid-session-request',
+        'A single session id may be selected.',
+      ),
+    }
+  }
+  return { ok: true, sessionId: values[0] }
+}
+
 function readerForWorkspace(config, workspaceId, getWorkspaceRegistry) {
   const registry = getWorkspaceRegistry()
   if (registry === undefined) {
@@ -313,26 +331,125 @@ function readerForWorkspace(config, workspaceId, getWorkspaceRegistry) {
       message: 'The selected DSH workspace is no longer registered.',
     }
   }
-  return { ok: true, reader: readerFor(config, workspace.path) }
+  return { ok: true, reader: readerFor(config, workspace.path), workspaceId: workspace.id }
 }
 
-function statusRoute({ config, defaultReader, getWorkspaceRegistry }) {
+/**
+ * Resolve the repository behind a Session. Workspace membership covers cold and
+ * live Sessions; the live header's cwd is the fallback for an Ungrouped
+ * Session. Neither path authorizes a write: this remains a reader.
+ */
+async function readerForSession(
+  config,
+  sessionId,
+  getWorkspaceRegistry,
+  getSessions,
+) {
+  const registry = getWorkspaceRegistry()
+  if (registry !== undefined) {
+    for (const workspace of registry.list()) {
+      if (!workspace.sessionIds.includes(sessionId)) continue
+      return {
+        ok: true,
+        reader: readerFor(config, workspace.path),
+        workspaceId: workspace.id,
+      }
+    }
+  }
+  const session = getSessions()?.get(sessionId)
+  const cwd = session?.header?.cwd
+  if (typeof cwd === 'string' && cwd !== '') {
+    if (registry !== undefined && typeof registry.resolveByPath === 'function') {
+      try {
+        const workspace = await registry.resolveByPath(cwd)
+        if (workspace !== undefined && workspace !== null) {
+          return {
+            ok: true,
+            reader: readerFor(config, workspace.path),
+            workspaceId: workspace.id,
+          }
+        }
+      } catch {
+        // Fall through to the Session's own directory.
+      }
+    }
+    return { ok: true, reader: readerFor(config, cwd) }
+  }
+  return {
+    ok: false,
+    status: 404,
+    code: 'unknown-session',
+    message: 'The DSH session is not attached to a readable repository.',
+  }
+}
+
+function statusRoute({ config, defaultReader, getWorkspaceRegistry, getSessions }) {
   return {
     kind: 'exact',
     path: STATUS_ROUTE,
     auth: 'required',
-    resource(request) {
-      if (request.method !== 'GET') return Promise.resolve(methodNotAllowed())
+    async resource(request) {
+      if (request.method !== 'GET') return methodNotAllowed()
       const selected = workspaceQueryOf(request)
-      if (!selected.ok) return Promise.resolve(selected.response)
+      if (!selected.ok) return selected.response
+      const selectedSession = sessionQueryOf(request)
+      if (!selectedSession.ok) return selectedSession.response
+      if (selected.workspaceId !== null && selectedSession.sessionId !== null) {
+        return failure(
+          400,
+          'invalid-reader-selection',
+          'Select either a workspace or a session, not both.',
+        )
+      }
+      if (selectedSession.sessionId !== null) {
+        const resolved = await readerForSession(
+          config,
+          selectedSession.sessionId,
+          getWorkspaceRegistry,
+          getSessions,
+        )
+        if (!resolved.ok) return readerFailure(resolved)
+        const metadata = { session_id: selectedSession.sessionId }
+        // The page's default option is the configured repository. Name a
+        // non-default registered workspace so the page can select it without
+        // showing a blank value for the default one. A Session whose directory
+        // is not registered cannot be represented by the page's workspace
+        // selector; tell the Client so it does not open the wrong repository.
+        let pageRepository = 'unregistered'
+        if (resolved.workspaceId !== undefined) {
+          const registry = getWorkspaceRegistry()
+          let defaultWorkspaceId = null
+          if (registry !== undefined && typeof registry.resolveByPath === 'function') {
+            try {
+              defaultWorkspaceId = (await registry.resolveByPath(defaultReader.repoRoot))?.id ?? null
+            } catch {
+              defaultWorkspaceId = null
+            }
+          }
+          pageRepository = resolved.workspaceId === defaultWorkspaceId
+            ? 'default'
+            : 'workspace'
+          if (pageRepository === 'workspace') {
+            metadata.workspace_id = resolved.workspaceId
+          }
+        } else if (resolved.reader.repoRoot === defaultReader.repoRoot) {
+          pageRepository = 'default'
+        }
+        metadata.page_repository = pageRepository
+        return readWorkflow(resolved.reader, metadata)
+      }
       if (selected.workspaceId === null) return readWorkflow(defaultReader)
       const resolved = readerForWorkspace(
         config,
         selected.workspaceId,
         getWorkspaceRegistry,
       )
-      if (!resolved.ok) return Promise.resolve(readerFailure(resolved))
-      return readWorkflow(resolved.reader)
+      if (!resolved.ok) return readerFailure(resolved)
+      return readWorkflow(resolved.reader, {
+        ...(resolved.workspaceId === undefined
+          ? {}
+          : { workspace_id: resolved.workspaceId }),
+      })
     },
   }
 }
@@ -417,7 +534,13 @@ function workspacesRoute({ config, defaultReader, getWorkspaceRegistry }) {
 export function apply(ctx, config = {}) {
   const defaultReader = readerFor(config, repositoryRootOf(config))
   const getWorkspaceRegistry = () => ctx.get('workspaceRegistry')
-  const routeContext = { config, defaultReader, getWorkspaceRegistry }
+  const getSessions = () => ctx.get('sessions')
+  const routeContext = {
+    config,
+    defaultReader,
+    getWorkspaceRegistry,
+    getSessions,
+  }
   ctx.effect(
     () => ctx.webServer.register(statusRoute(routeContext)),
     'mlproject-workflows: status route',

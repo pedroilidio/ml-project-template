@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Method workflow tracker",
-    "description": "Shows method changes and experiments from the configured repository or another DSH workspace in a read-only page.",
+    "description": "Shows method changes and experiments in a read-only page, plus a session-scoped Workflow tab and chat update card for versioned changes awaiting approval or implementation.",
     "detail": "docs/DETAIL.md"
   }
 }

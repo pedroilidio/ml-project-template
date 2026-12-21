@@ -18,6 +18,7 @@ from .models import (
     MethodResults,
     MethodUnit,
     ProjectContext,
+    VersionEntry,
 )
 
 
@@ -94,6 +95,20 @@ def _method_entries(
     return entries
 
 
+def _version_reviews(version: VersionEntry) -> list[dict[str, Any]]:
+    return [
+        {
+            "gate": review.gate,
+            "round": review.round,
+            "reviewer": review.reviewer,
+            "verdict": review.verdict,
+            "reviewed_at": review.reviewed_at.isoformat(),
+            "note": review.note,
+        }
+        for review in version.reviews
+    ]
+
+
 def _change_entries(
     index: DocumentationIndex,
     repo_root: Path,
@@ -125,6 +140,7 @@ def _change_entries(
                     "change_class": version.change_class,
                     "summary": version.summary,
                     "review_count": len(version.reviews),
+                    "reviews": _version_reviews(version),
                     "active": version.id == manifest.active_version,
                 }
                 for version in manifest.versions
