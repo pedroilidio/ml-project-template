@@ -65,10 +65,14 @@ verification only checks the prior blocking findings and the changes that
 resolved them. Non-independent peer checks are cheaper advisory checks and never
 fill these fields. The version manifest records the gate, round, reviewer,
 verdict, and time; the full findings and author response remain in the record.
+See [Change versions](versions.md) for the version lifecycle and the difference
+between peer checks and independent reviews.
 
 ## Go deeper
 
 - [How a method change moves](workflow.md) shows where each checkpoint sits.
+- [Change versions](versions.md) explains candidate snapshots, review rounds,
+  and finalization evidence.
 - [Records and data model](../reference/records.md) shows the record field
   locations.
 - [Positioning and borrowed practices](positioning.md) explains the design

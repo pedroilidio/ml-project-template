@@ -59,7 +59,9 @@ report must carry a finalization review.
 The version manifest is a YAML sidecar, not a Markdown record. It lists formal
 versions and their commits, states, change classes, peer checks, reviews, and
 evidence. The Git commit is the immutable content; the manifest entry is added
-after the content commit.
+after the content commit. See [Change versions](../guide/versions.md) for the
+workflow and [the versions reference](../../.agents/skills/method-docs/references/versions.md)
+for the exact fields.
 
 The current method view changes only at change finalization. Claim status and
 evidence update after each analysed experiment. Change and experiment records
@@ -80,6 +82,8 @@ These are linked from records but are not part of the core relationship graph:
 
 - [Field reference](record-fields.md) lists the exact fields, defaults, and
   allowed values. It is generated from the Pydantic models.
+- [Change versions](../guide/versions.md) explains the version lifecycle and
+  review layers.
 - [JSON Schema](record-schema.json) is the machine-readable form.
 - [Method-docs layout](../../.agents/skills/method-docs/references/layout.md)
   defines the default paths and record relationships.

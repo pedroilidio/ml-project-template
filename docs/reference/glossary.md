@@ -64,7 +64,7 @@ when a version is `finalized`.
 
 ## Version lifecycle
 
-A version's `state` is one of:
+A version's `state` is one of (see [Change versions](../guide/versions.md)):
 
 | From | Allowed next |
 | --- | --- |

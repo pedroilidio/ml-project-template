@@ -29,12 +29,13 @@ A fresh reviewer checks the change. Illustrative findings:
 
 The author resolves both and records the changes under `### Author response`.
 The review summary in the change frontmatter records the reviewer, verdict,
-and date. The user then approves the change.
+and date. The user then approves the change. The approved content is recorded as
+version `v1`.
 
 ## 3. Implement the method
 
 The method code is changed to support group-aware split construction. The
-approved change and its experiment briefs remain frozen. If implementation
+approved version and its experiment briefs remain frozen. If implementation
 showed that the method itself had to change, the workflow would stop and propose
 a new candidate version; a new primary claim or decision would require a new
 change.
@@ -65,12 +66,23 @@ result is not shown here; it would come from the actual run.
 The change report links the experiment, its manifest, and curated assets. A
 fresh reviewer performs the finalization review. An illustrative finding is that
 a claim statement is stronger than the evidence supports; the author revises the
-wording and records the response. The user finalizes the change.
+wording and records the response. The user finalizes the change version `v1`.
 
 At finalization, the current method view is synchronized:
 `description.md`, `literature_positioning.md`, and `results.md` change together
-with `current_change`. Claim evidence in `motivation.md` was already updating
+with `current_change` and `current_version`. Claim evidence in `motivation.md` was already updating
 as experiments were analysed.
+
+## 6. A version iteration
+
+Suppose later work shows that the group-aware split needs a different grouping
+rule. The contribution is unchanged, so `example-change` stays the same change;
+it gets a candidate version `v2`. The author updates `change.md`, commits the
+candidate, records `v2` in `versions.yaml` with `change_class: method`, and runs
+the independent review again. The method's `current_change`/`current_version`
+remain on the finalized `v1` until `v2` is finalized, and the results from `v1`
+stay attached to `v1`. A changed primary claim, estimand, or primary comparison
+would instead start a new change.
 
 ## What to notice
 
@@ -80,7 +92,8 @@ as experiments were analysed.
 - The confirmatory analysis is reviewed before execution; later analysis is
   exploratory unless it belongs to a new approved design.
 - The current method view is a finalization snapshot; claims are a live evidence
-  register.
+  register. Formal versions are Git commits indexed by `versions.yaml`; no
+  per-version files are created.
 
 See the [workflow](workflow.md), [reviews](reviews.md),
 [glossary](../reference/glossary.md), and

@@ -14,6 +14,8 @@ workflow and research records, see the [documentation map](../README.md).
    hosted-server compatibility notes.
 4. [Tuning and plotting](tuning-and-plotting.md) — custom tuning objectives and
    declarative figures and tables.
+5. [Method-docs tooling](method-docs.md) — read, scaffold, version, edit, and
+   validate the workflow records.
 
 ## Full repository layout
 

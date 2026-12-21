@@ -24,6 +24,8 @@ operating details of the template:
   hosted-server compatibility notes.
 - [Tuning and plotting](usage/tuning-and-plotting.md) — custom tuning objectives and
   declarative figures and tables.
+- [Method-docs tooling](usage/method-docs.md) — read, scaffold, version, edit, and
+  validate workflow records.
 
 The rest of this page maps the method workflow and its records.
 
@@ -36,23 +38,28 @@ Recommended reading order:
 
 1. [How a method change moves](guide/workflow.md) — the workflow overview.
 2. [Reviews and gates](guide/reviews.md) — independent reviews and user approval.
-3. [Worked example](guide/worked-example.md) — the workflow on one illustrative
+3. [Change versions](guide/versions.md) — versions, review layers, and version
+   evidence.
+4. [Lazy reading and section edits](guide/reading-and-editing.md) — summaries,
+   navigation handles, and safe edits.
+5. [Worked example](guide/worked-example.md) — the workflow on one illustrative
    change.
-4. [Positioning and borrowed practices](guide/positioning.md) — why the workflow
+6. [Positioning and borrowed practices](guide/positioning.md) — why the workflow
    looks as it does, what it borrows, and what it deliberately does not do.
-5. [Glossary and statuses](reference/glossary.md) — terms and lifecycle rules;
+7. [Glossary and statuses](reference/glossary.md) — terms and lifecycle rules;
    exact [status values](reference/status-values.md).
-6. [Records and data model](reference/records.md) — what the workflow writes.
-7. [Skills and ownership](reference/skills.md) — which skill owns which part.
-8. [Record field reference](reference/record-fields.md) — exact fields, generated
+8. [Records and data model](reference/records.md) — what the workflow writes.
+9. [Skills and ownership](reference/skills.md) — which skill owns which part.
+10. [Record field reference](reference/record-fields.md) — exact fields, generated
    from the typed models. The machine-readable form is
    [record-schema.json](reference/record-schema.json).
-9. The project records: [project context](project_context.md), the
+11. The project records: [project context](project_context.md), the
    [method index](methods/README.md), and the
    [benchmark example](examples/benchmark.md).
 
-Stop at any level. The first two pages explain the workflow; the reference pages
-are for looking up details; the records are the evidence.
+Stop at any level. The first four pages introduce the workflow, reviews,
+versions, and the lazy tooling; the reference pages are for looking up details;
+the records are the evidence.
 
 ## Documentation map
 
@@ -60,6 +67,8 @@ are for looking up details; the records are the evidence.
 | --- | --- | --- |
 | Guide | Why the workflow exists and what happens at each stage. | [Workflow](guide/workflow.md) |
 | Guide | Who reviews, who approves, and how findings are recorded. | [Reviews and gates](guide/reviews.md) |
+| Guide | How versions, peer checks, and review rounds work. | [Change versions](guide/versions.md) |
+| Guide | How to read sections lazily and append safely. | [Reading and editing](guide/reading-and-editing.md) |
 | Guide | The workflow applied to one illustrative change. | [Worked example](guide/worked-example.md) |
 | Guide | Why the workflow looks as it does, what it borrows, and what it does not do. | [Positioning and borrowed practices](guide/positioning.md) |
 | Reference | Terms, statuses, and allowed transitions. | [Glossary](reference/glossary.md) |

@@ -32,6 +32,10 @@ understand the work. See [Positioning and borrowed practices](positioning.md).
 The user remains the approver at every user gate. Reviews are independent and
 advisory.
 
+The detailed version lifecycle and review layers are in
+[Change versions](versions.md). The lazy reader and section-edit tools are in
+[Reading and editing](reading-and-editing.md).
+
 ## Versions and review cadence
 
 **Method → change → version is not a strict folder hierarchy.** A method is the
@@ -179,6 +183,10 @@ run authorizations. The following outcomes complete the picture:
 
 - [Reviews and gates](reviews.md) explains the four review checkpoints and the
   three user gates.
+- [Change versions](versions.md) explains formal snapshots, peer checks, review
+  rounds, and finalization evidence.
+- [Reading and editing](reading-and-editing.md) explains section summaries,
+  navigation handles, and safe edits.
 - [Records and data model](../reference/records.md) shows what gets written and
   how the records relate.
 - [Skills and ownership](../reference/skills.md) maps each artifact to the skill
