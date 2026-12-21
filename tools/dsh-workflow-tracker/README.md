@@ -60,6 +60,8 @@ repository instead of the configured default. This works for the configured
 repository and for a registered DSH workspace. A Session whose directory is not
 registered cannot be represented by the page's workspace selector; the tab
 keeps working and the full-page control explains why it cannot open it.
+When the right sidebar is fullscreen, opening the full page closes it so the
+page is visible; a docked sidebar stays in place.
 
 ## Install
 
@@ -134,6 +136,13 @@ conversation card is shown once per workflow state per session below the latest
 completed answer; **Not now** hides that state while the tab remains available.
 Implemented and finalized changes, later gates, experiment records, and source
 history remain in the full Method workflows page.
+
+The plugin's Node page smoke test renders the full page with a loaded method
+view and source links:
+
+```bash
+node --test tools/dsh-workflow-tracker/tests/page-render.test.mjs
+```
 
 ## Remove
 

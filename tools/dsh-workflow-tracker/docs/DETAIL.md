@@ -104,7 +104,9 @@ opens the same repository; the page's selector then reflects that choice. This
 handoff covers the configured repository and registered DSH workspaces. A
 Session whose directory is not registered cannot be represented by the page's
 workspace selector; the tab keeps working and the full-page control explains
-why it cannot open it. The page selection is not saved across page reloads.
+why it cannot open it. When the right sidebar is fullscreen, the full-page
+control closes it so the page is visible; a docked sidebar stays in place. The
+page selection is not saved across page reloads.
 
 This version does not show DSH workflow runs, Git history, or infer gate
 readiness from an advisory peer check. It shows gate readiness only from the

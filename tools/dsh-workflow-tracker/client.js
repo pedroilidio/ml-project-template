@@ -1671,7 +1671,6 @@ window.__ModuleLoader__.load({
       return h(
         'button',
         {
-          key: options.key,
           type: 'button',
           className: cx('mlwt-source-link', className),
           title: t('file.open', { path }),
@@ -5649,12 +5648,17 @@ window.__ModuleLoader__.load({
           return
         }
         try {
-          openFull(data?.workspaceId ?? null)
+          openFull(data?.workspaceId ?? null, tabInfo?.sidebar?.fullscreen === true)
           setOpenError(null)
         } catch {
           setOpenError('Could not open the full Method workflows page.')
         }
-      }, [openFull, data?.pageRepository, data?.workspaceId])
+      }, [
+        openFull,
+        tabInfo?.sidebar?.fullscreen,
+        data?.pageRepository,
+        data?.workspaceId,
+      ])
 
       const selectMode = (next) => {
         setMode(next)
@@ -6071,9 +6075,10 @@ window.__ModuleLoader__.load({
               locale: NS,
               inject: (sessionId) => ({
                 sessionId,
-                openFull: (workspaceId) => {
+                openFull: (workspaceId, closeSidebar = false) => {
                   chatRequestWorkspace(workspaceId)
                   ctx.layout.selectPanel(PANEL_ID)
+                  if (closeSidebar) ctx.layout.closeRightbar()
                 },
                 openFile: (path) => {
                   ctx.sidebarRight.openResource(chatFileAddress(sessionId, path))
