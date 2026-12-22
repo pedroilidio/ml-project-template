@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Method workflow tracker",
-    "description": "Shows method changes and experiments in a read-only page, plus a session-scoped Workflow tab and chat update card for versioned changes awaiting approval or implementation.",
+    "description": "A Work-first method workflow inspector with Work, Decisions, Focus, and Methods, plus a session-scoped Workflow tab and chat update card; user gate, design-loop, finalization, and terminal close decisions use the bound conversation.",
     "detail": "docs/DETAIL.md"
-  }
+  },
+  "page.description": "A Work-first explorer of method changes, reviews, experiments, and records in this repository."
 }

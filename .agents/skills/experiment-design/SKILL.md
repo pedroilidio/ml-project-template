@@ -48,7 +48,10 @@ approved and implemented.
   record links the produced assets and manifest.
 - Iterate with the user. The experiment becomes `approved` only when the user
   explicitly ends the design loop. That decision approves the design only;
-  implementation and execution require separate user requests.
+  implementation and execution require separate user requests. The user can
+  record this decision through the DSH Workflow page or the user-only
+  `method-docs transition approve-design` command; agents must not record it on
+  their own.
 - Before asking the user to end the design loop, start a fresh reviewer with the
   `method-review` skill. Give it the experiment record, the implemented method
   code, tests, planned commands, and relevant literature. Use the

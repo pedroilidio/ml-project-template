@@ -1,8 +1,8 @@
 {
   "name": "@local/mlproject-workflow-tracker",
-  "version": "0.5.0",
+  "version": "0.10.0",
   "private": true,
-  "description": "Read-only method-change inspector with session-scoped workflow views in DSH chat.",
+  "description": "Work-first method workflow inspector with session-bound first-gate approval actions and a Workflow tab/chat card.",
   "type": "module",
   "scripts": {
     "test": "node --test tests"

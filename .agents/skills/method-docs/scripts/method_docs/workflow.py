@@ -83,9 +83,35 @@ def _change_entries(
             if report_document is not None
             else None
         )
+        manifest = index.version_manifests.get(change.id)
+        version_entries = (
+            {version.id: version for version in manifest.manifest.versions}
+            if manifest is not None
+            else {}
+        )
+        versions = []
+        for version in entry["versions"]:
+            version_entry = version_entries.get(version["id"])
+            versions.append(
+                {
+                    **version,
+                    "evidence": (
+                        list(version_entry.evidence)
+                        if version_entry is not None
+                        else []
+                    ),
+                    "evidence_waiver": (
+                        version_entry.evidence_waiver
+                        if version_entry is not None
+                        else None
+                    ),
+                }
+            )
         entries.append(
             {
                 **entry,
+                "versions": versions,
+                "report_version": report.version if report is not None else None,
                 "title": change.title,
                 "created": change.created.isoformat(),
                 "status_history": _history(change.status_history),

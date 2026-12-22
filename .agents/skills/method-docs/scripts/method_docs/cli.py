@@ -31,6 +31,15 @@ from .packet import build_packet, packet_prompt, resolve_packet_target
 from .recency import recent_changes, render_recent_changes
 from .scaffold import create_change, create_experiment
 from .schema import render_schema, render_schema_json
+from .transitions import (
+    TransitionError,
+    approve_change,
+    approve_design,
+    defer_change,
+    finalize_change,
+    reject_change,
+    render_transition_receipt,
+)
 from .versioning import (
     candidate_entry,
     render_version_manifest,
@@ -502,6 +511,60 @@ def _outline(args: argparse.Namespace) -> int:
     return 0
 
 
+def _transition(args: argparse.Namespace) -> int:
+    try:
+        if args.transition_kind == "approve":
+            receipt = approve_change(
+                args.repo_root,
+                args.change,
+                version_id=args.version,
+                note=args.note,
+                dry_run=args.dry_run,
+            )
+        elif args.transition_kind == "reject":
+            receipt = reject_change(
+                args.repo_root,
+                args.change,
+                version_id=args.version,
+                note=args.note,
+                dry_run=args.dry_run,
+            )
+        elif args.transition_kind == "defer":
+            receipt = defer_change(
+                args.repo_root,
+                args.change,
+                version_id=args.version,
+                note=args.note,
+                dry_run=args.dry_run,
+            )
+        elif args.transition_kind == "approve-design":
+            receipt = approve_design(
+                args.repo_root,
+                args.experiment,
+                note=args.note,
+                dry_run=args.dry_run,
+            )
+        elif args.transition_kind == "finalize":
+            receipt = finalize_change(
+                args.repo_root,
+                args.change,
+                version_id=args.version,
+                note=args.note,
+                evidence_waiver=args.evidence_waiver,
+                dry_run=args.dry_run,
+            )
+        else:
+            raise ValueError(f"unknown transition {args.transition_kind!r}")
+    except (DocumentationError, TransitionError, OSError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(receipt, indent=2, ensure_ascii=False))
+    else:
+        print(render_transition_receipt(receipt), end="")
+    return 0
+
+
 def _show(args: argparse.Namespace) -> int:
     try:
         path = _path(args.repo_root, args.path)
@@ -792,6 +855,98 @@ def build_parser() -> argparse.ArgumentParser:
     version_diff.add_argument("to_version", metavar="TO", help="newer version id")
     version_diff.add_argument("--json", action="store_true", help="emit JSON")
     version_diff.set_defaults(handler=_version_diff)
+
+    transition = subparsers.add_parser(
+        "transition",
+        help="record a validated user decision on a change",
+    )
+    transition_sub = transition.add_subparsers(dest="transition_kind", required=True)
+
+    approve = transition_sub.add_parser(
+        "approve",
+        help="record the user's first-gate approval of a proposed change",
+    )
+    approve.add_argument("--change", required=True, help="change id")
+    approve.add_argument("--version", help="active version id; checked against the manifest")
+    approve.add_argument("--note", help="status-history note; defaults to the DSH gate note")
+    approve.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate and show the plan without writing records",
+    )
+    approve.add_argument("--json", action="store_true", help="emit JSON")
+    approve.set_defaults(handler=_transition)
+
+    for action, description in (
+        ("reject", "reject a change"),
+        ("defer", "defer a change"),
+    ):
+        close = transition_sub.add_parser(
+            action,
+            help=f"record the user's terminal decision to {description}",
+        )
+        close.add_argument("--change", required=True, help="change id")
+        close.add_argument(
+            "--version",
+            help="active version id; checked against the manifest",
+        )
+        close.add_argument(
+            "--note",
+            required=True,
+            help="required status-history reason for the terminal decision",
+        )
+        close.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="validate and show the plan without writing records",
+        )
+        close.add_argument("--json", action="store_true", help="emit JSON")
+        close.set_defaults(handler=_transition)
+
+    design = transition_sub.add_parser(
+        "approve-design",
+        help="record the user's decision to end an experiment design loop",
+    )
+    design.add_argument("--experiment", required=True, help="experiment id")
+    design.add_argument(
+        "--note",
+        help="status-history note; defaults to the DSH design-gate note",
+    )
+    design.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate and show the plan without writing records",
+    )
+    design.add_argument("--json", action="store_true", help="emit JSON")
+    design.set_defaults(handler=_transition)
+
+    finalize = transition_sub.add_parser(
+        "finalize",
+        help="record the user's finalization of an implemented change",
+    )
+    finalize.add_argument("--change", required=True, help="change id")
+    finalize.add_argument(
+        "--version",
+        help="active version id; checked against the manifest",
+    )
+    finalize.add_argument(
+        "--note",
+        help="status-history note; defaults to the DSH finalization note",
+    )
+    finalize.add_argument(
+        "--evidence-waiver",
+        help=(
+            "required user waiver when a method/design/analysis finalization has "
+            "no analysed experiment evidence"
+        ),
+    )
+    finalize.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate and show the plan without writing records",
+    )
+    finalize.add_argument("--json", action="store_true", help="emit JSON")
+    finalize.set_defaults(handler=_transition)
 
     new = subparsers.add_parser("new", help="create an empty change or experiment shell")
     new_sub = new.add_subparsers(dest="new_kind", required=True)

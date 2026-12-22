@@ -140,9 +140,63 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py edit append <path> 
   failure. It never changes statuses, reviews, gates, or frozen commits.
 - `recent` is Git-derived; there is no manual `last_changed` field.
 
-These commands do not set statuses, approve gates, or replace the workflow
-skills. Only the explicit `version record`, `edit append`, and `new` commands
-write.
+These read-only views do not set statuses or approve gates. The explicit write
+commands are `version record`, `edit append`, `new`, and the user-only
+`transition` commands described below; none replaces the workflow skills or the
+approval gates.
+
+## User decision transitions
+
+The user's first-gate approval, design-loop end, finalization, and terminal
+reject/defer decisions can be recorded through the validated transition writer:
+
+```bash
+python .agents/skills/method-docs/scripts/method_docs_cli.py transition approve \
+  --change <change-id> [--version <version-id>] --json
+python .agents/skills/method-docs/scripts/method_docs_cli.py transition reject \
+  --change <change-id> --note "<reason>" [--version <version-id>] --json
+python .agents/skills/method-docs/scripts/method_docs_cli.py transition defer \
+  --change <change-id> --note "<reason>" [--version <version-id>] --json
+python .agents/skills/method-docs/scripts/method_docs_cli.py transition approve-design \
+  --experiment <experiment-id> [--note "<reason>"] --json
+python .agents/skills/method-docs/scripts/method_docs_cli.py transition finalize \
+  --change <change-id> [--version <version-id>] [--note "<reason>"] \
+  [--evidence-waiver "<reason>"] --json
+```
+
+- The change must be `proposed`, the active version must be a formal
+  `candidate`, the change's pre-approval review summary must be ready, and the
+  latest version-scoped pre-approval review must be ready when recorded. A
+  method, design, or analysis version must have one.
+- It appends the approval to `status_history`, sets the change to `approved`,
+  sets the active version to `approved`, and records `approved_at` together. It
+  validates the documentation tree and rolls back both files on failure. A
+  repeat is an idempotent no-op; `--dry-run` plans without writing.
+- It does not record an independent review, change the current method view, or
+  write implementation, design, code, or finalization gates.
+- `reject` and `defer` close a `proposed`, `approved`, or `implemented` change
+  terminally. They require a non-empty reason in the status history. When a
+  version manifest exists, the active version takes the same terminal state; an
+  unversioned proposal closes without a manifest. They never change the current
+  method view, and a later attempt requires a new version or change.
+- `approve-design` ends a `designing` experiment's design loop and sets it to
+  `approved`. The experiment's `design_review` summary must be ready, and the
+  linked change must be `implemented` or `finalized`; a versioned change's
+  tested version must be valid. It writes only the experiment record and approves
+  the design only; implementation and execution require separate user requests.
+- `finalize` moves an `implemented` change and its active version to
+  `finalized`, records `finalized_at`, sets `current_change`/`current_version` on
+  every affected method unit, and records an evidence waiver when supplied. For
+  method, design, and analysis versions, the change report's
+  `finalization_review` must be ready and name the active version, and the
+  version must have analysed evidence or a waiver. Implementation and
+  presentation versions require a ready code review. The current-view prose
+  synchronization is a follow-up agent step; the gate transition does not infer
+  or rewrite that prose.
+- These are user decisions. The DSH Workflow surfaces call the transitions
+  through an owner-authenticated host route; agents and skills must not invoke
+  them to approve, close, or finalize their own change. The user can run them
+  manually when that is the explicit decision.
 
 ## Scaffolding
 

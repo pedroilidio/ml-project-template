@@ -106,8 +106,11 @@ method-unit, motivation, literature-positioning, and results templates.
 - A method unit's `current_change` and `current_version` must name a finalized
   version that includes that method. A new candidate does not move the view.
 - At finalization, synchronize `description.md`, `literature_positioning.md`,
-  `results.md`, `current_change`, and `current_version` together. Do not update the current
-  description or positioning during the active change.
+  `results.md`, `current_change`, and `current_version` together. Do not update the
+  current description or positioning during the active change. When the user
+  finalizes through the DSH Workflow gate, the transition sets the pointers and
+  the agent is asked to synchronize the prose immediately afterward; the sync is
+  still required before reporting finalization complete.
 - Claim status and evidence update when experiments are analysed; they are not
   frozen with the current view.
 - `current_change` does not create a new claim register; the method motivation
@@ -146,11 +149,16 @@ benchmark/data, or application contribution.
   the user approves it.
 - The method change must be implemented before detailed experiment design begins.
 - Finalization is an explicit user decision. Only then update the current method
-  view and set `current_change`.
+  view and set `current_change`; the DSH Workflow finalization gate or the
+  user-only `method-docs transition finalize` command records the decision,
+  version state, and pointers.
 - A change may move to `rejected` or `deferred` from `proposed`, `approved`, or
   `implemented`; those states are terminal. A later attempt is a new version if
   the change identity is unchanged, or a new change if the primary claim/decision
-  changes.
+  changes. The user can record either terminal decision through the DSH Workflow
+  gate or the user-only `method-docs transition reject|defer` command with a
+  required reason. The active version is closed with the change; the current
+  method view is never changed.
 - Rejected or deferred changes remain in the history and never update the
   current method view.
 - After approval, treat the change proposal and experiment briefs as frozen.
@@ -171,6 +179,24 @@ benchmark/data, or application contribution.
   finding. The review also checks new or retired claims. Rerun the review if the
   changes are substantial.
 - Only after the review and responses are complete, ask the user to approve.
+- A first-gate approval can be recorded through the DSH Workflow approval
+  action or the user-only `method-docs transition approve` command. Do not run
+  that approval transition yourself; the independent review and the user's
+  explicit decision remain separate. The transition validates the review
+  prerequisites and writes only the approval status/history and active version
+  state.
+- A terminal rejection or deferral is also a user decision. Do not run the
+  `transition reject|defer` commands on your own; the user's explicit decision
+  and required reason belong in the record. The transition writes the status
+  history and, when present, the active version's terminal state; it never
+  changes the current method view.
+- The design-loop and finalization gates can also be recorded through the DSH
+  Workflow page or the user-only `transition approve-design` and
+  `transition finalize` commands. Do not invoke those commands yourself. The
+  design gate requires a ready design review and approves the experiment design
+  only. The finalization gate requires the review/evidence preconditions and
+  sets the change, version, and current-view pointers; the current-view prose
+  follows as a separate agent sync step.
 - Before asking the user to finalize a change, run a fresh review and record
   its summary in the change report's `finalization_review`, with findings under
   `## Finalization review`. Check the report, claims, evidence, current method

@@ -169,6 +169,8 @@ def test_workflow_view_exposes_version_reviews(tmp_path: Path, capsys) -> None:
                 },
             ],
             "active": True,
+            "evidence": ["exp-example"],
+            "evidence_waiver": None,
         },
         {
             "id": "v2",
@@ -189,6 +191,8 @@ def test_workflow_view_exposes_version_reviews(tmp_path: Path, capsys) -> None:
                 },
             ],
             "active": False,
+            "evidence": [],
+            "evidence_waiver": None,
         },
     ]
 

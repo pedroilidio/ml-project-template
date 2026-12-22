@@ -1,4 +1,4 @@
-/** Host half of the read-only workflow tracker bundle. */
+/** Host half of the workflow tracker bundle. */
 
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -12,12 +12,15 @@ const execFileAsync = promisify(execFile)
 const STATUS_ROUTE = '/api/mlproject-workflows/status'
 const SOURCE_ROUTE = '/api/mlproject-workflows/source'
 const WORKSPACES_ROUTE = '/api/mlproject-workflows/workspaces'
+const TRANSITIONS_ROUTE = '/api/mlproject-workflows/transitions'
 const CLI_PATH = '.agents/skills/method-docs/scripts/method_docs_cli.py'
 const READER_TIMEOUT_MS = 20_000
 const READER_MAX_BUFFER = 4 * 1024 * 1024
+const TRANSITION_BODY_MAX = 16 * 1024
 const SOURCE_PATH_MAX = 4_096
 const WORKSPACE_ID_MAX = 256
 const SESSION_ID_MAX = 256
+const IDENTIFIER_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 
 export const inject = ['webServer']
 
@@ -59,7 +62,7 @@ export const Config = z.object({
   python: z
     .string()
     .description(
-      'Python interpreter for the reader. Leave blank to use each repository\'s .venv interpreter.',
+      'Python interpreter for the workflow reader and workflow decision transition. Leave blank to use each repository\'s .venv interpreter.',
     ),
 })
 
@@ -265,6 +268,216 @@ async function readSource(reader, sourcePath) {
   }
 }
 
+/**
+ * Run a guarded user-decision transition through the same CLI that owns
+ * validation and writes. The reader route remains read-only; this route is the
+ * only host path that mutates workflow records.
+ */
+async function runTransition({ repoRoot, python, cliPath }, transition) {
+  if (!existsSync(cliPath)) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'transition-unavailable',
+      message: `The method-docs CLI was not found at ${CLI_PATH}.`,
+    }
+  }
+  if (isAbsolute(python) && !existsSync(python)) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'transition-unavailable',
+      message: `The configured Python interpreter was not found: ${python}`,
+    }
+  }
+  const args = [
+    cliPath,
+    '--repo-root',
+    repoRoot,
+    'transition',
+    transition.action,
+  ]
+  if (transition.action === 'approve-design') {
+    args.push('--experiment', transition.experiment)
+  } else {
+    args.push('--change', transition.change)
+    if (transition.version !== undefined) {
+      args.push('--version', transition.version)
+    }
+  }
+  if (typeof transition.note === 'string' && transition.note !== '') {
+    args.push('--note', transition.note)
+  }
+  if (
+    transition.action === 'finalize' &&
+    typeof transition.evidence_waiver === 'string' &&
+    transition.evidence_waiver !== ''
+  ) {
+    args.push('--evidence-waiver', transition.evidence_waiver)
+  }
+  args.push('--json')
+
+  try {
+    const result = await execFileAsync(python, args, {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      timeout: READER_TIMEOUT_MS,
+      maxBuffer: READER_MAX_BUFFER,
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+    })
+    return { ok: true, stdout: result.stdout }
+  } catch (error) {
+    if (error?.killed || error?.signal) {
+      return {
+        ok: false,
+        status: 504,
+        code: 'transition-timeout',
+        message: 'The workflow transition did not finish in time.',
+      }
+    }
+    if (error?.code === 2) {
+      return {
+        ok: false,
+        status: 422,
+        code: 'transition-rejected',
+        message: textOf(error) || 'The workflow transition was rejected.',
+      }
+    }
+    if (error?.code === 'ENOENT') {
+      return {
+        ok: false,
+        status: 503,
+        code: 'transition-unavailable',
+        message: `The configured Python interpreter could not be started: ${python}`,
+      }
+    }
+    return {
+      ok: false,
+      status: 503,
+      code: 'transition-failed',
+      message:
+        typeof error?.code === 'number'
+          ? `The workflow transition stopped unexpectedly (exit ${error.code}).`
+          : 'The workflow transition could not be started.',
+    }
+  }
+}
+
+function sendNodeJson(response, status, payload, headers = {}) {
+  response.statusCode = status
+  response.setHeader('content-type', 'application/json; charset=utf-8')
+  response.setHeader('cache-control', 'no-store')
+  response.setHeader('x-content-type-options', 'nosniff')
+  for (const [name, value] of Object.entries(headers)) {
+    response.setHeader(name, value)
+  }
+  response.end(JSON.stringify(payload))
+}
+
+function sendNodeFailure(response, status, code, message) {
+  sendNodeJson(response, status, { error: { code, message } })
+}
+
+function sendNodeMethodNotAllowed(response, allow) {
+  response.statusCode = 405
+  response.setHeader('allow', allow)
+  response.end()
+}
+
+async function readTransitionBody(request) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of request) {
+    size += chunk.length
+    if (size > TRANSITION_BODY_MAX) {
+      request.resume()
+      return null
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks, size).toString('utf8')
+}
+
+function parseTransitionBody(text) {
+  let body
+  try {
+    body = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return null
+  if (
+    Object.keys(body).some(
+      (key) => !['action', 'change', 'version', 'note', 'experiment', 'evidence_waiver'].includes(key),
+    )
+  ) {
+    return null
+  }
+  const actions = ['approve', 'reject', 'defer', 'approve-design', 'finalize']
+  if (!actions.includes(body.action)) return null
+  const rawVersion = body.version
+  if (rawVersion !== undefined && rawVersion !== null && typeof rawVersion !== 'string') {
+    return null
+  }
+  const rawNote = body.note
+  if (rawNote !== undefined && rawNote !== null && typeof rawNote !== 'string') {
+    return null
+  }
+  const rawExperiment = body.experiment
+  if (rawExperiment !== undefined && rawExperiment !== null && typeof rawExperiment !== 'string') {
+    return null
+  }
+  const rawWaiver = body.evidence_waiver
+  if (rawWaiver !== undefined && rawWaiver !== null && typeof rawWaiver !== 'string') {
+    return null
+  }
+  const note = typeof rawNote === 'string' ? rawNote.trim() : ''
+  if (note.length > 2000) return null
+  const waiver = typeof rawWaiver === 'string' ? rawWaiver.trim() : ''
+  if (waiver.length > 2000) return null
+  // Reject, defer, and finalization are change-scoped.
+  if (body.action !== 'approve-design') {
+    if (typeof body.change !== 'string' || !IDENTIFIER_PATTERN.test(body.change)) return null
+    if (rawExperiment !== undefined && rawExperiment !== null) return null
+  }
+  if (rawVersion !== undefined && rawVersion !== null) {
+    if (body.action === 'approve-design') return null
+    if (!IDENTIFIER_PATTERN.test(rawVersion)) return null
+  }
+  if (waiver !== '' && body.action !== 'finalize') return null
+  if (body.action === 'reject' || body.action === 'defer') {
+    if (note === '') return null
+  }
+  if (body.action === 'approve-design') {
+    if (body.change !== undefined && body.change !== null) return null
+    if (typeof rawExperiment !== 'string' || !IDENTIFIER_PATTERN.test(rawExperiment)) {
+      return null
+    }
+    return {
+      action: 'approve-design',
+      experiment: rawExperiment,
+      ...(note !== '' ? { note } : {}),
+    }
+  }
+  return {
+    action: body.action,
+    change: body.change,
+    ...(typeof rawVersion === 'string' ? { version: rawVersion } : {}),
+    ...(note !== '' ? { note } : {}),
+    ...(waiver !== '' ? { evidence_waiver: waiver } : {}),
+  }
+}
+
+async function queryFailure(response, selected) {
+  let payload
+  try {
+    payload = await selected.response.json()
+  } catch {
+    payload = { error: { code: 'invalid-request', message: 'The request was invalid.' } }
+  }
+  sendNodeJson(response, selected.response.status, payload)
+}
+
 function methodNotAllowed() {
   return new Response(JSON.stringify({ error: { code: 'method-not-allowed' } }), {
     status: 405,
@@ -337,7 +550,8 @@ function readerForWorkspace(config, workspaceId, getWorkspaceRegistry) {
 /**
  * Resolve the repository behind a Session. Workspace membership covers cold and
  * live Sessions; the live header's cwd is the fallback for an Ungrouped
- * Session. Neither path authorizes a write: this remains a reader.
+ * Session. These routes remain readers; the guarded transition route is the
+ * only writer.
  */
 async function readerForSession(
   config,
@@ -454,13 +668,18 @@ function statusRoute({ config, defaultReader, getWorkspaceRegistry, getSessions 
   }
 }
 
-function sourceRoute({ config, defaultReader, getWorkspaceRegistry }) {
+function sourceRoute({
+  config,
+  defaultReader,
+  getWorkspaceRegistry,
+  getSessions,
+}) {
   return {
     kind: 'exact',
     path: SOURCE_ROUTE,
     auth: 'required',
-    resource(request) {
-      if (request.method !== 'GET') return Promise.resolve(methodNotAllowed())
+    async resource(request) {
+      if (request.method !== 'GET') return methodNotAllowed()
       const values = new URL(request.url).searchParams.getAll('path')
       if (
         values.length !== 1 ||
@@ -468,16 +687,33 @@ function sourceRoute({ config, defaultReader, getWorkspaceRegistry }) {
         values[0].length > SOURCE_PATH_MAX ||
         values[0].includes('\0')
       ) {
-        return Promise.resolve(
-          failure(
-            400,
-            'invalid-source-request',
-            'A single repository-relative source path is required.',
-          ),
+        return failure(
+          400,
+          'invalid-source-request',
+          'A single repository-relative source path is required.',
         )
       }
       const selected = workspaceQueryOf(request)
-      if (!selected.ok) return Promise.resolve(selected.response)
+      if (!selected.ok) return selected.response
+      const selectedSession = sessionQueryOf(request)
+      if (!selectedSession.ok) return selectedSession.response
+      if (selected.workspaceId !== null && selectedSession.sessionId !== null) {
+        return failure(
+          400,
+          'invalid-source-selection',
+          'Select either a workspace or a session, not both.',
+        )
+      }
+      if (selectedSession.sessionId !== null) {
+        const resolved = await readerForSession(
+          config,
+          selectedSession.sessionId,
+          getWorkspaceRegistry,
+          getSessions,
+        )
+        if (!resolved.ok) return readerFailure(resolved)
+        return readSource(resolved.reader, values[0])
+      }
       if (selected.workspaceId === null) {
         return readSource(defaultReader, values[0])
       }
@@ -486,8 +722,154 @@ function sourceRoute({ config, defaultReader, getWorkspaceRegistry }) {
         selected.workspaceId,
         getWorkspaceRegistry,
       )
-      if (!resolved.ok) return Promise.resolve(readerFailure(resolved))
+      if (!resolved.ok) return readerFailure(resolved)
       return readSource(resolved.reader, values[0])
+    },
+  }
+}
+
+function transitionsRoute({
+  config,
+  defaultReader,
+  getWorkspaceRegistry,
+  getSessions,
+}) {
+  return {
+    kind: 'exact',
+    path: TRANSITIONS_ROUTE,
+    auth: 'required',
+    async handler(request, response, peer) {
+      if (peer?.principal?.kind !== 'owner') {
+        sendNodeFailure(
+          response,
+          403,
+          'forbidden',
+          'Only the DSH owner can record a workflow decision.',
+        )
+        return
+      }
+      if (request.method !== 'POST') {
+        sendNodeMethodNotAllowed(response, 'POST')
+        return
+      }
+      const mediaType = String(request.headers['content-type'] ?? '')
+        .split(';', 1)[0]
+        .trim()
+        .toLowerCase()
+      if (mediaType !== 'application/json') {
+        sendNodeFailure(
+          response,
+          415,
+          'unsupported-media-type',
+          'The transition request must use application/json.',
+        )
+        return
+      }
+      let bodyText
+      try {
+        bodyText = await readTransitionBody(request)
+      } catch {
+        sendNodeFailure(
+          response,
+          400,
+          'invalid-transition-request',
+          'The transition request body could not be read.',
+        )
+        return
+      }
+      if (bodyText === null) {
+        sendNodeFailure(
+          response,
+          413,
+          'payload-too-large',
+          'The transition request body is too large.',
+        )
+        return
+      }
+      const transition = parseTransitionBody(bodyText)
+      if (transition === null) {
+        sendNodeFailure(
+          response,
+          400,
+          'invalid-transition-request',
+          'A JSON body with a valid workflow action and its required change or experiment id is required.',
+        )
+        return
+      }
+
+      const requestUrl = new URL(String(request.url), 'http://localhost')
+      const queryRequest = { url: requestUrl.href }
+      const selected = workspaceQueryOf(queryRequest)
+      if (!selected.ok) {
+        await queryFailure(response, selected)
+        return
+      }
+      const selectedSession = sessionQueryOf(queryRequest)
+      if (!selectedSession.ok) {
+        await queryFailure(response, selectedSession)
+        return
+      }
+      if (selected.workspaceId !== null && selectedSession.sessionId !== null) {
+        sendNodeFailure(
+          response,
+          400,
+          'invalid-transition-selection',
+          'Select either a workspace or a session, not both.',
+        )
+        return
+      }
+
+      let reader = defaultReader
+      if (selectedSession.sessionId !== null) {
+        const resolved = await readerForSession(
+          config,
+          selectedSession.sessionId,
+          getWorkspaceRegistry,
+          getSessions,
+        )
+        if (!resolved.ok) {
+          sendNodeFailure(response, resolved.status, resolved.code, resolved.message)
+          return
+        }
+        reader = resolved.reader
+      } else if (selected.workspaceId !== null) {
+        const resolved = readerForWorkspace(
+          config,
+          selected.workspaceId,
+          getWorkspaceRegistry,
+        )
+        if (!resolved.ok) {
+          sendNodeFailure(response, resolved.status, resolved.code, resolved.message)
+          return
+        }
+        reader = resolved.reader
+      }
+
+      const result = await runTransition(reader, transition)
+      if (!result.ok) {
+        sendNodeFailure(response, result.status, result.code, result.message)
+        return
+      }
+      let receipt
+      try {
+        receipt = JSON.parse(result.stdout)
+        if (
+          receipt === null ||
+          typeof receipt !== 'object' ||
+          receipt.action !== transition.action
+        ) {
+          throw new TypeError('unexpected transition result')
+        }
+      } catch {
+        sendNodeFailure(
+          response,
+          502,
+          'invalid-transition-output',
+          'The workflow transition returned an unreadable response.',
+        )
+        return
+      }
+      sendNodeJson(response, 200, { transition: receipt })
     },
   }
 }
@@ -552,5 +934,9 @@ export function apply(ctx, config = {}) {
   ctx.effect(
     () => ctx.webServer.register(workspacesRoute(routeContext)),
     'mlproject-workflows: workspaces route',
+  )
+  ctx.effect(
+    () => ctx.webServer.register(transitionsRoute(routeContext)),
+    'mlproject-workflows: transitions route',
   )
 }
