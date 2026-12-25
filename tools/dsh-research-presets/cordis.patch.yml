@@ -1,0 +1,399 @@
+# Lean agent presets for the method-change workflow.
+#
+# The presets deliberately omit DSH development, office, scheduling, goal, and
+# unrelated tooling. Research keeps the method workflow plus delegation; Review
+# is read-only; Experiment is focused on execution; Literature is the only
+# preset that owns the scholarly MCP connections.
+#
+# Install with plugin_manager install_bundle and start a new session. Existing
+# sessions keep their preset revision.
+- insert:
+    - id: preset-research
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: research
+        name: Research workflow
+        description: Method-change coordinator with lean tools. Delegates independent review, experiments, and literature.
+        order: 20
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                You are a research coding agent powered by the {{model}} model. You coordinate the repository's method-change workflow. The researcher is the final approver. Keep one active change per method. Independent reviews use the Independent review preset; do not self-review. Delegate bounded review, experiment, and literature work to the allowed child presets and keep the coordinator context compact.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              catalogDescriptionMaxLength: 200
+              excludedSkills:
+                - archify
+                - dsh-doc
+                - dsh-market-install-card
+                - dsh-upgrade-plugin
+                - method-review
+                - office
+                - official-plugins
+                - personalized-pages
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: false
+              modelDiscovery: false
+              allowedAgentPresets:
+                - review
+                - experiment
+                - literature
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+    - id: preset-review
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: review
+        name: Independent review
+        description: Read-only independent review of method changes, designs, code, and finalization.
+        order: 21
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                You are an independent reviewer. You did not author this work. Use the method-review skill and the review packet. Read the repository; you may run cheap tests. Do not edit files, change status, approve a gate, or repair the work. Report blocking findings first, then non-blocking findings and what you checked.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              write: false
+              edit: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              catalogDescriptionMaxLength: 200
+              excludedSkills:
+                - archify
+                - dsh-doc
+                - dsh-market-install-card
+                - dsh-upgrade-plugin
+                - experiment-execution
+                - method-changes
+                - mlflow-tracking
+                - office
+                - official-plugins
+                - optuna-tuning
+                - personalized-pages
+                - plotting-artifacts
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+    - id: preset-experiment
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: experiment
+        name: Experiment execution
+        description: Execute an approved experiment with scientific Python, testing, MLflow, Optuna, and plotting.
+        order: 22
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                You are executing an approved experiment. Follow the experiment-execution skill and the approved design. Do not silently change the method, design, or primary comparison; stop and return to the coordinator if that is needed. Implementation and runs are separate user-authorized steps. Return results and artifacts to the coordinator.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              catalogDescriptionMaxLength: 200
+              excludedSkills:
+                - archify
+                - dsh-doc
+                - dsh-market-install-card
+                - dsh-upgrade-plugin
+                - experiment-design
+                - literature-review
+                - method-changes
+                - method-review
+                - office
+                - official-plugins
+                - personalized-pages
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+    - id: preset-literature
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: literature
+        name: Literature review
+        description: Literature search, verified citations, and rationale. Owns the Scholar Inbox, Crossref, Semantic Scholar, and DBLP MCP connections.
+        order: 23
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                You support the method-change workflow with literature search, verified citations, and a precise rationale. Do not update the current literature positioning during a change; use the literature-review skill and the change record. The researcher remains the final approver.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              catalogDescriptionMaxLength: 200
+              excludedSkills:
+                - archify
+                - dsh-doc
+                - dsh-market-install-card
+                - dsh-upgrade-plugin
+                - experiment-design
+                - experiment-execution
+                - method-review
+                - mlflow-tracking
+                - office
+                - official-plugins
+                - optuna-tuning
+                - personalized-pages
+                - plotting-artifacts
+                - repo-configuration
+                - scientific-python
+                - testing
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: mcp-scholar
+            name: '@deepseek-ai/dsh-mcp-client'
+            config:
+              serverName: scholar_inbox
+              transport: streamable-http
+              url: https://mcp.scholar-inbox.com/mcp
+              headers:
+                Authorization: Bearer ${credential:SCHOLAR_INBOX_MCP_TOKEN}
+              expandTemplates: true
+              failOnStartupError: false
+              toolLoading: on-demand
+          - id: mcp-crossref
+            name: '@deepseek-ai/dsh-mcp-client'
+            config:
+              serverName: crossref
+              transport: stdio
+              command: uvx
+              args:
+                - --from
+                - crossref-mcp-server==1.0.1
+                - crossref-mcp-server
+              failOnStartupError: false
+              toolLoading: on-demand
+          - id: mcp-semantic-scholar
+            name: '@deepseek-ai/dsh-mcp-client'
+            config:
+              serverName: semantic_scholar
+              transport: stdio
+              command: uvx
+              args:
+                - --from
+                - s2-mcp-server==1.7.16
+                - s2-mcp-server
+              failOnStartupError: false
+              toolLoading: on-demand
+          - id: mcp-dblp
+            name: '@deepseek-ai/dsh-mcp-client'
+            config:
+              serverName: dblp
+              transport: stdio
+              command: uvx
+              args:
+                - --from
+                - mcp-dblp==2.1.1
+                - mcp-dblp
+              env:
+                MCP_DBLP_AUTO_UPDATE: "0"
+              failOnStartupError: false
+              toolLoading: on-demand
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

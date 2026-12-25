@@ -1,0 +1,19 @@
+{
+  "name": "@local/dsh-research-presets",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lean DSH agent presets for the method-change research workflow.",
+  "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
