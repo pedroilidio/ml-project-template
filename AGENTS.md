@@ -182,14 +182,14 @@ Read the context, load matching skills, state assumptions, and check approval tr
 
 ### While changing code
 
-Make small focused changes with tests and checks, and do not commit unless asked.
+Make small focused changes with tests and checks. Commit when the task calls for it; if unsure, ask for confirmation.
 
 - Make small, reviewable changes. Keep diffs focused on the task.
 - Preserve existing user work. Investigate unfamiliar files before editing or
   deleting them.
 - Add or update tests alongside the change.
 - Run tests and Ruff checks frequently.
-- Do not commit, push, rewrite history, or open pull requests unless asked.
+- If unsure, ask for confirmation before committing, pushing, rewriting history, or opening pull requests.
 
 ### After changing code
 
@@ -220,7 +220,7 @@ Ask for explicit approval before:
 3. Changing the configuration schema or merge semantics.
 4. Deleting or overwriting data, artifacts, results, or untracked user files.
 5. Running expensive, long, or external jobs.
-6. Committing, pushing, or rewriting git history.
+6. Committing, pushing, or rewriting git history when the intended scope is unclear.
 7. Reporting a result publicly or drafting manuscript text from preliminary numbers.
 8. Implementing or running an experiment merely because its design loop ended.
    Ending the design loop approves the design only; implementation and execution
