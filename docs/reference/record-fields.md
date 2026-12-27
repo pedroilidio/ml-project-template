@@ -25,13 +25,19 @@ Every Markdown-backed record also has these fields. The individual record tables
 
 ## Record types
 
+The record types below define the validated frontmatter of each workflow document.
+
 ### ProjectContext
+
+This table lists the fields of `ProjectContext`.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `type` | literal `project_context` | yes | Literal: `project_context` |
 
 ### MethodUnit
+
+This table lists the fields of `MethodUnit`.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
@@ -44,6 +50,8 @@ Every Markdown-backed record also has these fields. The individual record tables
 
 ### MethodMotivation
 
+This table lists the fields of `MethodMotivation`.
+
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `method` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
@@ -52,6 +60,8 @@ Every Markdown-backed record also has these fields. The individual record tables
 
 ### LiteraturePositioning
 
+This table lists the fields of `LiteraturePositioning`.
+
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `method` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
@@ -59,12 +69,16 @@ Every Markdown-backed record also has these fields. The individual record tables
 
 ### MethodResults
 
+This table lists the fields of `MethodResults`.
+
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `method` | string | yes | Pattern: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
 | `type` | literal `method_results` | yes | Literal: `method_results` |
 
 ### Experiment
+
+This table lists the fields of `Experiment`.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
@@ -85,6 +99,8 @@ Every Markdown-backed record also has these fields. The individual record tables
 
 ### MethodChange
 
+This table lists the fields of `MethodChange`.
+
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `type` | literal `method_change` | yes | Literal: `method_change` |
@@ -99,6 +115,8 @@ Every Markdown-backed record also has these fields. The individual record tables
 
 ### ChangeReport
 
+This table lists the fields of `ChangeReport`.
+
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `type` | literal `change_report` | yes | Literal: `change_report` |
@@ -107,6 +125,8 @@ Every Markdown-backed record also has these fields. The individual record tables
 | `finalization_review` | ReviewSummary \| null | no | Default: `null` |
 
 ## Version sidecar types
+
+The version sidecar types define the entries in a change's versions.yaml manifest.
 
 ### VersionManifest
 
@@ -164,7 +184,11 @@ A non-independent peer check; it is never a gate or official review.
 
 ## Embedded object types
 
+The embedded types define nested field shapes used inside the records above.
+
 ### ChangeStatusEvent
+
+This table lists the fields of `ChangeStatusEvent`.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
@@ -189,6 +213,8 @@ A gap, limitation, research question, or objective.
 | `addressed_by` | string[] | no | Default: `[]` |
 
 ### ClaimStatusEvent
+
+This table lists the fields of `ClaimStatusEvent`.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
@@ -220,6 +246,8 @@ A short, stable experiment summary embedded in a method change.
 | `expected_evidence` | string | yes |  |
 
 ### ExperimentStatusEvent
+
+This table lists the fields of `ExperimentStatusEvent`.
 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |

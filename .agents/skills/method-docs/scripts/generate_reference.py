@@ -67,6 +67,7 @@ def _render_markdown() -> str:
         "tables below list only the additional fields.",
         field_table(common_schema),
         "## Record types",
+        "The record types below define the validated frontmatter of each workflow document.",
     ]
 
     record_schemas = {cls.__name__: TypeAdapter(cls).json_schema() for cls in record_names}
@@ -74,10 +75,14 @@ def _render_markdown() -> str:
         parts.append(section(cls.__name__, record_schemas[cls.__name__], exclude=common_fields))
 
     parts.append("## Version sidecar types")
+    parts.append(
+        "The version sidecar types define the entries in a change's versions.yaml manifest."
+    )
     for cls in (VersionManifest, VersionEntry, VersionReview, AdvisoryCheck):
         parts.append(section(cls.__name__, TypeAdapter(cls).json_schema()))
 
     parts.append("## Embedded object types")
+    parts.append("The embedded types define nested field shapes used inside the records above.")
     union_schema = TypeAdapter(DocumentMetadata).json_schema()
     for name in embedded:
         parts.append(section(name, union_schema["$defs"][name]))

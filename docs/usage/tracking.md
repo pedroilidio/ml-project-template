@@ -37,6 +37,8 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ## Shared MLflow server
 
+Shared tracking is configured through the MLflow URI and credentials expected by the server.
+
 To log to a shared MLflow server, set `MLFLOW_TRACKING_URI` and the credentials the
 server expects. MLflow reads credentials such as `MLFLOW_TRACKING_USERNAME` and
 `MLFLOW_TRACKING_PASSWORD`, or a token variable such as `MLFLOW_TRACKING_TOKEN`,

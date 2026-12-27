@@ -7,6 +7,8 @@ convenience, or cleverness.
 
 ## Prime directives
 
+These directives take precedence over speed, convenience, or cleverness.
+
 1. **Never implement a methodological change without explicit approval.** Write a
    change proposal first, pass the independent review, and let the user decide.
    See the `method-changes` and `method-review` skills.
@@ -40,6 +42,8 @@ structured version lives in `docs/project_context.md`.
 - Manuscript venue or reporting guideline (e.g. TRIPOD):
 
 ## The user and the collaboration
+
+The researcher directs the work and remains the final approver.
 
 - The user is a machine learning researcher. Rigorous statistics and standard
   methods are appreciated.
@@ -86,6 +90,8 @@ structured version lives in `docs/project_context.md`.
 
 ## Skills
 
+Load the matching project skill before starting a task.
+
 Project skills live in `.agents/skills/`. Load the matching skill before starting a
 task when its trigger applies; load several when the task spans several areas. DSH
 agents can use the `skill` tool, and other agents can read the corresponding
@@ -103,7 +109,25 @@ and `new experiment --from-brief` create empty shells at `proposed` or
 `designing` status; they never record an approval. `version record` and
 `edit append` write only after their explicit safety checks.
 
+### Reading records lazily
+
+Use the read-only views before opening a record or report:
+
+```bash
+uv run python .agents/skills/method-docs/scripts/method_docs_cli.py context --method <method-id>
+uv run python .agents/skills/method-docs/scripts/method_docs_cli.py outline docs/changes/<id>/change.md
+uv run python .agents/skills/method-docs/scripts/method_docs_cli.py show <path> --section <slug> --content
+```
+
+Use `schema` for exact fields, `packet` for a gate-scoped review input, and
+`workflow` for read-only state. Load a whole long record only when the outline
+shows that the needed section is not sufficient. Keep the first paragraph after
+each heading to one or two sentences; the reader caps it at 200 characters. If
+plain `python` is not on `PATH`, use `.venv/bin/python`.
+
 ## Change, version, and review vocabulary
+
+This vocabulary defines changes, versions, reviews, and the one-active-change rule.
 
 - A **change** is a stable intended contribution to one or more methods. It has
   one primary claim or primary decision; secondary claims are linked explicitly.
@@ -141,7 +165,11 @@ and `new experiment --from-brief` create empty shells at `proposed` or
 
 ## Agent workflow
 
+This workflow covers what to read and check before, during, and after changing code.
+
 ### Before changing code
+
+Read the context, load matching skills, state assumptions, and check approval triggers first.
 
 1. Read `AGENTS.md`, `README.md`, the relevant configuration, and the surrounding
    code and tests. Load the matching skill(s) from the Skills section.
@@ -154,6 +182,8 @@ and `new experiment --from-brief` create empty shells at `proposed` or
 
 ### While changing code
 
+Make small focused changes with tests and checks, and do not commit unless asked.
+
 - Make small, reviewable changes. Keep diffs focused on the task.
 - Preserve existing user work. Investigate unfamiliar files before editing or
   deleting them.
@@ -162,6 +192,8 @@ and `new experiment --from-brief` create empty shells at `proposed` or
 - Do not commit, push, rewrite history, or open pull requests unless asked.
 
 ### After changing code
+
+Run the relevant checks, summarize the changes, and report what was not verified.
 
 - Run the relevant test suite.
 - Before committing, run `uv run ruff check .`.

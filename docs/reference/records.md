@@ -8,6 +8,8 @@ the [method-docs references](../../.agents/skills/method-docs/references/layout.
 
 ## How the records relate
 
+The relationship diagram shows how methods, claims, changes, experiments, and reports connect.
+
 ```mermaid
 erDiagram
   METHOD_UNIT ||--o{ METHOD_UNIT : composes
@@ -42,6 +44,8 @@ code, evidence, and reviews. A finalized change must have a report, and the
 report must carry a finalization review.
 
 ## Where records live
+
+This table locates each record type in the documentation tree.
 
 | Record | Location |
 | --- | --- |
@@ -79,6 +83,8 @@ These are linked from records but are not part of the core relationship graph:
 | `REPORT_MANIFEST` | The manifest for curated report assets. |
 
 ## Go deeper
+
+These links lead to the field reference, version guide, schema, layout, and templates.
 
 - [Field reference](record-fields.md) lists the exact fields, defaults, and
   allowed values. It is generated from the Pydantic models.

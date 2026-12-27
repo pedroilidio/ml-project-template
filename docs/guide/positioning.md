@@ -8,6 +8,8 @@ terminology.
 
 ## Design stance
 
+The workflow is infrastructure for a human researcher who sets the science, approves gates, and remains the final decision-maker.
+
 This workflow is infrastructure for a human researcher managing an agent coder.
 The researcher sets the scientific question and method, decides whether to
 approve a method change, ends the design loop, authorizes implementation and
@@ -22,6 +24,8 @@ separate implementation and execution requests, and the user gates, are part of
 that stance rather than overhead.
 
 ## How the records support inspection
+
+This table maps each researcher question to the record where its answer lives.
 
 | Researcher question | Where the answer lives |
 | --- | --- |
@@ -65,6 +69,8 @@ note, not an evaluation.
 
 ## Practices borrowed
 
+The workflow borrows change control, decision records, and review practices from established scientific and software processes.
+
 | Practice | What this workflow takes from it |
 | --- | --- |
 | Change control and decision records | A method change is kept as a record of one intended contribution, with versions for method/design/evidence snapshots; the accepted current method view is separate from the proposal and its history. An approved version is not silently rewritten. |
@@ -82,6 +88,8 @@ reference, not a new gate, record, or approval.
 
 ## Deliberately not borrowed
 
+The workflow deliberately avoids autonomous loops, multi-agent voting, and external runtimes as the source of truth.
+
 - autonomous research loops or unattended continuation;
 - multi-agent debate or tournament verdicts, or an automated reviewer as the
   decision-making authority;
@@ -94,6 +102,8 @@ reference, not a new gate, record, or approval.
   and the repository history remain the available record of what was approved.
 
 ## Limits and maintenance
+
+The workflow's limits include agent review fallibility and the maintenance needed to keep the records and skills current.
 
 - A fresh-context review is a second reading by an agent, not external peer
   review. Model reviewers can be wrong and can share their base model's blind
@@ -115,6 +125,8 @@ further process changes should justify themselves by improving what the
 researcher can inspect and understand.
 
 ## Primary sources
+
+These sources motivate the workflow's review and reporting stance.
 
 - [Chambers, Registered Reports: A new publishing initiative at Cortex (2013)](https://doi.org/10.1016/j.cortex.2012.12.016)
 - [Jankowsky et al., How Registered Reports can improve trust in machine learning research (2026)](https://doi.org/10.1038/s41562-026-02586-2)

@@ -7,6 +7,8 @@ decision.
 
 ## Review checkpoints
 
+This table lists the four review checkpoints and the record that stores each review.
+
 | Checkpoint | Before | What is checked | Record |
 | --- | --- | --- | --- |
 | Pre-approval | The user approves a method change version | Method, code plan, contribution and novelty, literature rationale, and experiment briefs | `MethodChange.pre_approval_review`; `Pre-approval review` section; version `reviews` |
@@ -69,6 +71,8 @@ See [Change versions](versions.md) for the version lifecycle and the difference
 between peer checks and independent reviews.
 
 ## Go deeper
+
+These links explain the review checkpoints, versions, records, and project positioning.
 
 - [How a method change moves](workflow.md) shows where each checkpoint sits.
 - [Change versions](versions.md) explains candidate snapshots, review rounds,

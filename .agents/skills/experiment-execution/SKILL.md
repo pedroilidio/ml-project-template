@@ -39,6 +39,8 @@ Use the `method-docs` layout and
 `method-docs/assets/templates/experiment.md`. The experiment record contains the
 approved design, the required reviews, the execution record, and the report.
 
+- Use `method-docs context`, `outline`, and `show --section ... --content` for the
+  experiment record and related records; load whole files only when needed.
 - Keep planned commands in the Design section.
 - Record `run_command` only after the run command has actually been used.
 - Record `analysis_command` only after the analysis command has actually run.

@@ -7,6 +7,8 @@ runner and its configuration are described in [Running experiments](running.md).
 
 ## Tuning
 
+Custom tuning should use the provided Optuna study helpers on training data, not custom search loops.
+
 The nested-CV runner already tunes every model on the inner folds. For custom
 objectives, use Optuna `Study` objects through `mlproject.tuning`; do not write custom
 search loops. Tune inside training data, use nested CV when estimating performance,

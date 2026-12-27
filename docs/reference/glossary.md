@@ -5,6 +5,8 @@ The exact field values are generated in [status-values.md](status-values.md).
 
 ## Terms
 
+These definitions cover the method, change, version, review, and claim vocabulary.
+
 - **Method unit** — a method or component that has its own record and current
   view. A component can be composed into a parent method.
 - **Current method view** — the accepted `description.md`,
@@ -101,6 +103,8 @@ it is not marked executed or analysed.
 
 ## Claim lifecycle
 
+Claim statuses and evidence update through status-history events as experiments are analysed.
+
 Claim status values are in [status-values.md](status-values.md). A change may
 add claims, or retire claims that are no longer pursued, in `motivation.md` with
 a status-history event. A tested claim requires a non-`none` evidence outcome.
@@ -108,6 +112,8 @@ The loader enforces the last claim status/evidence and time order; the workflow
 and reviews enforce the scientific meaning.
 
 ## Where the rules live
+
+These links point to the workflow, review, status, and procedural contracts.
 
 - Workflow and user gates: [How a method change moves](../guide/workflow.md).
 - Review criteria: [Reviews and gates](../guide/reviews.md).

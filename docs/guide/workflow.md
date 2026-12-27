@@ -11,6 +11,8 @@ understand the work. See [Positioning and borrowed practices](positioning.md).
 
 ## The short version
 
+The workflow moves from drafting through review, implementation, execution, reporting, and synchronization.
+
 1. **Triage.** Decide whether the request is a new method piece or a change of
    an existing method.
 2. **Draft.** Write the change: contribution and novelty, literature rationale,
@@ -37,6 +39,8 @@ The detailed version lifecycle and review layers are in
 [Reading and editing](reading-and-editing.md).
 
 ## Versions and review cadence
+
+Versions snapshot a change at review and user gates, while methods point to the accepted finalized version.
 
 **Method → change → version is not a strict folder hierarchy.** A method is the
 current accepted procedure; it points to a finalized change version. A change is
@@ -71,6 +75,8 @@ in parallel.
   version. A new candidate does not move the current view.
 
 ## Coordination
+
+The workflow uses one coordinator per active change and subagents for bounded parallel work.
 
 - Use one coordinator session per active change. It owns the record, version
   manifest, user gates, and integration.
@@ -136,6 +142,8 @@ flowchart TD
 
 ## What each stage produces
 
+This table maps each workflow stage to its main output and owning skill.
+
 | Stage | Main output | Primary skill |
 | --- | --- | --- |
 | Triage and draft | Change record with contribution, literature rationale, and experiment briefs. | `method-changes`, `literature-review` |
@@ -147,6 +155,8 @@ flowchart TD
 | Finalization | Change report, finalization review, and updated current method view. | `method-changes`, `method-review`, `method-docs` |
 
 ## Authorization, claims, and exceptional outcomes
+
+Three user gates authorize change approval, the end of design, and finalization; claims and exceptions have explicit rules.
 
 The lifecycle has three user approval gates: change approval, ending the
 design loop, and change finalization. Ending the design loop approves the
@@ -180,6 +190,8 @@ run authorizations. The following outcomes complete the picture:
 | Analysis after seeing results | Record it as exploratory; it cannot serve as confirmatory evidence without a new approved design or experiment. |
 
 ## Go deeper
+
+These links point to reviews, versions, reading, records, skills, and positioning.
 
 - [Reviews and gates](reviews.md) explains the four review checkpoints and the
   three user gates.

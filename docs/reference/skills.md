@@ -59,6 +59,8 @@ dates live in the record frontmatter, and the author records a separate response
 
 ## Where the procedures live
 
+These links lead to the project skills that define each workflow procedure.
+
 - [method-changes](../../.agents/skills/method-changes/SKILL.md)
 - [method-review](../../.agents/skills/method-review/SKILL.md)
 - [literature-review](../../.agents/skills/literature-review/SKILL.md)
@@ -71,6 +73,8 @@ The supporting engineering skills—`scientific-python`, `repo-configuration`,
 listed in [AGENTS.md](../../AGENTS.md).
 
 ## Go deeper
+
+These links point to reviews, records, and the field reference.
 
 - [Review and approval gates](../guide/reviews.md) describes the advisory reviews
   and the user decisions.

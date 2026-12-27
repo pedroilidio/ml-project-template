@@ -22,6 +22,10 @@ documentation validator.
 - The contract is authoritative for fields, IDs, aliases, links, and status
   values. Do not invent fields.
 - Read the relevant reference before writing a record.
+- Read a record with `outline` first and load only the needed sections with
+  `show --section ... --content`; do not open whole long records by default.
+  Keep the first paragraph after each heading to one or two sentences so the
+  lazy reader can use it as the section summary.
 - Validate after edits.
 - Keep the current method view and change history separate. Do not move working
   rationale into the current view.

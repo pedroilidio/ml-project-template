@@ -13,6 +13,8 @@ against another repository.
 
 ## Read state
 
+These commands print workflow state, review packets, outlines, and recent changes.
+
 ```bash
 ... context --method <method-id>
 ... context --change <change-id> --json
@@ -41,6 +43,8 @@ against another repository.
 
 ## Scaffold and update
 
+These commands create shells, record versions, and append to sections.
+
 ```bash
 ... new change --id <change-id> --method <method-id> \
   --title "<title>" --primary-claim <claim-id>
@@ -65,6 +69,8 @@ against another repository.
 
 ## Validate and regenerate
 
+These commands validate the documentation tree and regenerate derived pages.
+
 ```bash
 python .agents/skills/method-docs/scripts/validate_docs.py docs --repo-root .
 python .agents/skills/method-docs/scripts/generate_reference.py
@@ -76,6 +82,8 @@ pages by hand.
 
 ## DSH viewer
 
+The workflow and source commands feed the optional DSH Method workflows page.
+
 ```bash
 ... workflow --json
 ... source --path <repository-relative-path> --json
@@ -86,6 +94,8 @@ installation and refresh behavior are described in
 [the DSH workflow tracker](../../tools/dsh-workflow-tracker/README.md).
 
 ## Safety
+
+The CLI cannot approve a change or replace the human gates and independent reviews.
 
 The CLI never turns a proposed change or version into an approved one. User
 gates, independent reviews, and the finalization evidence check remain the

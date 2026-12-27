@@ -7,6 +7,10 @@ description: Use when designing, reviewing, or interpreting a machine-learning e
 
 Load this skill before designing, reviewing, or interpreting an experiment.
 
+Use the read-only `method-docs` views before editing: `context` for state,
+`outline` and `show --section ... --content` for the needed record sections,
+`schema` for fields, and `packet` for review input. Keep section summaries short.
+
 ## Record and templates
 
 Use the `method-docs` layout and

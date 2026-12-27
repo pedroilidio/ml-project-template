@@ -34,6 +34,8 @@ version `v1`.
 
 ## 3. Implement the method
 
+The example implements the approved method while keeping the approved version and briefs frozen.
+
 The method code is changed to support group-aware split construction. The
 approved version and its experiment briefs remain frozen. If implementation
 showed that the method itself had to change, the workflow would stop and propose
@@ -41,6 +43,8 @@ a new candidate version; a new primary claim or decision would require a new
 change.
 
 ## 4. Design and execute the experiment
+
+The example designs the experiment, records its design review, and separates implementation and execution authorizations.
 
 The experiment record `example-exp` starts at status `designing`. It reuses the
 brief's id and links back to `example-change`. The design states the primary
@@ -63,6 +67,8 @@ result is not shown here; it would come from the actual run.
 
 ## 5. Report and finalize
 
+The example updates the change report, records finalization review and responses, and finalizes the version.
+
 The change report links the experiment, its manifest, and curated assets. A
 fresh reviewer performs the finalization review. An illustrative finding is that
 a claim statement is stronger than the evidence supports; the author revises the
@@ -75,6 +81,8 @@ as experiments were analysed.
 
 ## 6. A version iteration
 
+The example keeps the same change while creating a new candidate version for a changed grouping rule.
+
 Suppose later work shows that the group-aware split needs a different grouping
 rule. The contribution is unchanged, so `example-change` stays the same change;
 it gets a candidate version `v2`. The author updates `change.md`, commits the
@@ -85,6 +93,8 @@ stay attached to `v1`. A changed primary claim, estimand, or primary comparison
 would instead start a new change.
 
 ## What to notice
+
+These bullets highlight the review, gate, analysis, and synchronization lessons of the example.
 
 - Each review is independent and advisory; the user makes the gate decision.
 - The design gate approves the design; implementation and execution need

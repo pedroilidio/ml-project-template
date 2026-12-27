@@ -63,6 +63,8 @@ The [minimal working example](../../README.md#minimal-working-example) shows the
 
 ## Detailed configuration
 
+The configuration reference defines datasets, models, metrics, preprocessors, wrappers, and experiments.
+
 ### Defining a dataset
 
 In the [minimal example](../../README.md#minimal-working-example), the dataset is defined as:
@@ -152,6 +154,8 @@ For the `alpha` parameter, besides the required `default` value, we also specify
 | `"categorical"` | `choices` (non-empty) | - |
 
 ### Preprocessing and wrappers
+
+Preprocessors and wrappers compose with models through the same import-path and parameter interface.
 
 In addition to the class specified in a model definition, we provide a shortcut for composing `scikit-learn` transformers (here called "preprocessors") and meta-estimators (here called "wrappers") into pipelines.
 
@@ -388,6 +392,8 @@ geometry, pipelines, metrics, and a training-only smoke fit.
 
 #### Full options
 
+The list enumerates the current configuration options and their defaults.
+
 - `kind` is currently `"nested_cross_validation"` (the default and only supported
   kind).
 - `tuning.metric` and `tuning.storage` are required; `n_trials`, `sampler`,
@@ -406,6 +412,8 @@ geometry, pipelines, metrics, and a training-only smoke fit.
   but the runner does not apply it yet. Set thread limits in the shell or CI.
 
 ## Configuration roots
+
+Configuration roots are separately merged TOML trees selected by the runner.
 
 Configurations in this repository live under `config/`. `config/classification/`, `config/minimal/`, `config/benchmark/`, and
 `config/tabpfn/` are separate configuration roots. A root may be a directory, which is searched recursively, or a
@@ -432,6 +440,8 @@ checked: model preprocessors and wrappers must exist, experiment selections must
 known models, datasets, and metrics, and the tuning metric must be selected.
 
 ## Adding project-specific code
+
+These instructions explain where to place project-specific models, preprocessors, and wrappers.
 
 - Put model classes in `src/mlproject/models/`, transform them with
   `import_path = "mlproject.models.my_model.MyModel"`.

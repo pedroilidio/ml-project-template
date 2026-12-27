@@ -6,6 +6,8 @@ records.
 
 ## Summaries and the outline
 
+Markdown headings form a navigation tree; the first paragraph after each heading is its section summary.
+
 The file frontmatter `summary` is the file-level summary. The first paragraph
 after each heading is the section summary. No callout markup is required. If a
 section starts with a list, table, code block, blockquote, or child heading, it
@@ -16,6 +18,8 @@ two sentences. The reader caps a returned summary at 200 characters, marks it
 truncated, and offers the full section path.
 
 ## Reading progressively
+
+These commands list the outline and fetch only the sections needed.
 
 ```bash
 python .agents/skills/method-docs/scripts/method_docs_cli.py outline docs/changes/<id>/change.md
@@ -38,6 +42,8 @@ uses a stale handle must fail rather than silently resolve a different section.
 
 ## Editing safely
 
+The edit command appends to one section after checking the current fingerprint.
+
 ```bash
 python .agents/skills/method-docs/scripts/method_docs_cli.py edit append \
   docs/changes/<id>/change.md --section literature-rationale \
@@ -55,6 +61,8 @@ does not approve a change or version.
 
 ## Review packets and recency
 
+Review packets reuse the outline, and recency comes from Git history.
+
 `packet` uses the same outline and gate-scoped sections; pass `--version` to tie
 the packet to a candidate commit. `recent` reports Git commits affecting `docs`;
 there is no manual `last_changed` field. Full version state is in
@@ -63,6 +71,8 @@ there is no manual `last_changed` field. Full version state is in
 The field-level rules are in [the summaries and edits reference](../../.agents/skills/method-docs/references/summaries-and-edits.md).
 
 ## Go deeper
+
+These links point to the workflow guides and the record model.
 
 - [How a method change moves](workflow.md)
 - [Change versions](versions.md)

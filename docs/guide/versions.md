@@ -7,6 +7,8 @@ work looked like at that point.
 
 ## Method, change, and version
 
+A method is the accepted procedure, a change is one intended contribution, and a version is a formal snapshot of that change.
+
 A **method** is the accepted current procedure. A **change** is one intended
 contribution to one or more methods: it has a primary claim or primary decision,
 optional secondary claims, and the methods it affects. A **version** is a formal
@@ -19,6 +21,8 @@ The hierarchy is a graph, not a strict folder tree. See
 [Records and data model](../reference/records.md).
 
 ## When a version is formal
+
+A version is numbered only when its committed candidate enters an independent review or user gate.
 
 Draft iterations are unnumbered. A version gets an id (`v1`, `v2`, ...) only when
 it becomes a candidate for an independent review or a user gate. Record it with
@@ -37,6 +41,8 @@ and the active version state move together.
 
 ## Claims, focus, and work in progress
 
+Each change has one primary claim or decision, and each affected method keeps at most one active change.
+
 Each change has exactly one primary claim or primary decision. A change may link
 other claims explicitly. A new primary claim, estimand, or primary comparison
 starts a new change; method, design, analysis, implementation, and presentation
@@ -47,6 +53,8 @@ parallel. A method with an unrun primary experiment should not be given another
 change unless the user explicitly defers the previous one.
 
 ## Review layers
+
+Draft checks, independent reviews, and delta verification form separate review layers.
 
 - **Draft checks** are automated tests, the author's self-audit, and one
   non-independent peer check. A peer check is recorded under `advisory_checks`;
@@ -67,6 +75,8 @@ context-aware subagent. Peer checks cannot replace an independent review.
 
 ## Gates and finalization
 
+Method, design, and confirmatory-analysis changes require the relevant user gates and finalization evidence.
+
 Method, design, and confirmatory-analysis changes require the relevant user
 gates. Implementation-equivalent fixes, tests, and presentation edits require
 tests or code review only. A method-only finalization with no experiment evidence
@@ -80,6 +90,8 @@ The method's current view moves only when a version is finalized. Before that,
 the current view remains on the last finalized version.
 
 ## Commands
+
+These commands inspect and record the formal version manifest.
 
 ```bash
 python .agents/skills/method-docs/scripts/method_docs_cli.py version list --json
@@ -98,6 +110,8 @@ python .agents/skills/method-docs/scripts/method_docs_cli.py packet <record-id> 
 The exact manifest fields are in [the versions reference](../../.agents/skills/method-docs/references/versions.md).
 
 ## Go deeper
+
+These links point to the guide pages, worked example, records, and glossary.
 
 - [How a method change moves](workflow.md)
 - [Lazy reading and section edits](reading-and-editing.md)

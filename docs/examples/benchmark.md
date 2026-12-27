@@ -34,6 +34,8 @@ recreate them.
 
 ## Models and protocol
 
+The example compares five scikit-learn classifiers under a small nested-CV protocol.
+
 - logistic regression with median imputation and standard scaling;
 - random forest with median imputation;
 - extra trees with median imputation;
@@ -45,6 +47,8 @@ protocol is three-fold stratified outer CV and two-fold stratified inner CV. The
 primary comparison metric is accuracy; the other configured metrics are descriptive.
 
 ## Command
+
+The two download and run commands regenerate the example benchmark.
 
 ```bash
 uv run --extra examples python scripts/examples/download_benchmark_data.py
@@ -88,6 +92,8 @@ links all models because no pair is significantly separated at this alpha.
 
 ## Limitations
 
+The example has low power and is not a representative or manuscript result.
+
 - Only ten datasets and a three-by-two CV design; the test has low power.
 - Hyperparameter tuning is deliberately small (three trials).
 - Accuracy is the comparison metric; class imbalance is not addressed by the ranking.
@@ -97,6 +103,8 @@ links all models because no pair is significantly separated at this alpha.
 - This example does not establish a best model or a manuscript claim.
 
 ## References
+
+These references cover the statistical comparison used in the example.
 
 - Demšar, J. (2006). Statistical Comparisons of Classifiers over Multiple Data Sets.
   *Journal of Machine Learning Research*, 7, 1-30.

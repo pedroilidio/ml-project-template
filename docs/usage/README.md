@@ -6,6 +6,8 @@ workflow and research records, see the [documentation map](../README.md).
 
 ## Reading order
 
+The numbered list gives a suggested reading order for the usage guides.
+
 1. [Configuration](configuration.md) — TOML configuration model, component options,
    roots, and adding project-specific code.
 2. [Running experiments](running.md) — runner flags, outputs, examples, and
@@ -18,6 +20,8 @@ workflow and research records, see the [documentation map](../README.md).
    validate the workflow records.
 
 ## Full repository layout
+
+This tree shows the repository's main directories and their roles.
 
 ```text
 .agents/skills/          # project skills loaded on demand
@@ -53,6 +57,8 @@ tools/                   # optional local tooling, including the DSH viewer
 ```
 
 ## Related documentation
+
+These links connect the usage guides to the repository and method workflow docs.
 
 - [Repository quick start](../../README.md)
 - [Documentation map](../README.md)

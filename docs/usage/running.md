@@ -47,6 +47,8 @@ selected-parameter tables.
 
 ## TabPFN example
 
+The TabPFN example is optional and requires installing TabPFN in the active environment.
+
 `config/tabpfn/` is a minimal TabPFN classifier configuration on the tracked Iris
 example, using a CPU backend. TabPFN is intentionally not a project dependency;
 install it in the active environment first:
@@ -79,6 +81,8 @@ For a minimal single-model walkthrough, see the
 [quick prototype notebook](../../notebooks/quick_prototype.ipynb).
 
 ## Development commands
+
+These commands run the tests, lint, formatting, and integration checks.
 
 ```bash
 uv run pytest

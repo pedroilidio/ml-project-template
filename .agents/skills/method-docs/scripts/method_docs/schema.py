@@ -146,6 +146,8 @@ def section(
     description = schema.get("description")
     if description:
         parts.append(description.strip())
+    else:
+        parts.append(f"This table lists the fields of `{name}`.")
     parts.append(field_table(schema, exclude=exclude))
     return "\n\n".join(parts)
 

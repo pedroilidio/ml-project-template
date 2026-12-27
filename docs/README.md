@@ -1,8 +1,9 @@
 # Project documentation
 
 This is the entry point for understanding the method workflow, the record model,
-and the project's current and historical knowledge. The repository
-[README](../README.md) is the quick start; the
+and the project's current and historical knowledge.
+
+The repository [README](../README.md) is the quick start; the
 [usage guides](usage/README.md) cover detailed configuration and operation.
 
 > [!NOTE]
@@ -63,6 +64,8 @@ the records are the evidence.
 
 ## Documentation map
 
+Use this table to choose a guide, reference page, or record entry point.
+
 | Layer | What it answers | Begin with |
 | --- | --- | --- |
 | Guide | Why the workflow exists and what happens at each stage. | [Workflow](guide/workflow.md) |
@@ -79,6 +82,8 @@ the records are the evidence.
 | Records | The project context, current method view, changes, and experiments. | [Project context](project_context.md) |
 
 ## The research records
+
+The current method views, formal changes and experiments, and exploratory notes live in these locations.
 
 - [Project context](project_context.md) is the singleton scientific context.
 - `methods/<method-id>/` holds the current method view: description, literature
@@ -100,6 +105,8 @@ evidence in `motivation.md` update after an analysed experiment. Change,
 report, and experiment records preserve the path that led there.
 
 ## How to read the depth
+
+The documentation layers differ in authority and depth; read only as far as the task requires.
 
 - **Usage pages** in [usage/](usage/README.md) explain how to configure and run the
   template; they are not research records.
