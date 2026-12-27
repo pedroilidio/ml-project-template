@@ -1,0 +1,19 @@
+{
+  "name": "@local/mlproject-opencode-workflows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only OpenCode plugin for inspecting the repository method workflow.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./rpc": "./src/rpc.js",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "src",
+    "gui"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

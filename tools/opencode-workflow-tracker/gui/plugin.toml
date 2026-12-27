@@ -1,0 +1,7 @@
+id = "mlproject-workflows"
+name = "Method workflows"
+version = "0.1.0"
+contract = "1.22"
+entry = "init.js"
+description = "Read-only first-gate view of method changes and experiments"
+capabilities = ["server-rpc"]
