@@ -90,6 +90,7 @@
 
   ```bash
   uv run ruff check .
+  uv run ty check src scripts
   ```
 
   Fix lint findings rather than suppressing them. Use `# noqa` only with a specific

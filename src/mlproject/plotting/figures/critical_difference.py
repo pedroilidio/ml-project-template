@@ -16,8 +16,8 @@ def plot_critical_difference(
 ) -> Figure:
     """Draw a scikit-posthocs critical-difference diagram."""
 
-    _, ax = plt.subplots()
+    fig, ax = plt.subplots()
     sp.critical_difference_diagram(average_ranks, nemenyi_pvalues, ax=ax)
     if title:
         ax.set_title(title)
-    return ax.figure
+    return fig

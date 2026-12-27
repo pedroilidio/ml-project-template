@@ -20,9 +20,9 @@ These directives take precedence over speed, convenience, or cleverness.
 5. **Ask when uncertain.** A short question is cheaper than a wrong experiment.
 6. **Keep changes focused.** Do not refactor unrelated code while implementing a
    task.
-7. **Run tests and lint before every commit.** Run `uv run pytest` and
-   `uv run ruff check .`. Formatting is recommended but not required; see the
-   `scientific-python` skill.
+7. **Run tests, lint, and type checks before every commit.** Run `uv run pytest`,
+   `uv run ruff check .`, and `uv run ty check src scripts`. Formatting is
+   recommended but not required; see the `scientific-python` skill.
 8. **Validate at boundaries, not everywhere.** Validate configuration, data, and
    imported objects where they enter the system. Once a validated type or constructor
    guarantees an invariant, do not repeat defensive checks for impossible states.
@@ -196,7 +196,7 @@ Make small focused changes with tests and checks, and do not commit unless asked
 Run the relevant checks, summarize the changes, and report what was not verified.
 
 - Run the relevant test suite.
-- Before committing, run `uv run ruff check .`.
+- Before committing, run `uv run ruff check .` and `uv run ty check src scripts`.
 - Formatting is optional; if you format, use `uv run ruff format .` and keep
   formatting-only changes separate where practical.
 - If the change is methodological, use the method change and experiment records
@@ -243,6 +243,7 @@ A change is done when:
 - [ ] Plotting or tuning changes have focused tests; MLflow tests use a temporary
       tracking URI.
 - [ ] Lint passes: `uv run ruff check .`.
+- [ ] Type check passes: `uv run ty check src scripts`.
 - [ ] Reproducibility metadata is recorded for any new run. New runs are visible in
       MLflow with their resolved config, metrics, and artifacts.
 - [ ] Curated figures or tables in `reports/` record their source MLflow run IDs in

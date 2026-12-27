@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Any
 
@@ -13,7 +13,7 @@ from mlproject.config import PlotStyle
 
 
 @contextmanager
-def use_style(style: PlotStyle) -> Iterator[None]:
+def use_style(style: PlotStyle) -> Generator[None]:
     """Apply ``style`` to matplotlib for the duration of the context."""
 
     with plt.rc_context(

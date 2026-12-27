@@ -16,6 +16,7 @@ from typing import Any, Literal
 from mlproject.config import ModelSpec, PreprocessorSpec, WrapperSpec
 from mlproject.config.specs.graph import (
     ComponentGraphError,
+    ReferenceKey,
     check_component_graph,
     component_specs,
 )
@@ -82,7 +83,7 @@ class ComponentPlan:
         name: str,
         path: tuple[str, ...],
         spec: ComponentSpec,
-        components: Mapping[tuple[str, str], PreprocessorSpec | WrapperSpec],
+        components: Mapping[ReferenceKey, PreprocessorSpec | WrapperSpec],
     ) -> ComponentPlan:
         child_preprocessors = tuple(
             cls._build(

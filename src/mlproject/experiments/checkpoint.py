@@ -12,7 +12,7 @@ import os
 import pickle
 import re
 import time
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -156,7 +156,9 @@ class CheckpointStore:
         self._lock_handle = None
 
     @contextmanager
-    def lock(self, *, wait: bool = True, poll_seconds: float = 30.0) -> Iterator[None]:
+    def lock(
+        self, *, wait: bool = True, poll_seconds: float = 30.0
+    ) -> Generator[None]:
         """Hold an exclusive run-level file lock for the duration of the run."""
 
         if fcntl is None:  # pragma: no cover - target environment is POSIX

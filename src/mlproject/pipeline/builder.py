@@ -76,9 +76,13 @@ class PipelineBuilder:
         unknown = sorted(set(self.parameters) - known)
         if unknown:
             model = self.plan.spec
+            model_label = (
+                model.display_name or model.import_path
+                if isinstance(model, ModelSpec)
+                else model.import_path
+            )
             raise ModelError(
-                f"model {model.display_name or model.import_path!r} "
-                f"has unknown parameters: {unknown}"
+                f"model {model_label!r} has unknown parameters: {unknown}"
             )
         return self._build_component(self.plan, wrap_single=True)
 

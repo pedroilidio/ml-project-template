@@ -10,7 +10,7 @@ import importlib.metadata
 import platform
 import subprocess
 import sys
-from collections.abc import Iterator, Mapping
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from typing import Any
 
@@ -48,7 +48,7 @@ def start_run(
     tags: Mapping[str, str] | None = None,
     tracking_uri: str | None = None,
     run_id: str | None = None,
-) -> Iterator[Any]:
+) -> Generator[Any]:
     """Open or resume an MLflow run and yield the active run object.
 
     When ``run_id`` is supplied, MLflow resumes that run instead of creating a

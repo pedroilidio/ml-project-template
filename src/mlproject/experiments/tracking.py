@@ -139,7 +139,7 @@ def _log_fold(fold, config_hash: str, *, upload_artifacts: bool = False) -> None
                         for path in sorted(root.iterdir()):
                             if path != archive:
                                 zf.write(path, arcname=path.name)
-                    mlflow.log_artifact(archive, artifact_path="")
+                    mlflow.log_artifact(str(archive), artifact_path="")
                 else:
                     mlflow.log_artifacts(directory, artifact_path="predictions")
 
@@ -203,7 +203,10 @@ def _log_parent_finish(result: ExperimentResult) -> None:
             for aggregate in result.aggregates
         ]
     )
-    mlflow.log_text(aggregates.to_json(orient="records"), "aggregates.json")
+    aggregates_json = aggregates.to_json(orient="records")
+    if aggregates_json is None:
+        raise RuntimeError("pandas did not return JSON text for the aggregates")
+    mlflow.log_text(aggregates_json, "aggregates.json")
     if result.folds:
         mlflow.log_text(
             _trials_with_identity(result.folds).to_csv(index=False),

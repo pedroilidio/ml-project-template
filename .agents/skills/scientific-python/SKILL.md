@@ -44,7 +44,7 @@ them. Adding anything else still requires the dependency-approval process above.
 | Hyperparameter tuning | `optuna` |
 | Numerical and statistical work | `numpy`, `scipy`, `scikit-learn`, `statsmodels` |
 | Plotting | `matplotlib`, `seaborn`, `pandas`, scikit-learn Display objects |
-| Testing and formatting | `pytest`, `ruff` |
+| Testing, formatting, and type checking | `pytest`, `ruff`, `ty` |
 
 `DVC` is not part of the current stack. Revisit it only when data outgrow Git or
 pipeline caching becomes painful. Record dataset provenance and content digests in

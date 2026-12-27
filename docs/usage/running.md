@@ -82,11 +82,12 @@ For a minimal single-model walkthrough, see the
 
 ## Development commands
 
-These commands run the tests, lint, formatting, and integration checks.
+These commands run the tests, lint, type checks, formatting, and integration checks.
 
 ```bash
 uv run pytest
 uv run ruff check .
+uv run ty check src scripts
 ```
 
 Formatting is recommended but not required:
