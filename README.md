@@ -5,9 +5,12 @@ A research template for reproducible machine learning experiments, with focus on
 For the method workflow and record model, start with the
 [documentation map](docs/README.md). This README is the quick start; the
 [usage guides](docs/usage/README.md) cover detailed configuration and operation.
-DSH users can also install the optional read-only **Method workflows** page; see
+DSH users can also install the optional **Method workflows** page; see
 [tools/dsh-workflow-tracker/README.md](tools/dsh-workflow-tracker/README.md) for
 installation and configuration.
+OpenCode users can load the corresponding plugin for OpenCode Web and Desktop;
+see
+[tools/opencode-workflow-tracker/README.md](tools/opencode-workflow-tracker/README.md).
 
 ## Motivation
 
@@ -171,7 +174,8 @@ The repository separates skills, configuration, source packages, scripts, notebo
 - `notebooks/` — exploration only.
 - `tests/` — unit and integration tests.
 - `docs/` — method workflow, reference material, and usage guides.
-- `tools/` — optional local tooling, including the DSH method workflow viewer.
+- `tools/` — optional local tooling, including the DSH and OpenCode method
+  workflow viewers.
 
 See [Using the template](docs/usage/README.md#full-repository-layout) for the full
 repository tree.
