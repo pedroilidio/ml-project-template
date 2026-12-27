@@ -1,6 +1,6 @@
 ---
 name: method-docs
-description: Use when creating, reading, validating, or updating method documentation records: method units, current method views, method changes, experiment records, claims, and their shared contract.
+description: "Use when creating, reading, validating, or updating method documentation records: method units, current method views, method changes, experiment records, claims, and their shared contract."
 ---
 
 # Method documentation
