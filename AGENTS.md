@@ -20,9 +20,9 @@ These directives take precedence over speed, convenience, or cleverness.
 5. **Ask when uncertain.** A short question is cheaper than a wrong experiment.
 6. **Keep changes focused.** Do not refactor unrelated code while implementing a
    task.
-7. **Run tests, lint, and type checks before every commit.** Run `uv run pytest`,
-   `uv run ruff check .`, and `uv run ty check src scripts`. Formatting is
-   recommended but not required; see the `scientific-python` skill.
+7. **Run tests, lint, and type checks before every commit.** Run
+   `uv run ruff check .`, `uv run ty check src scripts`, and `uv run pytest -q`.
+   Formatting is recommended but not required; see the `scientific-python` skill.
 8. **Validate at boundaries, not everywhere.** Validate configuration, data, and
    imported objects where they enter the system. Once a validated type or constructor
    guarantees an invariant, do not repeat defensive checks for impossible states.
@@ -188,7 +188,9 @@ Make small focused changes with tests and checks. Commit when the task calls for
 - Preserve existing user work. Investigate unfamiliar files before editing or
   deleting them.
 - Add or update tests alongside the change.
-- Run tests and Ruff checks frequently.
+- Run focused checks while iterating. Use a targeted pytest path, `--lf` after
+  failures, or `-x` to stop at the first failure; run the full sequence before
+  committing.
 - If unsure, ask for confirmation before committing, pushing, rewriting history, or opening pull requests.
 
 ### After changing code
@@ -196,7 +198,23 @@ Make small focused changes with tests and checks. Commit when the task calls for
 Run the relevant checks, summarize the changes, and report what was not verified.
 
 - Run the relevant test suite.
-- Before committing, run `uv run ruff check .` and `uv run ty check src scripts`.
+- Before committing, run the full check sequence:
+
+  ```bash
+  uv run ruff check . && uv run ty check src scripts && uv run pytest -q
+  ```
+
+  Ruff and ty print concise diagnostics by default; pass `--output-format full`
+  when you need more context.
+- If documentation, skill files, or method-docs generator scripts changed, also
+  check records, indexes, and generated references:
+
+  ```bash
+  uv run python .agents/skills/method-docs/scripts/validate_docs.py docs --repo-root .
+  uv run python .agents/skills/method-docs/scripts/generate_indexes.py --check
+  uv run python .agents/skills/method-docs/scripts/generate_reference.py --check
+  ```
+
 - Formatting is optional; if you format, use `uv run ruff format .` and keep
   formatting-only changes separate where practical.
 - If the change is methodological, use the method change and experiment records

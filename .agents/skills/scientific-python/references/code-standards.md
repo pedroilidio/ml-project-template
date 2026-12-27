@@ -91,7 +91,11 @@
   ```bash
   uv run ruff check .
   uv run ty check src scripts
+  uv run pytest -q
   ```
+
+  Ruff and ty print concise diagnostics by default; pass `--output-format full`
+  when you need more context.
 
   Fix lint findings rather than suppressing them. Use `# noqa` only with a specific
   rule code and a short justification.

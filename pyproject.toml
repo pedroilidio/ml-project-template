@@ -40,6 +40,7 @@ dev = [
 line-length = 100
 target-version = "py315"
 src = ["src", "tests", ".agents/skills/method-docs/scripts"]
+output-format = "concise"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
@@ -47,7 +48,10 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 norecursedirs = ["tests/integration"]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers --tb=short"
 markers = [
     "integration: exercises MLflow or a full nested-CV run",
 ]
+
+[tool.ty.terminal]
+output-format = "concise"

@@ -82,13 +82,18 @@ For a minimal single-model walkthrough, see the
 
 ## Development commands
 
-These commands run the tests, lint, type checks, formatting, and integration checks.
+These commands run the tests, lint, and type checks. Ruff and ty print concise
+diagnostics by default; pass `--output-format full` when you need more context.
 
 ```bash
-uv run pytest
 uv run ruff check .
 uv run ty check src scripts
+uv run pytest -q
 ```
+
+During iteration, run a focused test path (for example
+`uv run pytest -q tests/test_config.py`) or rerun failures with `--lf`; use `-x`
+to stop at the first failure. Run the full unit suite before committing.
 
 Formatting is recommended but not required:
 
@@ -96,9 +101,17 @@ Formatting is recommended but not required:
 uv run ruff format .
 ```
 
-`uv run pytest` runs the fast unit suite. The MLflow integration tests live under
+`uv run pytest -q` runs the fast unit suite. The MLflow integration tests live under
 `tests/integration/` and are excluded from the default run; run them with:
 
 ```bash
-uv run pytest tests/integration
+uv run pytest tests/integration -q
+```
+
+If you changed documentation records or the method-docs tooling, run:
+
+```bash
+uv run python .agents/skills/method-docs/scripts/validate_docs.py docs --repo-root .
+uv run python .agents/skills/method-docs/scripts/generate_indexes.py --check
+uv run python .agents/skills/method-docs/scripts/generate_reference.py --check
 ```
