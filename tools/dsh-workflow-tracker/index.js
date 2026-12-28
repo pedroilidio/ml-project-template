@@ -525,6 +525,24 @@ function sessionQueryOf(request) {
   return { ok: true, sessionId: values[0] }
 }
 
+/**
+ * DSH 0.4 stores a workspace's directories on its default environment instead
+ * of exposing one path on the workspace. Return the environment's main
+ * directory, or undefined when that environment is no longer available.
+ */
+function mainDirectoryOfWorkspace(registry, workspace) {
+  const environments = registry.environments
+  if (environments === undefined || typeof environments.mainDirectory !== 'function') {
+    return undefined
+  }
+  try {
+    const directory = environments.mainDirectory(workspace.defaultEnvironmentId)
+    return typeof directory === 'string' && directory !== '' ? directory : undefined
+  } catch {
+    return undefined
+  }
+}
+
 function readerForWorkspace(config, workspaceId, getWorkspaceRegistry) {
   const registry = getWorkspaceRegistry()
   if (registry === undefined) {
@@ -544,7 +562,16 @@ function readerForWorkspace(config, workspaceId, getWorkspaceRegistry) {
       message: 'The selected DSH workspace is no longer registered.',
     }
   }
-  return { ok: true, reader: readerFor(config, workspace.path), workspaceId: workspace.id }
+  const directory = mainDirectoryOfWorkspace(registry, workspace)
+  if (directory === undefined) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'workspace-unavailable',
+      message: 'The selected DSH workspace has no readable environment.',
+    }
+  }
+  return { ok: true, reader: readerFor(config, directory), workspaceId: workspace.id }
 }
 
 /**
@@ -563,9 +590,11 @@ async function readerForSession(
   if (registry !== undefined) {
     for (const workspace of registry.list()) {
       if (!workspace.sessionIds.includes(sessionId)) continue
+      const directory = mainDirectoryOfWorkspace(registry, workspace)
+      if (directory === undefined) continue
       return {
         ok: true,
-        reader: readerFor(config, workspace.path),
+        reader: readerFor(config, directory),
         workspaceId: workspace.id,
       }
     }
@@ -577,10 +606,13 @@ async function readerForSession(
       try {
         const workspace = await registry.resolveByPath(cwd)
         if (workspace !== undefined && workspace !== null) {
-          return {
-            ok: true,
-            reader: readerFor(config, workspace.path),
-            workspaceId: workspace.id,
+          const directory = mainDirectoryOfWorkspace(registry, workspace)
+          if (directory !== undefined) {
+            return {
+              ok: true,
+              reader: readerFor(config, directory),
+              workspaceId: workspace.id,
+            }
           }
         }
       } catch {
@@ -895,10 +927,12 @@ function workspacesRoute({ config, defaultReader, getWorkspaceRegistry }) {
       if (registry !== undefined) {
         for (const workspace of registry.list()) {
           if (workspace.id === defaultWorkspaceId) continue
+          const directory = mainDirectoryOfWorkspace(registry, workspace)
           workspaces.push({
             workspace_id: workspace.id,
             title: workspace.title,
-            available: readerAvailable(readerFor(config, workspace.path)),
+            available:
+              directory !== undefined && readerAvailable(readerFor(config, directory)),
           })
         }
       }
